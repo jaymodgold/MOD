@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "name": "MOD Gold",
+    "createdAt": "2026-11-26T12:37:23.894Z",
+    "updatedAt": "2026-11-26T15:10:15.992Z"
+  },
+  "roadmap": [],
+  "schema": {
+    "entities": [
+      {
+        "id": "user",
+        "title": "User",
+        "cls": "core",
+        "x": 94,
+        "y": 60,
+        "w": 210,
+        "fields": [
+          {
+            "name": "First name",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "Last name",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "username",
+            "type": "pk",
+            "dbType": "string"
+          },
+          {
+            "name": "Password_hash",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "user_type",
+            "type": "",
+            "dbType": "int"
+          },
+          {
+            "name": "Created_at",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "Updated_at",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "Created_by",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "Updated_by",
+            "type": "",
+            "dbType": "string"
+          }
+        ]
+      }
+    ],
+    "relationships": []
+  }
+}
