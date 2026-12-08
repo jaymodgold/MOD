@@ -94,8 +94,12 @@ Full accounting (chart of accounts, journals) is not included.
 |---|---|
 | Provisional amount | unfixed grams x (provisional rate + average premium) |
 | Margin amount | provisional amount x margin % / 100 |
-| Purchase limit (maximum to pay) | fixed value + provisional amount - margin amount - swap amount |
-| Sale limit (minimum to collect) | fixed value + provisional amount + margin amount + swap amount |
+| Purchase limit (maximum to pay) | fixed value + provisional amount - margin amount - swap amount - fees |
+| Sale limit (minimum to collect) | fixed value + provisional amount + margin amount + swap amount + fees |
+
+- Fees are the amounts charged to the party on service lines (for example assay and handling).
+  They are deducted on a purchase and added on a sale. Example: purchase 100,000 - margin 10,000 -
+  swap 16.67 - fee 250 = limit 89,733.33.
 
 - A purchase paid above its limit, or a sale collected below it: show a warning, set
   `exceeds_limit`, and count it only after Finance approval.

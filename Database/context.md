@@ -33,7 +33,9 @@ gold rates, agents (brokers).
 | `MOD-Frontend/` | Untouched Vite + React (JavaScript) starter |
 | Root `README.md` | Title only ("Gold-Bullion-erp") |
 
-The folder was not a git repository. Node 24 is installed. PostgreSQL is not installed; Docker
+The folder is now a git repository. Google Stitch (UI design) is set up as an MCP server named
+`stitch`, privately for this project in the user's Claude settings; never put its API key in a
+project file. Node 24 is installed. PostgreSQL is not installed; Docker
 Desktop is installed but was not running when last checked.
 
 ## 4. Design summary
@@ -76,6 +78,90 @@ Choices that are easy to get wrong:
 | Sign-in | Username and password; Admin sets a temporary password, changed at next sign-in |
 | Printing | Invoices and receipts, reception and lab, statements, barcode tags |
 | Files | Folder on the hosting disk, opened only after sign-in |
+
+### UI design (in progress)
+Design all screens one at a time, questions first, following shadcn/ui, as **Stitch mockups**.
+Left sidebar layout; **neutral ERP colours** (shadcn slate, dark slate primary, colour only for
+status) with a light/dark switch. The owner rejected logo-based gold/brown theme colours; they
+appear only inside the logo. Must work on computer, tablet and phone.
+**Design all screens in Stitch first; coding starts only after that.**
+Stitch project `18155815755817397882` ("MOD Gold ERP"), design system `assets/16198534678716365649`.
+Work **one group at a time** (questions, screens, review), in **desktop, tablet and phone** sizes.
+Dashboard: rates, approvals, stock summary, money and positions, shown according to role.
+Made, awaiting review: group 1, sign-in (3 sizes); group 2, layout and dashboard for Bullion and
+Jewellery (3 sizes each). Stitch screen `3acf49ef...` is the rejected gold sign-in (ignore it).
+Generation calls often time out but still finish: check with `list_screens`, do not retry.
+Groups 1 and 2 approved. Group 3 (desktop made, awaiting review; tablet and phone after approval):
+users + new-user panel, approvals, approval details + reject, approvals history, offices,
+departments, change password.
+Decisions: simple records use a right side panel (big documents get full pages); roles are a tick
+grid by module (Sales roles jewellery only); approvals are a table with Approve / Send back /
+Reject, row click opens details, reason required on reject, bulk approve, History tab.
+**New from this:** `approval_request.status` also needs `returned` (sent back), for Step 1.
+Menu SETUP includes Departments (the dashboard mockups do not show it).
+Group 3 now complete in all three sizes.
+Group 4 (desktop made, awaiting review): suppliers/customers list, party profile with tabs
+(balances, ledger, invoices, payments, swap settings), agents, currencies + exchange rates (one
+page, two tabs), bullion and jewellery rate sheets (quick grid, chart and history).
+Group 4 approved and complete in all sizes.
+Group 5, reception and lab (awaiting review): receptions list, new reception page, piece side
+panel (declared vs office test, sampling, net loss), lab work queue (desktop + tablet each; phone
+after approval), printable reception slip, lab report and piece labels. Desktop and tablet matter
+equally here.
+Group 5 approved; phone versions made.
+Group 6 (awaiting review, desktop): invoices list, unfixed invoice (lines + sticky summary), line
+panel with margin history, price fixing list and new fixing with allocation, payments list and new
+payment with allocation and over-limit warning, cash & bank, party ledger, printable invoice,
+payment receipt, fixing confirmation. (Cash & bank, ledger and the three printouts were still
+generating at last check.) Fixing starts from the invoice or the fixing screen.
+Groups still to design after 6: stock, transfers, refining; swap; jewellery stock; jewellery
+purchases; sales, orders, repairs, old gold, returns; jewellery money; reports.
+Group 6 approved. Rule decided: **fees on service lines are deducted from a purchase limit and
+added to a sale** (recorded in `business_rules.md`). Tablet/phone made for invoices list, unfixed
+invoice, new fixing, new payment.
+Group 7 (awaiting review, desktop): inventory (totals then pieces), piece details, transfers, new
+transfer, confirm arrival, stock adjustment, refining jobs and job page. Barcode scanners are used.
+Group 7 approved, with tablet/phone for the scanning screens.
+Group 8, swap (awaiting review): waiting charges grouped by party (approve or reject only, no
+editing), positions, history, default rates + party settings panel, printable statement, phone
+approvals. **All bullion groups are now designed.**
+Still to design: jewellery categories and stock; purchases and fixing; sales, orders, repairs, old
+gold, returns; jewellery payments and ledger; reports.
+Group 8 approved.
+Group 9, jewellery stock (awaiting review): categories, stock photo grid / table toggle, weight
+stock, add one piece, add many pieces, tag printing (barcode, tag no, karat, weight, design no,
+price), stock counts list and tick-list counting (tablet).
+Group 10 (awaiting review): purchases list, new purchase by **category totals**, tag pieces from the
+purchase (desktop + tablet), purchase note. Jewellery fixing reuses the bullion fixing layout.
+**Rule from this:** purchased weight in tag-tracked categories stays untagged after approval until
+pieces are tagged (a stock record with no tag number); tagged weight must not exceed it.
+Group 11 (awaiting review): sales list, new sale as an **invoice form** (desktop + tablet), custom
+order, repairs, old gold, return, printouts (A4 invoice, small receipt, purity slip).
+Groups 10 and 11 approved.
+Group 12 (awaiting review): jewellery payments and new payment (split methods), instalment plan
+panel (auto split or typed), instalments due (desktop + phone), printable reminder, overdue card on
+the jewellery dashboard. Jewellery cash & bank and ledger reuse the bullion layouts. Menu adds
+"Instalments" under MONEY.
+Group 12 approved. Group 13, reports (screen, print/PDF, Excel): report centre; bullion positions,
+purchases and sales, stock valuation, profit and losses; jewellery daily sales, sales person, stock
+and ageing, profit; party balances, cash and bank book, daily closing, audit log.
+**UI design phase is complete** (13 groups, about 140 Stitch screens). Most screens were not
+visually checked by the assistant; sidebars differ slightly between mockups, so the code uses one
+shared sidebar. **Next: coding Step 1** (needs Docker Desktop running).
+Older list (partly done): bullion invoices, fixing, payments, accounts, ledger;
+stock, transfers, refining; swap; jewellery stock; purchases; sales, orders, repairs, old gold,
+returns; jewellery money; reports.
+Order: sign-in, main layout, dashboard, users and offices, bullion, jewellery.
+
+Screen 1, sign-in (answers given, mockup not yet made): app name "MOD Gold"; centred card with
+logo, username, password with show/hide, "Sign in", "Forgot password? Ask your admin"; English/French
+switch; no theme switch, remember-me or office choice. The owner will add a logo file
+(expected at `MOD-Frontend/public/logo.png`).
+
+Logo added: "MOD Gold and Jewellery", metallic gold on a solid dark brown square. Proposed theme from
+it: brown about `#43190F`, gold about `#C9A13B` (to be confirmed with the first mockup).
+Stitch setup note: VS Code looks up the project as `c:/...` (small c); the server is now registered
+under that path and needs one window reload.
 
 ## 6. Roles and approvals (newer than `business_rules.md`)
 
