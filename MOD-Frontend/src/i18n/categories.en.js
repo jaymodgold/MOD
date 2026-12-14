@@ -1,0 +1,27 @@
+// Jewellery categories: list and pop-up form (B1.12).
+export default {
+  categories: {
+    subtitle: 'Jewellery categories, how they are tracked and their default making charges.',
+    new: 'New category',
+    edit: 'Edit category',
+    search: 'Search code or name',
+    empty: 'No categories match.',
+    code: 'Code',
+    codeChars: 'Letters, numbers, - and _ only.',
+    name: 'Name',
+    tracking: 'Tracked by',
+    trackedBy: 'Tracked by',
+    trackingHint: 'Tag: one record per piece. Weight: one running balance per office and karat. Fixed once the category has stock.',
+    allTracking: 'All',
+    track: { tagged: 'Tag', weight: 'Weight' },
+    chargeType: 'Making charge type',
+    charge: { none: 'None', per_gram: 'Per gram', per_piece: 'Per piece' },
+    default: 'Default charge',
+    minimum: 'Minimum charge',
+    minimumHint: 'Below this needs Sales Manager approval.',
+    minAbove: 'The minimum cannot be more than the default.',
+    typeNeeded: 'Choose per gram or per piece for the making charge.',
+    currencyNeeded: 'Choose the currency of the making charge.',
+    activeHint: 'Available for new stock and sales.',
+  },
+};

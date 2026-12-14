@@ -1,0 +1,264 @@
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useAuth } from '@/auth/use-auth';
+import { api } from '@/lib/api';
+import { grams, longDate, money } from '@/lib/format';
+import { Field } from '../setup/common';
+import { Segmented } from '../rates/chart';
+import { GRAMS, RATE, allocated, autoFill, toAllocations } from './alloc';
+
+// New price fixing (Stitch "MOD Gold — New price fixing"), a full page. Side (buy → purchases,
+// sell → sales), metal, party, office, weight and the agreed rate (today's AM/PM office rate is
+// shown, "Use" copies it). The party's open unfixed invoices are filled oldest first as the weight
+// is typed; each line can be changed and what is left stays open on the fixing. Opened from an
+// invoice ("Fix price"), that invoice comes first.
+
+function Pick({ id, value, onChange, options, placeholder, invalid }) {
+  return (
+    <Select value={value || undefined} onValueChange={(v) => v && onChange(v)}>
+      <SelectTrigger id={id} className="w-full" aria-invalid={invalid}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent position="popper">
+        {options.map((o) => (
+          <SelectItem key={o.value} value={o.value}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+export default function FixingFormPage() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [params] = useSearchParams();
+  const fromInvoice = params.get('invoice');
+  const back = fromInvoice ? `/bullion/invoices/${fromInvoice}` : '/bullion/fixing';
+  const allOffices = user?.access?.bullion?.scope?.type === 'all';
+
+  const [v, setV] = useState({
+    fixing_type: params.get('side') === 'sell' ? 'sell' : 'buy',
+    metal: params.get('metal') === 'silver' ? 'silver' : 'gold',
+    party_id: params.get('party') ?? '',
+    location_id: params.get('office') ?? '',
+    weight_g: params.get('grams') ?? '',
+    rate_per_g: '',
+    metal_rate_id: null,
+    fixed_at: '',
+    remarks: '',
+  });
+  const [alloc, setAlloc] = useState(null); // null = follow the weight
+  const [errors, setErrors] = useState({});
+  const set = (k) => (x) => (setV((o) => ({ ...o, [k]: x?.target ? x.target.value : x })), setErrors((e) => ({ ...e, [k]: undefined })));
+  const reset = (k) => (x) => (set(k)(x), setAlloc(null));
+
+  const office = allOffices ? v.location_id : String(user?.location?.id ?? '');
+  const parties = useQuery({ queryKey: ['parties', 'pick'], queryFn: async () => (await api('/parties?status=active&page_size=200')).data });
+  const offices = useQuery({ queryKey: ['locations', 'active'], queryFn: async () => (await api('/locations?status=active')).data, enabled: allOffices });
+  const rateOf = (session) => ({
+    queryKey: ['fixings', 'rate', v.metal, v.fixing_type, office, session],
+    queryFn: async () => (await api(`/bullion/fixings/suggested-rate?metal=${v.metal}&fixing_type=${v.fixing_type}&location_id=${office}&rate_session=${session}`)).data,
+    enabled: !!office,
+    retry: false,
+  });
+  const am = useQuery(rateOf('am'));
+  const pm = useQuery(rateOf('pm'));
+  const currency = pm.data?.currency_code ?? am.data?.currency_code ?? '';
+  const open = useQuery({
+    queryKey: ['fixings', 'open-invoices', v.party_id, v.metal, v.fixing_type, office],
+    queryFn: async () => (await api(`/bullion/fixings/open-invoices?party_id=${v.party_id}&metal=${v.metal}&fixing_type=${v.fixing_type}${office ? `&location_id=${office}` : ''}`)).data,
+    enabled: !!v.party_id,
+  });
+  const all = (open.data ?? []).filter((i) => !currency || i.currency_code === currency);
+  const invoices = fromInvoice ? [...all.filter((i) => String(i.id) === fromInvoice), ...all.filter((i) => String(i.id) !== fromInvoice)] : all;
+  const values = alloc ?? autoFill(invoices, v.weight_g);
+  const weight = Number(v.weight_g) || 0;
+  const used = allocated(values);
+  const amount = RATE.test(v.rate_per_g) ? weight * Number(v.rate_per_g) : null;
+
+  const save = useMutation({
+    meta: { silent: true },
+    mutationFn: (body) => api('/bullion/fixings', { method: 'POST', body }),
+    onSuccess: (res) => {
+      const f = res.data;
+      toast.success(f.status === 'pending' ? t('fixing.createdPending', { no: f.fixing_no }) : t('fixing.created', { no: f.fixing_no }));
+      qc.invalidateQueries({ queryKey: ['fixings'] });
+      qc.invalidateQueries({ queryKey: ['invoices'] });
+      navigate(`/bullion/fixing/${f.id}`);
+    },
+    onError: (e) => {
+      const fe = {};
+      for (const f of e.fields ?? []) fe[String(f.path).split('.')[0]] = f.message;
+      setErrors(fe);
+      toast.error(e.message);
+    },
+  });
+
+  const submit = (e) => {
+    e.preventDefault();
+    const fe = {};
+    const req = t('signIn.required');
+    if (!v.party_id) fe.party_id = req;
+    if (allOffices && !v.location_id) fe.location_id = req;
+    if (!GRAMS.test(v.weight_g) || weight <= 0) fe.weight_g = t('payments.badGrams');
+    if (!RATE.test(v.rate_per_g) || Number(v.rate_per_g) <= 0) fe.rate_per_g = t('fixing.badRate');
+    if (Object.values(values).some((x) => x && !GRAMS.test(x))) fe.alloc = t('payments.badAlloc');
+    else if (used > weight + 1e-9) fe.alloc = t('fixing.allocAbove');
+    else {
+      const over = invoices.find((i) => Number(values[i.id] ?? 0) > Number(i.open_g));
+      if (over) fe.alloc = t('fixing.invoiceAbove', { no: over.invoice_no, g: grams(over.open_g) });
+    }
+    setErrors(fe);
+    if (Object.keys(fe).length) return toast.error(t('payments.fix'));
+    const allocations = toAllocations(values);
+    save.mutate({
+      fixing_type: v.fixing_type,
+      metal: v.metal,
+      party_id: Number(v.party_id),
+      ...(allOffices && { location_id: Number(v.location_id) }),
+      weight_g: v.weight_g,
+      rate_per_g: v.rate_per_g,
+      metal_rate_id: v.metal_rate_id,
+      fixed_at: v.fixed_at ? new Date(v.fixed_at).toISOString() : undefined,
+      remarks: v.remarks || null,
+      ...(allocations.length ? { allocations } : { auto_allocate: false }),
+    });
+  };
+
+  const needType = v.fixing_type === 'buy' ? 'supplier' : 'customer';
+  const partyOptions = (parties.data ?? [])
+    .filter((p) => p.approval_status !== 'rejected' && (p.party_type === 'both' || p.party_type === needType))
+    .map((p) => ({ value: String(p.id), label: `${p.name} (${p.party_code})` }));
+  const applyRate = (r) => (setV((o) => ({ ...o, rate_per_g: String(Number(r.rate_per_g)), metal_rate_id: r.metal_rate_id })), setErrors((e) => ({ ...e, rate_per_g: undefined })));
+  const suggestions = [
+    ['AM', am.data],
+    ['PM', pm.data],
+  ].filter(([, r]) => r?.rate_per_g);
+
+  return (
+    <form noValidate onSubmit={submit} className="mx-auto max-w-4xl space-y-6">
+      <div className="space-y-2">
+        <Link to={back} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
+          <ArrowLeft className="size-4" /> {fromInvoice ? t('payments.backInvoice') : t('nav.fixing')}
+        </Link>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('fixing.newTitle')}</h1>
+      </div>
+
+      <section className="grid gap-5 rounded-xl border bg-card p-5 sm:grid-cols-2">
+        <Field id="fixing_type" label={t('fixing.side')}>
+          <Segmented label={t('fixing.side')} value={v.fixing_type} onChange={(x) => (reset('fixing_type')(x), set('party_id')(''))} options={['buy', 'sell'].map((x) => ({ value: x, label: t(`fixing.sides.${x}`) }))} />
+        </Field>
+        <Field id="metal" label={t('reception.metal')}>
+          <Segmented label={t('reception.metal')} value={v.metal} onChange={reset('metal')} options={['gold', 'silver'].map((x) => ({ value: x, label: t(`metal.${x}`) }))} />
+        </Field>
+        <Field id="party_id" label={t('invoices.party')} error={errors.party_id}>
+          <Pick id="party_id" value={v.party_id} onChange={reset('party_id')} options={partyOptions} placeholder={v.fixing_type === 'buy' ? t('reception.pickSupplier') : t('fixing.pickCustomer')} invalid={!!errors.party_id} />
+        </Field>
+        {allOffices && (
+          <Field id="location_id" label={t('reception.office')} error={errors.location_id}>
+            <Pick id="location_id" value={v.location_id} onChange={reset('location_id')} options={(offices.data ?? []).map((o) => ({ value: String(o.id), label: `${o.name} (${o.code})` }))} placeholder={t('departments.pickOffice')} invalid={!!errors.location_id} />
+          </Field>
+        )}
+        <Field id="fixed_at" label={t('fixing.dateTime')} hint={t('fixing.nowHint')}>
+          <Input id="fixed_at" type="datetime-local" value={v.fixed_at} onChange={set('fixed_at')} />
+        </Field>
+        <Field id="weight_g" label={t('fixing.weight')} error={errors.weight_g}>
+          <Input id="weight_g" inputMode="decimal" value={v.weight_g} onChange={(e) => reset('weight_g')(e.target.value.replace(',', '.'))} aria-invalid={!!errors.weight_g} />
+        </Field>
+        <Field id="rate_per_g" label={currency ? t('fixing.rateIn', { c: currency }) : t('fixing.rate')} error={errors.rate_per_g}>
+          <Input id="rate_per_g" inputMode="decimal" value={v.rate_per_g} onChange={(e) => (set('rate_per_g')(e.target.value.replace(',', '.')), set('metal_rate_id')(null))} aria-invalid={!!errors.rate_per_g} />
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
+            {suggestions.length ? (
+              <>
+                {t('fixing.todayRate')}
+                {suggestions.map(([s, r]) => (
+                  <Button key={s} type="button" variant="outline" size="xs" onClick={() => applyRate(r)} aria-label={t('fixing.useRate', { s })}>
+                    {s}: {money(r.rate_per_g, r.currency_code)}
+                  </Button>
+                ))}
+              </>
+            ) : (
+              office && !am.isPending && !pm.isPending && t('fixing.noRate')
+            )}
+          </div>
+        </Field>
+        <div className="space-y-1">
+          <p className="text-sm text-muted-foreground">{t('payments.amount')}</p>
+          <p className="text-xl font-semibold tabular-nums">{amount == null ? '—' : money(amount, currency)}</p>
+        </div>
+        <div className="sm:col-span-2">
+          <Field id="remarks" label={t('reception.remarks')}>
+            <Textarea id="remarks" rows={2} value={v.remarks} onChange={set('remarks')} />
+          </Field>
+        </div>
+      </section>
+
+      {v.party_id && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-lg font-semibold">{t('payments.allocate')}</h2>
+            <p className="text-sm text-muted-foreground">{t('fixing.allocateHint')}</p>
+          </div>
+          <div className="overflow-x-auto rounded-xl border bg-card">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-left text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-2 font-medium">{t('invoices.number')}</th>
+                  <th className="px-3 py-2 font-medium">{t('invoices.date')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('fixing.fineG')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('fixing.alreadyG')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('fixing.unfixedG')}</th>
+                  <th className="w-40 px-3 py-2 text-right font-medium">{t('payments.allocateG')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {invoices.map((i) => (
+                  <tr key={i.id}>
+                    <td className="px-3 py-2 font-medium">{i.invoice_no}</td>
+                    <td className="px-3 py-2">{longDate(i.invoice_date)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{grams(i.total_fine_weight_g)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{grams(i.fixed_weight_g)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{grams(i.open_g)}</td>
+                    <td className="px-2 py-1.5">
+                      <Input aria-label={t('fixing.allocateTo', { no: i.invoice_no })} className="h-8 text-right tabular-nums" inputMode="decimal" value={values[i.id] ?? ''} onChange={(e) => setAlloc({ ...values, [i.id]: e.target.value.replace(',', '.') })} />
+                    </td>
+                  </tr>
+                ))}
+                {!invoices.length && (
+                  <tr>
+                    <td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">
+                      {open.isPending ? '…' : t('fixing.noOpen')}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          {errors.alloc && <p className="text-sm text-destructive">{errors.alloc}</p>}
+          <p className="text-sm tabular-nums">{t('fixing.summaryLine', { w: grams(weight), a: grams(used), r: grams(Math.max(0, weight - used)) })}</p>
+        </section>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={() => navigate(back)}>
+          {t('setup.cancel')}
+        </Button>
+        <Button type="submit" disabled={save.isPending}>
+          {t('fixing.save')}
+        </Button>
+      </div>
+    </form>
+  );
+}

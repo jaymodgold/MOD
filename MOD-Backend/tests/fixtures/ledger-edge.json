@@ -1,0 +1,384 @@
+{
+ "app": "Gold Settlement Ledger",
+ "version": 1,
+ "at": "2026-12-11T18:00:00.000Z",
+ "data": {
+  "suppliers": [
+   {
+    "id": "s1",
+    "name": "Kone Or",
+    "code": "S001"
+   },
+   {
+    "id": "s2",
+    "name": "Client Pur",
+    "code": "S002",
+    "agreedPurity": 0.92
+   },
+   {
+    "id": "s3",
+    "name": "Diallo",
+    "code": "S003"
+   }
+  ],
+  "groups": [
+   {
+    "id": "general",
+    "name": "General",
+    "order": 1
+   },
+   {
+    "id": "cfa",
+    "name": "CFA",
+    "order": 2
+   }
+  ],
+  "labs": [
+   {
+    "id": "lab1",
+    "name": "Motiwala",
+    "city": "Dubai"
+   },
+   {
+    "id": "lab2",
+    "name": "Baflah",
+    "city": "Dubai"
+   }
+  ],
+  "locations": [
+   {
+    "id": "loc1",
+    "name": "Bamako office",
+    "def": true
+   }
+  ],
+  "parties": [
+   {
+    "id": "pt1",
+    "name": "Moussa",
+    "kind": "by"
+   },
+   {
+    "id": "pt2",
+    "name": "Dubai Refinery",
+    "kind": "to"
+   }
+  ],
+  "receptions": [
+   {
+    "id": "r1",
+    "no": "R-0001",
+    "date": "2026-11-02",
+    "supplierId": "s1",
+    "location": "Bamako office",
+    "bars": [
+     {
+      "id": "b1",
+      "ref": "Barre 1",
+      "weight": 1000,
+      "carat": 22,
+      "lotId": "l1",
+      "labCarat": 22.4,
+      "labPpt": 933.3,
+      "labWeight": 1000.2,
+      "labRef": "KKKK0001",
+      "labDate": "2026-11-05",
+      "retests": [
+       {
+        "lotId": "rt1",
+        "labCarat": 21.5,
+        "labPpt": 895.8,
+        "labWeight": 1000.1,
+        "labRef": "H100",
+        "labDate": "2026-11-09"
+       }
+      ],
+      "useRetest": "rt1"
+     },
+     {
+      "id": "b2",
+      "ref": "Barre 2",
+      "weight": 500,
+      "carat": 21,
+      "lotId": "l1",
+      "labCarat": 20.8,
+      "labPpt": 866.6,
+      "labWeight": 500,
+      "labRef": "KKKK0002",
+      "labDate": "2026-11-05",
+      "deliveryId": "d2"
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "no": "R-0002",
+    "date": "2026-11-03",
+    "supplierId": "s2",
+    "agreedPurity": 0.92,
+    "bars": [
+     {
+      "id": "b1",
+      "ref": "Barre 1",
+      "weight": 800,
+      "labPpt": 920.45,
+      "labCarat": 22.09,
+      "labRef": "H1",
+      "labDate": "2026-11-06",
+      "finalWeight": 799.6,
+      "buyerPurity": 0.92,
+      "deliveryId": "d1"
+     },
+     {
+      "id": "b2",
+      "ref": "Barre 2",
+      "weight": 650.5
+     }
+    ]
+   },
+   {
+    "id": "r3",
+    "no": "R-0003",
+    "date": "2026-11-04",
+    "supplierId": "s1",
+    "bars": [
+     {
+      "id": "b1",
+      "ref": "Barre 1",
+      "weight": 0
+     },
+     {
+      "id": "b2",
+      "ref": "Barre 2",
+      "weight": 300.25,
+      "carat": 20
+     }
+    ]
+   }
+  ],
+  "lots": [
+   {
+    "id": "l1",
+    "no": "LOT-0001",
+    "date": "2026-11-03",
+    "lab": "Motiwala",
+    "reportRef": "C-1",
+    "reportDate": "2026-11-05",
+    "items": [
+     {
+      "rid": "r1",
+      "bid": "b1"
+     },
+     {
+      "rid": "r1",
+      "bid": "b2"
+     }
+    ]
+   },
+   {
+    "id": "rt1",
+    "no": "RT-0001",
+    "date": "2026-11-07",
+    "lab": "Baflah",
+    "retest": true,
+    "items": [
+     {
+      "rid": "r1",
+      "bid": "b1"
+     }
+    ]
+   },
+   {
+    "id": "l2",
+    "no": "LOT-0002",
+    "date": "2026-11-10",
+    "lab": "Motiwala",
+    "items": [
+     {
+      "rid": "r3",
+      "bid": "b2"
+     }
+    ]
+   }
+  ],
+  "invoices": [
+   {
+    "id": "i1",
+    "no": "F0001",
+    "kind": "paid",
+    "paid": true,
+    "group": "general",
+    "supplierId": "s1",
+    "date": "2026-11-02",
+    "base": 50000,
+    "engagement": true,
+    "reportSent": "2026-11-10",
+    "items": [
+     {
+      "rid": "r1",
+      "bid": "b1",
+      "carat": 22
+     },
+     {
+      "rid": "r1",
+      "bid": "b2",
+      "carat": 21
+     }
+    ]
+   },
+   {
+    "id": "i2",
+    "no": "P0001",
+    "kind": "report",
+    "group": "general",
+    "supplierId": "s2",
+    "date": "2026-11-03",
+    "agreedPurity": 0.92,
+    "reportSent": "2026-11-08",
+    "items": [
+     {
+      "rid": "r2",
+      "bid": "b1",
+      "carat": null
+     }
+    ]
+   },
+   {
+    "id": "i3",
+    "no": "F0002",
+    "paid": true,
+    "group": "cfa",
+    "supplierId": "s3",
+    "date": "2026-10-01",
+    "base": 48000,
+    "engagement": false,
+    "labRef": "OLD-7",
+    "labDate": "2026-10-03",
+    "bars": [
+     {
+      "ref": "Barre 1",
+      "weight": 250,
+      "carat": 22,
+      "labCarat": 22.1,
+      "labPpt": 920.8
+     },
+     {
+      "ref": "Barre 2",
+      "weight": 120.5,
+      "carat": 21.5
+     }
+    ]
+   },
+   {
+    "id": "i4",
+    "no": "P0002",
+    "kind": "report",
+    "group": "general",
+    "supplierId": "s2",
+    "date": "2026-11-04",
+    "items": [
+     {
+      "rid": "r2",
+      "bid": "b2"
+     }
+    ]
+   },
+   {
+    "id": "i5",
+    "no": "F0003",
+    "kind": "paid",
+    "group": "general",
+    "supplierId": "s1",
+    "date": "2026-11-04",
+    "base": 51000,
+    "items": [
+     {
+      "rid": "r3",
+      "bid": "b2",
+      "carat": 20
+     }
+    ]
+   }
+  ],
+  "payments": [
+   {
+    "id": "p1",
+    "invoiceId": "i1",
+    "type": "provisional",
+    "amount": 67708333,
+    "date": "2026-11-02",
+    "method": "Cash"
+   },
+   {
+    "id": "p2",
+    "invoiceId": "i1",
+    "type": "relicat_received",
+    "amount": 1000000,
+    "date": "2026-11-12",
+    "method": "Bank transfer"
+   },
+   {
+    "id": "p3",
+    "invoiceId": "i3",
+    "type": "provisional",
+    "amount": 15000000,
+    "date": "2026-10-01",
+    "method": "Gold"
+   },
+   {
+    "id": "p4",
+    "invoiceId": "i5",
+    "type": "provisional",
+    "amount": 4000000,
+    "date": "2026-11-04",
+    "method": "Mobile money"
+   },
+   {
+    "id": "p5",
+    "invoiceId": "gone",
+    "type": "provisional",
+    "amount": 1000,
+    "date": "2026-11-04",
+    "method": "Cash"
+   }
+  ],
+  "deliveries": [
+   {
+    "id": "d1",
+    "no": "LIV-0001",
+    "date": "2026-11-09",
+    "from": "Bamako office",
+    "by": "Moussa",
+    "to": "Dubai Refinery",
+    "receiver": "Ali",
+    "items": [
+     {
+      "rid": "r2",
+      "bid": "b1"
+     }
+    ]
+   },
+   {
+    "id": "d2",
+    "no": "LIV-0002",
+    "date": "2026-11-13",
+    "from": "Bamako office",
+    "by": "Moussa",
+    "to": "Dubai Refinery",
+    "items": [
+     {
+      "rid": "r1",
+      "bid": "b2"
+     }
+    ]
+   }
+  ],
+  "settings": [
+   {
+    "id": "company",
+    "name": "MOD Gold"
+   }
+  ],
+  "fileLog": []
+ }
+}

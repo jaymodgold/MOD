@@ -1,0 +1,244 @@
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { setup } from './helpers.js';
+
+let t;
+let bko;
+let admin;
+let accounts;
+let finance;
+let manager;
+
+const at = (d, h) => `2026-12-${d}T${h}:00:00Z`;
+
+before(async () => {
+  t = await setup();
+  bko = await t.office('BKO');
+  admin = await t.login(await t.user({ roles: [['ADMIN', 'all']] }));
+  accounts = await t.login(await t.user({ roles: [['ACCOUNTS', 'bullion']] }));
+  finance = await t.login(await t.user({ roles: [['FINANCE_MANAGER', 'bullion']] }));
+  manager = await t.login(await t.user({ roles: [['INVENTORY_MANAGER', 'bullion']], location_id: bko.id }));
+});
+after(() => t.stop());
+
+const newParty = async (name) => (await admin.post('/api/parties').send({ party_type: 'both', entity_type: 'company', name })).body.data;
+
+/** An unfixed purchase of one 985 g fine piece, premium -50/g, provisional 50,000, margin 10%. */
+async function unfixed(party, day = '05', extra = {}) {
+  const r = (
+    await admin.post('/api/bullion/receptions').send({
+      location_id: bko.id, metal: 'gold', entry_type: 'purchase', party_id: party.id, received_at: at(day, '08'),
+      items: [{ item_type: 'bar', declared_gross_weight_g: '1000', declared_purity_pct: '99', office_purity_pct: '98.5' }],
+    })
+  ).body.data;
+  const res = await accounts.post('/api/bullion/invoices').send({
+    location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'unfixed', invoice_date: at(day, '10'),
+    party_id: party.id, margin_pct: '10', provisional_rate_per_g: '50000',
+    lines: [{ line_type: 'gold', reception_item_id: r.items[0].id, premium_per_g: '-50' }],
+    ...extra,
+  });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  return { ...res.body.data, reception: r };
+}
+
+const fixing = (who, party, extra = {}) =>
+  who.post('/api/bullion/fixings').send({ location_id: bko.id, metal: 'gold', fixing_type: 'buy', party_id: party.id, fixed_at: at('09', '09'), weight_g: '1500', rate_per_g: '51000', ...extra });
+const invoice = async (id) => (await accounts.get(`/api/bullion/invoices/${id}`)).body.data;
+
+describe('bullion fixing', () => {
+  test("Accounts' fixing waits for Finance; approval allocates oldest invoices first", async () => {
+    const party = await newParty('Fix Co A');
+    const inv1 = await unfixed(party, '05');
+    const inv2 = await unfixed(party, '06');
+
+    const res = await fixing(accounts, party);
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const fx = res.body.data;
+    assert.match(fx.fixing_no, /^BKO-FX-2026-\d{5}$/);
+    assert.equal(fx.status, 'pending');
+    assert.equal(fx.amount, '76500000');
+    assert.equal(fx.allocations.length, 0);
+    assert.equal((await invoice(inv1.id)).fixed_weight_g, '0', 'a waiting fixing does nothing');
+
+    await finance.post(`/api/approvals/${fx.approval_request.id}/decision`).send({ decision: 'approve' });
+    const after = (await accounts.get(`/api/bullion/fixings/${fx.id}`)).body.data;
+    assert.equal(after.status, 'allocated');
+    assert.equal(after.free_weight_g, '0');
+    assert.deepEqual(after.allocations.map((a) => [a.invoice.invoice_no, a.weight_g]), [[inv1.invoice_no, '985'], [inv2.invoice_no, '515']]);
+
+    const i1 = await invoice(inv1.id);
+    assert.equal(i1.fixing_status, 'fixed');
+    assert.equal(i1.status, 'final');
+    assert.equal(i1.total_amount, '50185750'); // 985 x (51,000 - 50)
+    assert.equal(i1.provisional_amount, '0');
+    assert.equal(i1.payment_limit_amount, '50185750');
+
+    const i2 = await invoice(inv2.id);
+    assert.equal(i2.fixing_status, 'partly_fixed');
+    assert.equal(i2.status, 'provisional');
+    assert.equal(i2.fixed_weight_g, '515');
+    assert.equal(i2.total_amount, '26239250'); // 515 x 50,950
+    // 470 g open: provisional 470 x 49,950 = 23,476,500; margin 2,347,650
+    assert.equal(i2.provisional_amount, '23476500');
+    assert.equal(i2.payment_limit_amount, '47368100');
+
+    // Allocated: no edit; changes go through allocations or cancel.
+    assert.equal((await accounts.patch(`/api/bullion/fixings/${fx.id}`).send({ rate_per_g: '1' })).body.error.code, 'FIXING_LOCKED');
+  });
+
+  test('allocations can be removed and added by hand; checks on grams and invoices', async () => {
+    const party = await newParty('Fix Co B');
+    const inv = await unfixed(party, '05');
+    const fx = (await fixing(finance, party, { weight_g: '600', auto_allocate: false })).body.data;
+    assert.equal(fx.status, 'open', 'Finance needs no approval');
+    assert.equal(fx.allocations.length, 0);
+
+    assert.equal((await accounts.post(`/api/bullion/fixings/${fx.id}/allocations`).send({ invoice_id: inv.id, weight_g: '700' })).body.error.code, 'FIXING_EXCEEDED');
+    let res = await accounts.post(`/api/bullion/fixings/${fx.id}/allocations`).send({ invoice_id: inv.id, weight_g: '400' });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.data.status, 'partly_allocated');
+    res = await accounts.post(`/api/bullion/fixings/${fx.id}/allocations`).send({ invoice_id: inv.id, weight_g: '200' });
+    assert.equal(res.body.data.allocations.length, 1, 'added to the same allocation');
+    assert.equal(res.body.data.allocations[0].weight_g, '600');
+    assert.equal((await invoice(inv.id)).fixed_weight_g, '600');
+
+    // Wrong side and fixed-price invoices are refused.
+    const sell = (await fixing(finance, party, { fixing_type: 'sell', weight_g: '10' })).body.data;
+    assert.equal((await accounts.post(`/api/bullion/fixings/${sell.id}/allocations`).send({ invoice_id: inv.id, weight_g: '1' })).body.error.code, 'FIXING_MISMATCH');
+    const other = await newParty('Fix Co Other');
+    const otherInv = await unfixed(other, '05');
+    const big = (await fixing(finance, party, { weight_g: '10', auto_allocate: false })).body.data;
+    assert.equal((await accounts.post(`/api/bullion/fixings/${big.id}/allocations`).send({ invoice_id: otherInv.id, weight_g: '1' })).body.error.code, 'FIXING_MISMATCH');
+    assert.equal((await accounts.post(`/api/bullion/fixings/${big.id}/allocations`).send({ invoice_id: inv.id, weight_g: '386' })).body.error.code, 'FIXING_EXCEEDED');
+
+    // Remove it: the invoice is unfixed again and the fixing is open.
+    const allocId = res.body.data.allocations[0].id;
+    const removed = await accounts.delete(`/api/bullion/fixings/${fx.id}/allocations/${allocId}`);
+    assert.equal(removed.body.data.status, 'open');
+    const back = await invoice(inv.id);
+    assert.equal(back.fixing_status, 'unfixed');
+    assert.equal(back.total_amount, null);
+    assert.equal(back.provisional_amount, '49200750');
+
+    // Unallocated again: it can be edited.
+    const edited = await accounts.patch(`/api/bullion/fixings/${fx.id}`).send({ rate_per_g: '50500' });
+    assert.equal(edited.body.data.amount, '30300000');
+  });
+
+  test('a fixing made before the invoice is taken by the new invoice', async () => {
+    const party = await newParty('Fix Co C');
+    const fx = (await fixing(finance, party, { weight_g: '1000' })).body.data;
+    assert.equal(fx.status, 'open');
+    const inv = await unfixed(party, '10');
+    assert.equal(inv.fixed_weight_g, '985');
+    assert.equal(inv.status, 'final');
+    const f = (await accounts.get(`/api/bullion/fixings/${fx.id}`)).body.data;
+    assert.equal(f.status, 'partly_allocated');
+    assert.equal(f.free_weight_g, '15');
+  });
+
+  test('cancelling an allocated fixing needs Finance and releases the invoices', async () => {
+    const party = await newParty('Fix Co D');
+    const inv = await unfixed(party, '05');
+    const fx = (await fixing(finance, party, { weight_g: '985' })).body.data;
+    assert.equal((await invoice(inv.id)).status, 'final');
+
+    const asked = await accounts.post(`/api/bullion/fixings/${fx.id}/cancel`).send({ reason: 'wrong rate' });
+    assert.equal(asked.status, 202);
+    assert.equal(asked.body.data.status, 'allocated');
+    assert.equal((await accounts.delete(`/api/bullion/fixings/${fx.id}/allocations/${asked.body.data.allocations[0].id}`)).body.error.code, 'APPROVAL_OPEN');
+    await finance.post(`/api/approvals/${asked.body.data.approval_request.id}/decision`).send({ decision: 'approve' });
+    const f = (await accounts.get(`/api/bullion/fixings/${fx.id}`)).body.data;
+    assert.equal(f.status, 'cancelled');
+    assert.equal(f.allocations.length, 0);
+    const i = await invoice(inv.id);
+    assert.equal(i.fixing_status, 'unfixed');
+    assert.equal(i.status, 'provisional');
+  });
+
+  test('a rejected fixing never counts; an unallocated one is cancelled at once', async () => {
+    const party = await newParty('Fix Co E');
+    await unfixed(party, '05');
+    const fx = (await fixing(accounts, party)).body.data;
+    await finance.post(`/api/approvals/${fx.approval_request.id}/decision`).send({ decision: 'reject', note: 'no deal' });
+    assert.equal((await accounts.get(`/api/bullion/fixings/${fx.id}`)).body.data.status, 'rejected');
+
+    const open = (await fixing(finance, party, { auto_allocate: false })).body.data;
+    const c = await accounts.post(`/api/bullion/fixings/${open.id}/cancel`).send({ reason: 'not needed' });
+    assert.equal(c.status, 200);
+    assert.equal(c.body.data.status, 'cancelled');
+  });
+
+  test('invoice side: cancel releases allocations; weights cannot drop below fixed grams', async () => {
+    const party = await newParty('Fix Co F');
+    const inv = await unfixed(party, '05');
+    const fx = (await fixing(finance, party, { weight_g: '900' })).body.data;
+    assert.equal((await invoice(inv.id)).fixed_weight_g, '900');
+
+    const lower = await accounts.put(`/api/bullion/invoices/${inv.id}`).send({
+      party_id: party.id, invoice_date: at('05', '10'),
+      lines: [{ id: inv.lines[0].id, line_type: 'gold', reception_item_id: inv.reception.items[0].id, value_source: 'manual', net_weight_g: '500', purity_pct: '99', premium_per_g: '-50' }],
+    });
+    assert.equal(lower.body.error.code, 'FIXED_ABOVE_FINE');
+    const other = await newParty('Fix Co G');
+    assert.equal((await accounts.put(`/api/bullion/invoices/${inv.id}`).send({ party_id: other.id, lines: [{ line_type: 'gold', reception_item_id: inv.reception.items[0].id }] })).body.error.code, 'INVOICE_FIXED');
+
+    // A premium change re-prices the allocation: 900 x (51,000 + 0).
+    const premium = await accounts.put(`/api/bullion/invoices/${inv.id}`).send({
+      party_id: party.id, invoice_date: at('05', '10'),
+      lines: [{ id: inv.lines[0].id, line_type: 'gold', reception_item_id: inv.reception.items[0].id }],
+    });
+    assert.equal(premium.status, 200, JSON.stringify(premium.body));
+    assert.equal(premium.body.data.total_amount, '45900000');
+
+    await finance.post(`/api/bullion/invoices/${inv.id}/cancel`).send({ reason: 'redo' });
+    const f = (await accounts.get(`/api/bullion/fixings/${fx.id}`)).body.data;
+    assert.equal(f.status, 'open');
+    assert.equal(f.free_weight_g, '900');
+  });
+
+  test('permissions, suggested rate and list', async () => {
+    const party = await newParty('Fix Co H');
+    assert.equal((await manager.get('/api/bullion/fixings')).status, 403);
+    assert.equal((await manager.post('/api/bullion/fixings').send({})).status, 403);
+    const sug = await accounts.get('/api/bullion/fixings/suggested-rate').query({ metal: 'gold', fixing_type: 'buy', location_id: bko.id });
+    assert.equal(sug.status, 200);
+    assert.equal(sug.body.data.currency_code, 'XOF');
+    const customer = (await admin.post('/api/parties').send({ party_type: 'customer', entity_type: 'company', name: 'Fix Buyer' })).body.data;
+    assert.equal((await fixing(finance, customer)).body.error.code, 'PARTY_TYPE');
+    await fixing(finance, party, { auto_allocate: false });
+    const list = await accounts.get('/api/bullion/fixings').query({ party_id: party.id });
+    assert.equal(list.body.total, 1);
+    assert.equal(list.body.data[0].free_weight_g, '1500');
+  });
+
+  test('screen support: open invoices, typed allocations (also after approval), invoice filter', async () => {
+    const party = await newParty('Fix Co Screen');
+    const inv1 = await unfixed(party, '05');
+    const inv2 = await unfixed(party, '06');
+    const openOf = async (type = 'buy') => (await accounts.get('/api/bullion/fixings/open-invoices').query({ party_id: party.id, metal: 'gold', fixing_type: type })).body.data;
+    assert.deepEqual((await openOf()).map((i) => [i.invoice_no, i.open_g]), [[inv1.invoice_no, '985'], [inv2.invoice_no, '985']]);
+    assert.equal((await openOf('sell')).length, 0);
+
+    // More typed than the fixing: refused.
+    const over = await fixing(finance, party, { weight_g: '100', allocations: [{ invoice_id: inv2.id, weight_g: '101' }] });
+    assert.equal(over.body.error.code, 'FIXING_EXCEEDED');
+    // Typed allocations replace auto.
+    const fx = (await fixing(finance, party, { weight_g: '300', allocations: [{ invoice_id: inv2.id, weight_g: '200' }] })).body.data;
+    assert.deepEqual(fx.allocations.map((a) => [a.invoice.id, a.weight_g]), [[inv2.id, '200']]);
+    assert.equal(fx.status, 'partly_allocated');
+    assert.ok('city' in fx.location);
+    assert.ok(fx.created_by.first_name);
+
+    // Accounts: kept until Finance approves, then applied.
+    const waiting = (await fixing(accounts, party, { weight_g: '50', allocations: [{ invoice_id: inv1.id, weight_g: '50' }] })).body.data;
+    assert.equal(waiting.allocations.length, 0);
+    await finance.post(`/api/approvals/${waiting.approval_request.id}/decision`).send({ decision: 'approve' });
+    const approved = (await accounts.get(`/api/bullion/fixings/${waiting.id}`)).body.data;
+    assert.deepEqual(approved.allocations.map((a) => [a.invoice.id, a.weight_g]), [[inv1.id, '50']]);
+
+    assert.deepEqual((await openOf()).map((i) => i.open_g), ['935', '785']);
+    const onInv2 = await accounts.get('/api/bullion/fixings').query({ invoice_id: inv2.id });
+    assert.deepEqual(onInv2.body.data.map((f) => f.id), [fx.id]);
+  });
+});

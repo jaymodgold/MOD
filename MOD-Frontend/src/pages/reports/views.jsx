@@ -1,0 +1,341 @@
+import { Fragment, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { api } from '@/lib/api';
+import { dateTime, grams, money } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { apiQuery, previousPeriod } from './defs';
+
+// Views of the reports that are not a plain table: profit and losses, daily closing, audit log.
+// `paper` = print colours.
+
+const LINES = ['trading', 'fees', 'swap', 'commission', 'refining_fees', 'weight_loss'];
+const box = (paper) => (paper ? 'border border-neutral-300 rounded' : 'overflow-hidden rounded-xl border bg-card shadow-xs');
+const th = (paper) => (paper ? 'py-2 pr-2 font-semibold' : 'px-4 py-3 font-medium');
+const td = (paper) => (paper ? 'py-1.5 pr-2' : 'px-4 py-2.5');
+const head = (paper) => (paper ? 'border-b border-neutral-400 text-left' : 'bg-muted/50 text-left text-muted-foreground');
+
+function Amount({ v, c }) {
+  return <span className={cn('tabular-nums', Number(v) < 0 && 'text-destructive')}>{money(v ?? 0, c)}</span>;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Profit and losses: per currency, this period vs the one before, then months.
+
+export function ProfitLossView({ def, v, data, paper }) {
+  const { t } = useTranslation();
+  const prev = previousPeriod(v.from, v.to);
+  const pq = apiQuery(def, { ...v, ...prev });
+  const before = useQuery({ queryKey: ['reports', def.key, pq], queryFn: async () => (await api(`/bullion/reports/${def.api}?${pq}`)).data });
+  const currencies = data?.currencies ?? [];
+  if (!currencies.length) return <p className="rounded-xl border bg-card px-5 py-10 text-center text-sm text-muted-foreground">{t('reports.empty')}</p>;
+  return currencies.map((c) => {
+    const p = before.data?.currencies?.find((x) => x.currency === c.currency)?.lines ?? {};
+    return (
+      <section key={c.currency} className="space-y-4" aria-label={`${t('reports.names.profit-loss')} ${c.currency}`}>
+        <h2 className="font-semibold">{c.currency}</h2>
+        <div className={box(paper)}>
+          <table className="w-full text-sm">
+            <thead className={head(paper)}>
+              <tr>
+                <th className={th(paper)}>{t('reports.pl.line')}</th>
+                <th className={cn(th(paper), 'text-right')}>{t('reports.pl.current')}</th>
+                <th className={cn(th(paper), 'text-right')}>{t('reports.pl.previous')}</th>
+                <th className={cn(th(paper), 'text-right')}>{t('reports.pl.change')}</th>
+              </tr>
+            </thead>
+            <tbody className={paper ? '' : 'divide-y'}>
+              {[...LINES, 'net'].map((k) => {
+                const now = Number(c.lines[k] ?? 0);
+                const was = Number(p[k] ?? 0);
+                const pct = was ? Math.round(((now - was) / Math.abs(was)) * 1000) / 10 : null;
+                return (
+                  <tr key={k} className={cn(k === 'net' && 'font-semibold', paper && 'border-b border-neutral-200')}>
+                    <td className={td(paper)}>{t(`reports.pl.lines.${k}`)}</td>
+                    <td className={cn(td(paper), 'text-right')}>
+                      <Amount v={now} c={c.currency} />
+                    </td>
+                    <td className={cn(td(paper), 'text-right')}>
+                      <Amount v={was} c={c.currency} />
+                    </td>
+                    <td className={cn(td(paper), 'text-right tabular-nums')}>
+                      <Amount v={now - was} c={c.currency} />
+                      {pct != null && <span className="ml-2 text-xs text-muted-foreground">{`${pct > 0 ? '+' : ''}${pct}%`}</span>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {c.unvalued.invoices > 0 && (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <AlertTriangle className="size-4 text-amber-500" /> {t('reports.pl.unvalued', { count: c.unvalued.invoices, fine: grams(c.unvalued.fine_g) })}
+          </p>
+        )}
+        <div className={box(paper)}>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className={head(paper)}>
+                <tr>
+                  <th className={th(paper)}>{t('reports.pl.month')}</th>
+                  {[...LINES, 'net'].map((k) => (
+                    <th key={k} className={cn(th(paper), 'text-right')}>
+                      {t(`reports.pl.lines.${k}`)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className={paper ? '' : 'divide-y'}>
+                {c.months.map((m) => (
+                  <tr key={m.month} className={paper ? 'border-b border-neutral-200' : ''}>
+                    <td className={td(paper)}>{m.month}</td>
+                    {[...LINES, 'net'].map((k) => (
+                      <td key={k} className={cn(td(paper), 'text-right', k === 'net' && 'font-semibold')}>
+                        <Amount v={m[k]} c={c.currency} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    );
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Daily closing: cash and bank, invoices, metal, waiting approvals.
+
+function Block({ title, paper, children }) {
+  return (
+    <section className="space-y-2" aria-label={title}>
+      <h2 className="font-semibold">{title}</h2>
+      <div className={box(paper)}>
+        <div className="overflow-x-auto">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+export function ClosingView({ data, paper }) {
+  const { t } = useTranslation();
+  if (!data) return null;
+  const v = (x) => t(`reports.values.${x}`, { defaultValue: x });
+  return (
+    <div className="space-y-6">
+      {data.waiting_approvals > 0 && (
+        <p className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
+          <AlertTriangle className="size-4 text-amber-500" /> {t('reports.closing.waiting', { count: data.waiting_approvals })}
+        </p>
+      )}
+      <Block title={t('reports.closing.cash')} paper={paper}>
+        <table className="w-full text-sm">
+          <thead className={head(paper)}>
+            <tr>
+              {['account', 'opening', 'money_in', 'money_out', 'closing'].map((k, i) => (
+                <th key={k} className={cn(th(paper), i && 'text-right')}>
+                  {t(`reports.col.${k}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className={paper ? '' : 'divide-y'}>
+            {data.cash.map((c) => (
+              <tr key={c.account_id} className={paper ? 'border-b border-neutral-200' : ''}>
+                <td className={td(paper)}>
+                  {c.account} <span className="text-muted-foreground">· {v(c.account_type)}</span>
+                </td>
+                {['opening', 'money_in', 'money_out', 'closing'].map((k) => (
+                  <td key={k} className={cn(td(paper), 'text-right')}>
+                    <Amount v={c[k]} c={c.currency} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+            {!data.cash.length && (
+              <tr>
+                <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
+                  {t('reports.empty')}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </Block>
+      <Block title={t('reports.closing.invoices')} paper={paper}>
+        <table className="w-full text-sm">
+          <thead className={head(paper)}>
+            <tr>
+              {['invoice_type', 'invoices', 'fine_g', 'amount', 'paid'].map((k, i) => (
+                <th key={k} className={cn(th(paper), i && 'text-right')}>
+                  {t(`reports.col.${k}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className={paper ? '' : 'divide-y'}>
+            {data.invoices.map((i) => (
+              <tr key={`${i.invoice_type}-${i.currency}`} className={paper ? 'border-b border-neutral-200' : ''}>
+                <td className={td(paper)}>
+                  {v(i.invoice_type)} · {i.currency}
+                </td>
+                <td className={cn(td(paper), 'text-right tabular-nums')}>
+                  {i.invoices}
+                  {i.provisional > 0 && <span className="ml-1 text-xs text-muted-foreground">({t('reports.closing.provisional', { count: i.provisional })})</span>}
+                </td>
+                <td className={cn(td(paper), 'text-right tabular-nums')}>{grams(i.fine_g)}</td>
+                <td className={cn(td(paper), 'text-right')}>
+                  <Amount v={i.amount} c={i.currency} />
+                </td>
+                <td className={cn(td(paper), 'text-right')}>
+                  <Amount v={i.paid} c={i.currency} />
+                </td>
+              </tr>
+            ))}
+            {!data.invoices.length && (
+              <tr>
+                <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
+                  {t('reports.empty')}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </Block>
+      <Block title={t('reports.closing.metal')} paper={paper}>
+        <table className="w-full text-sm">
+          <thead className={head(paper)}>
+            <tr>
+              {['metal', 'in_g', 'out_g', 'adjust_g', 'pieces_now', 'fine_now_g'].map((k, i) => (
+                <th key={k} className={cn(th(paper), i && 'text-right')}>
+                  {t(`reports.closing.${k === 'metal' ? 'metal_' : k}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className={paper ? '' : 'divide-y'}>
+            {data.metals.map((m) => (
+              <tr key={m.metal} className={paper ? 'border-b border-neutral-200' : ''}>
+                <td className={td(paper)}>{v(m.metal)}</td>
+                {['in_g', 'out_g', 'adjust_g'].map((k) => (
+                  <td key={k} className={cn(td(paper), 'text-right tabular-nums', Number(m[k]) < 0 && 'text-destructive')}>
+                    {grams(m[k])}
+                  </td>
+                ))}
+                <td className={cn(td(paper), 'text-right tabular-nums')}>{m.pieces_now}</td>
+                <td className={cn(td(paper), 'text-right tabular-nums')}>{grams(m.fine_now_g)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Block>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Audit log: newest first; each entry opens to show what changed.
+
+function Changes({ changes }) {
+  if (!changes || typeof changes !== 'object') return <p className="text-muted-foreground">—</p>;
+  return (
+    <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[max-content_1fr]">
+      {Object.entries(changes).map(([k, x]) => (
+        <Fragment key={k}>
+          <dt className="text-muted-foreground">{k}</dt>
+          <dd className="font-mono text-xs break-all">{typeof x === 'object' && x !== null ? JSON.stringify(x) : String(x)}</dd>
+        </Fragment>
+      ))}
+    </dl>
+  );
+}
+
+export function AuditView({ data, paper, page, setPage }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(() => new Set());
+  const rows = data?.data ?? [];
+  const total = data?.total ?? 0;
+  const size = data?.page_size ?? 50;
+  const toggle = (id) =>
+    setOpen((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  return (
+    <div className="space-y-3">
+      <div className={box(paper)}>
+        <table className="w-full text-sm">
+          <thead className={head(paper)}>
+            <tr>
+              {!paper && <th className="w-8" />}
+              {['time', 'user', 'office', 'action', 'record', 'number'].map((k) => (
+                <th key={k} className={th(paper)}>
+                  {t(`reports.audit.${k}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className={paper ? '' : 'divide-y'}>
+            {rows.map((r) => {
+              const shown = paper || open.has(r.id);
+              return (
+                <Fragment key={r.id}>
+                  <tr className={paper ? 'border-b border-neutral-200 align-top' : 'align-top'}>
+                    {!paper && (
+                      <td className="pl-2 pt-1.5">
+                        <Button variant="ghost" size="icon-xs" aria-label={t('reports.audit.details', { id: r.id })} aria-expanded={shown} onClick={() => toggle(r.id)}>
+                          {shown ? <ChevronDown /> : <ChevronRight />}
+                        </Button>
+                      </td>
+                    )}
+                    <td className={cn(td(paper), 'whitespace-nowrap')}>{dateTime(r.created_at)}</td>
+                    <td className={td(paper)}>{r.user?.name ?? t('reports.audit.system')}</td>
+                    <td className={td(paper)}>{r.user?.office ?? '—'}</td>
+                    <td className={td(paper)}>{t(`reports.audit.actions.${r.action}`, { defaultValue: r.action.replaceAll('_', ' ') })}</td>
+                    <td className={td(paper)}>{t(`reports.audit.tables.${r.table_name}`, { defaultValue: r.table_name.replaceAll('_', ' ') })}</td>
+                    <td className={td(paper)}>{r.number ?? (r.record_id != null ? `#${r.record_id}` : '—')}</td>
+                  </tr>
+                  {shown && !paper && (
+                    <tr>
+                      <td />
+                      <td colSpan={6} className="px-4 pb-3 text-sm">
+                        <Changes changes={r.changes} />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+            {!rows.length && (
+              <tr>
+                <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                  {t('reports.empty')}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {!paper && total > size && (
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>{t('stock.showing', { from: (page - 1) * size + 1, to: Math.min(page * size, total), total })}</span>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(page - 1)}>
+              {t('stock.prev')}
+            </Button>
+            <Button variant="outline" size="sm" disabled={page * size >= total} onClick={() => setPage(page + 1)}>
+              {t('stock.next')}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

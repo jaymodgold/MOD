@@ -1,7 +1,7 @@
 # MOD Gold: project context
 
 Read this first when continuing the project. It records what was decided, what exists and what is
-next. Last updated: 2026-12-07.
+next. Last updated: 2026-12-12.
 
 ## 1. The project
 An ERP for a gold and silver business with two modules, **bullion** and **jewellery**, in one
@@ -21,22 +21,20 @@ gold rates, agents (brokers).
 
 ## 3. Current status
 
-| Item | State |
+| Item | State (2026-12-12) |
 |---|---|
-| Database design `mod_gold.json` | Done: 55 tables, 284 links. Opens and saves in the owner's design tool |
-| `mod_gold.backup.json` | The original one-table file |
-| `schema.sql` | Done: PostgreSQL, 55 tables, 7 roles. Tested in an in-memory PostgreSQL only |
-| `business_rules.md` | Done, but **approval rules are out of date** (see section 6) |
-| Application plan | Approved (section 7) |
-| Step 1 of the application | **Not started.** The first checks were interrupted; no files changed |
-| `MOD-Backend/` | Only `package.json` with Express 5 |
-| `MOD-Frontend/` | Untouched Vite + React (JavaScript) starter |
+| `schema.sql` | Master design, PostgreSQL; grows with each piece through `Database/migrations/` (appended before "-- Roles") |
+| `business_rules.md` | Current; each decided rule is marked with its date and piece |
+| Part A, backend (`MOD-Backend/`) | **Done and approved** (A1–A14, bullion and jewellery; node:test on PGlite) |
+| Part B, frontend (`MOD-Frontend/`) | Bullion **done and approved** through B17 (shell, dashboards, approvals, Setup, every bullion screen, ledger features B14–B17). Jewellery: only Metal rates and Categories built; the rest show "Coming soon" — **next** |
+| Part C, hosting and go-live | Not started |
+| Ledger import on a real backup | Waiting for the owner's backup file (`node scripts/ledger-preview.js <file>`) |
+| `mod_gold.json` | The design-tool diagram; not kept in step since Part B |
 | Root `README.md` | Title only ("Gold-Bullion-erp") |
 
-The folder is now a git repository. Google Stitch (UI design) is set up as an MCP server named
-`stitch`, privately for this project in the user's Claude settings; never put its API key in a
-project file. Node 24 is installed. PostgreSQL is not installed; Docker
-Desktop is installed but was not running when last checked.
+The folder is a git repository; nothing is committed unless the owner asks. Google Stitch (UI
+design) is reached with an API key kept only in the user's Claude settings; never put the key in a
+project file. Node 24 is installed. Docker Desktop runs the development PostgreSQL.
 
 ## 4. Design summary
 Field lists are in `mod_gold.json` and `schema.sql`. Rules and formulas are in
@@ -85,7 +83,12 @@ Left sidebar layout; **neutral ERP colours** (shadcn slate, dark slate primary, 
 status) with a light/dark switch. The owner rejected logo-based gold/brown theme colours; they
 appear only inside the logo. Must work on computer, tablet and phone.
 **Design all screens in Stitch first; coding starts only after that.**
-Stitch project `18155815755817397882` ("MOD Gold ERP"), design system `assets/16198534678716365649`.
+Stitch project: **`18155815755817397882`** (the approved "MOD Gold — …" screens, design system
+`assets/16198534678716365649`), on the new account the owner set up on 2026-12-08 and confirmed on
+2026-12-10. Fetch the screens fresh before building each one. (An earlier note here named
+`18135323421661207306` as the new account's project; that was wrong and is not used.) The built-in
+Stitch connection may refuse the project; calling `https://stitch.googleapis.com/mcp` directly
+with the key from the user's Claude settings works.
 Work **one group at a time** (questions, screens, review), in **desktop, tablet and phone** sizes.
 Dashboard: rates, approvals, stock summary, money and positions, shown according to role.
 Made, awaiting review: group 1, sign-in (3 sizes); group 2, layout and dashboard for Bullion and
@@ -198,7 +201,9 @@ validation), controller, service (business rules, one transaction), Prisma, Post
 - Permissions live in one file used by both the API and the menu.
 - `schema.sql` is the master design; Prisma models are generated from the database.
 - Money and weights use Prisma decimals, never floating point.
-- Documents print from the browser. The daily swap job runs from the host's cron.
+- Documents print from the browser. Scheduled jobs (the daily swap charge) run with **pg-boss**
+  inside the Node app, stored in PostgreSQL (decided 2026-12-08, replacing host cron). The host
+  must keep the Node app running.
 
 ### Step 1: foundation
 **Database**
@@ -240,17 +245,522 @@ and password reset, offices, departments, approval inbox.
 change, permissions, office limits, approval routing and audit; frontend lint and build pass; and
 each role shows the right menu in both languages.
 
-### Later steps
-2. Suppliers/customers, agents, currencies, exchange rates
-3. Bullion rates, reception, lab
-4. Bullion invoices, margin, fixing, payments, accounts, ledger
-5. Bullion stock, transfers, refining
-6. Swap
-7. Jewellery rates, categories, stock
-8. Jewellery purchases and fixing
-9. Jewellery sales, orders, repairs, old gold, returns
-10. Jewellery payments and ledger
-11. Reports and deployment (printing is built within each step)
+### Build order (decided 2026-12-08): backend first, then frontend
+Work **one piece at a time**; stop for review after each.
+- **Part A, backend + database:** A1 foundation (built: schema now 57 tables, API in
+  `MOD-Backend/src`, 41 tests on an in-memory PostgreSQL; **approved**) · A2 suppliers/customers,
+  agents (built: `party.approval_status` added, automatic codes, rules in business_rules.md
+  "Suppliers/customers and agents"; **approved**) · A3 currencies, exchange rates (built: same-day
+rate lookup, `APP_TIMEZONE`, usage registry `src/utils/usage.js`; **approved**; APP_TIMEZONE still UTC, owner to confirm) ·
+A4 bullion rates, reception, lab, split into A4.1 metal rates (**approved**; AM and PM required
+daily, dashboard warns only), A4.2 reception + pieces + stock entry + approval (built:
+`document_counter` table; **approved**), A4.3 lab reports + attachments (built: `attachment`
+table, schema now 59 tables, files in `UPLOAD_DIR`; **approved**) · A5 bullion invoices,
+  valuation, margin, split into A5.1 invoices (built: lines, totals, commission, stock and
+  reception effects, edit, cancel; **approved**) and A5.2 valuation, margin, limits (built:
+revalue + history; **approved**) · A6 fixing, payments, allocations, split into A6.1 fixing +
+allocations (built: `invoices/valuation.js` shared by invoices and fixing; **approved**)
+and A6.2 bullion cash/bank accounts (moved here from A7) + payments + allocations + limit check
+(built: money payments only, metal payments moved to A8; **approved**) · A7 bullion ledger
+(built: `ledger/posting.js` rewrites a source's rows on every change; statement, balances,
+opening balances; **approved**) · A8 bullion stock, transfers, refining, split into A8.1 stock
+  list + transfers + adjustments (built: stock status `written_off` added to schema.sql;
+  **approved**), A8.2 refining/melting (built; **approved**), A8.3 metal payments (built: stock status
+  `used_as_payment` added to schema.sql; **approved**), A8.4 returns to supplier (built:
+  POST /bullion/stock/returns; **approved**) · A9 swap: A9.1 rates, party settings, invoice-basis
+  daily charges, Finance approval, ledger, pg-boss daily job at midnight + auto-revaluation (built:
+  /bullion/swap; **approved**), A9.2 net position (built: split by office; no back-dated
+  adjustments; **approved**) · A10 jewellery: A10.1 rates per karat + categories (built:
+  /jewellery/rates, /jewellery/categories; **approved**), A10.2 opening stock, transfers,
+  adjustments (built: /jewellery/stock; statuses written_off + merged added to schema.sql;
+  **approved**), A10.3 stock counts (built: /jewellery/stock-counts; count status cancelled
+  added to schema.sql; **approved**) · A11 jewellery: A11.1 purchases (built:
+  /jewellery/purchases, jewellery ledger posting; **approved**), A11.2 fixing (built:
+  /jewellery/fixings; **approved**) · A12 jewellery sales in 6 pieces: A12.1 retail sales
+  (built: /jewellery/invoices; **approved**), A12.2 wholesale (metal / unfixed + sell fixing) +
+  agent commission (built; **approved**), A12.3 delivery (built: POST /jewellery/invoices/:id/deliver;
+  **approved**), A12.4 old gold (built: /jewellery/old-gold; **approved**), A12.5 orders (built:
+  /jewellery/orders; **approved**), A12.6a sales returns (built: /jewellery/returns;
+  **approved**), A12.6b repairs (built: /jewellery/repairs; **approved**) · A13 split: A13.1 accounts +
+  money in (built: /jewellery/accounts, /jewellery/payments; **approved**), A13.2 money
+  out + metal (built: /jewellery/payments direction out, /jewellery/payments/metal; **approved**),
+  A13.3 instalments (built: /jewellery/installments; **approved**), A13.4 ledger statements +
+  openings (built: /jewellery/ledger; **approved**) · A14 split: A14.1 dashboard API (built:
+  GET /dashboard, today's figures; **approved**), A14.2 bullion reports (built:
+  /bullion/reports/invoices|unfixed|stock|cash-book; **approved**), A14.3 jewellery reports
+  (built: /jewellery/reports/sales|stock|receivables|cash-book; 190 tests; **approved**). Reports
+  are JSON, or CSV with `?format=csv`. Part A is complete.
+- **Part B, frontend**, same order. B1.1 (shadcn/ui Radix, slate theme, Inter, light/dark
+  following the device) is done. B1.2 (**approved**): sign-in, forced password change,
+  session check (`/auth/me`), API client (`src/lib/api.js`, TanStack Query, sonner error
+  toasts), EN/FR with English as default (choice kept in localStorage `mod-lang`), routing with a
+  session guard. Screens follow the Stitch design (project 18155815755817397882, "MOD Gold —
+  Sign in" / "Change password"; fetch fresh before each screen) and use theme colours so dark
+  mode works on every screen. B1.3 (**approved**): app shell from the Stitch dashboards —
+  collapsible sidebar (phone: slide-in menu) with grouped menus per module filtered by the
+  user's permissions (`src/nav/menus.js`), Bullion | Jewellery switch, office picker (users who
+  see all offices; others see their office), EN|FR, colour-mode toggle, approvals bell and
+  sidebar count (`/approvals/counts`, every minute), account menu with sign-out. URLs are
+  `/<module>/<screen>`; unbuilt screens show "Coming soon". B1.4 (**approved**): both
+  dashboards from Stitch, fed by the new `GET /api/dashboard/overview?module=&location_id=` (rates,
+  unfixed position, payments due, cash & bank, approvals waiting + first 5, stock by office,
+  jewellery orders/repairs due, today's figures; a block the role may not see is null and hidden;
+  money shown per currency, never converted). Approval rows link to Approvals (decisions come
+  with that screen). Refreshes every minute; follows the office picker. B1.5 (**approved**):
+  Approvals screen from Stitch (Waiting / History / My requests tabs; filters for type, office,
+  requested by, status and dates; approve, send back and reject with a reason; approve selected;
+  details panel with changes and history; cancel your own pending or sent-back request). API:
+  `GET /approvals` gained `in_module`, `location_id`, `requested_by`, `status`, `from`/`to`, a
+  `filters` block (choices for the lists) and a `subject` per request (number, party, amount,
+  currency, weight, read from the record behind it — `approvals.describe.js`).
+  B1.6 (**approved**): Setup › Users, Offices and Departments from Stitch (list + side
+  panel, `src/pages/setup/`). Users (users.manage): search, office and status filters; roles as a
+  Role × Bullion/Jewellery grid ("—" where a role is not allowed in a module; both ticked is sent as
+  module `all`); the temporary password is generated in the browser and shown once with Copy,
+  also after Reset password; Active switch deactivates/reactivates. Offices and Departments need
+  setup.view to see and setup.manage to change (read-only panel otherwise); an office needs a
+  currency, so the Currencies screen comes before offices can be created from the UI. New menu
+  item Setup › Departments. Routes are guarded by the menu permission (`src/nav/guard.jsx`). No
+  API changes.
+  B1.7 (**approved**): Setup › Currencies from Stitch ("Currencies & exchange rates"), two
+  tabs. Currencies: list + side panel, quick-pick of common currencies (`currency-presets.js`)
+  or any 3-letter code; the code is fixed once saved; "Make base" with a confirm (the API refuses
+  once rates or documents exist; the first currency is base automatically); the base cannot be
+  made inactive. Exchange rates: "New exchange rate" card (1 unit = X base, effective at in the
+  browser's local time, sent as UTC), base-currency card, history with currency filter and pages
+  of 50; a row opens edit/delete (the API refuses if a document used the rate). Added later:
+  `DELETE /currencies/:id` for a currency nothing has ever used (409 CURRENCY_USED otherwise;
+  the base cannot be deleted); `GET /currencies` returns `can_delete` per currency, worked out by
+  a delete tried in a transaction that is always rolled back, so every foreign key counts. The
+  panel shows Delete (with a confirm) only when `can_delete`, otherwise a hint to deactivate.
+  B1.8 (**approved**): Setup › Metal rates from Stitch, one route `/<module>/metal-rates`
+  (`src/pages/rates/`). Bullion: "Today's rate sheet" with AM/PM, scope (company or office) and
+  currency (office: its own, fixed), gold 999.9 and silver 999.0 rows with unit, buy, sell, last
+  rate and change as you type (compared per gram, shown in the unit typed); Save sends the filled
+  metals through `/bullion/metal-rates/batch`, effective now. Jewellery: per-karat sheet (24K,
+  22K, 21K, 18K, 999, 925 plus any karat already used; "Add purity"), inputs start from the
+  active sheet and only changed karats are saved, so a karat keeps its other rates. Both have a
+  rate history with a 7/30/90-day line chart (shadcn chart / Recharts; validated dataviz palette,
+  own dark steps) and a table with who entered each rate. API: jewellery rate list gained
+  `from`/`to` and `created_by`; `/auth/me` location now includes `currency_code`.
+  B1.9 (**approved**): Setup › Suppliers & customers from Stitch (`src/pages/parties/`). List:
+  All/Suppliers/Customers (Sales see customers only), search, Individual/Company, agent, status and
+  approval filters, pages of 50; money balance (per currency) and gold balance from this module's
+  ledger when the user may see it. Panel (new/edit): party and entity type, name, contact, phone,
+  email, address, city, country, default agent, Active; a same-name/same-phone warning while
+  typing that never blocks; a note and link when the record waits for approval. Profile
+  `/<module>/parties/:id`: balance cards (money, gold, silver; "they owe us" / "we owe"), Details
+  and Ledger (date range, running balances); Invoices, Payments and Swap settings tabs come with
+  those screens. API: parties list `party_type` supplier/customer now includes "both", new
+  `entity_type` filter; ledger balances accept `ids=1,2,3`.
+  Forms (decided 2026-12-11, replacing the Stitch side panels): short forms open as a centred
+  pop-up (`FormDialog`: departments, currencies, exchange-rate edit); long forms are full pages
+  with their own URL and a back link (`FormPage`: `/<module>/users/new|:id`,
+  `/<module>/offices/new|:id`, `/<module>/parties/new`, `/<module>/parties/:id/edit`). Saving a
+  party opens its profile; a new or reset user password is shown once, then back to the list.
+  Transaction screens will use full pages.
+  B1.10 (**approved**): phone and tablet layouts for every built screen. Breakpoints: phone
+  < 640px, tablet 640–1023px, desktop ≥ 1024px (`src/lib/use-media.js`: `usePhone`,
+  `useDesktop`). Sidebar: open on desktop, a collapsed icon strip on tablet that can be expanded,
+  a slide-in drawer on phones; the choice is remembered per screen size. Lists (`Table` in
+  `pages/setup/common.jsx`) turn into cards on phones: the `title: true` column heads the card,
+  the status sits beside it, the other columns form two columns; `phone: false` drops a column
+  from cards and `tablet: false` hides it below 1024px. Also as cards on phones: the bullion and
+  jewellery rate sheets, the approvals inbox, the party ledger; the dashboard approvals and
+  due panels fold secondary columns into a line under the main one.
+  B1.11 (**approved**): Setup › Agents from Stitch (`src/pages/agents/`). List: search, status
+  filter, pages of 50; code, name, phone, commission per gram / per invoice, currency, linked
+  suppliers/customers count, unpaid commission per currency (this module's ledger, shown to
+  users who may see it) and status. Add/edit in a centred pop-up (the code is automatic; a
+  currency is required once either commission is filled; Active on edit). Profile
+  `/<module>/agents/:id`: unpaid commission and linked count cards, Details, Ledger (money
+  only) and the linked suppliers/customers. No API change (the list already returns
+  `party_count`).
+  B1.12 (**approved**): Jewellery › Categories from Stitch (`src/pages/categories/`). List:
+  search, Tag/Weight filter, status filter, pages of 50; code, name, tracked by, making charge type,
+  default and minimum charge, currency, status. Add/edit in a centred pop-up: code, name, tracked
+  by (Tag/Weight), making charge type (None/Per gram/Per piece), default and minimum charge,
+  currency, Active on edit. The form checks that a charge has its type and currency and that the
+  minimum is not above the default; a tracking change on a category with stock is refused by the
+  API and the message shows under "Tracked by". Read-only for users without
+  `jewellery.category.manage`. No API change.
+  B2.1 (**approved**): Bullion › Reception from Stitch (`src/pages/reception/`), part 1 of 2
+  (part 2: file attachments and the printed reception slip). List `/bullion/reception`: search,
+  metal, entry type, status and date filters, pages of 50; number, date, supplier/customer, metal,
+  entry type, pieces, gross weight, status, received by. New reception `/bullion/reception/new`
+  (full page): metal and entry type (fixed once saved; an inventory-only office forces
+  inventory-only), supplier/customer (not rejected), agent, office (all-office users only),
+  received date & time, delivered by and phone, remarks, and the pieces, saved together. Piece
+  pop-up (wide): bar/scrap, description, supplier-declared and office-test values side by side
+  (gross, net, weight in water, density, purity, karat, fine), office test method, sampling
+  (before, sample, after, where the sample goes) with net loss. Empty values show in grey what
+  the server will work out (`calc.js` mirrors `pieces.js`/`weights.js`; the server's values are
+  kept). Reception page `/bullion/reception/:id`: status, approval badge, details, pieces (add,
+  edit, remove, select received pieces and send to the lab), Edit details
+  (`/bullion/reception/:id/edit`, header only) and Cancel with a reason. View-only without
+  `bullion.reception.manage` or once invoiced/closed/cancelled. API: the reception list now
+  returns `gross_weight_g` (office gross where tested, else declared); `/auth/me` office now
+  includes `bullion_inventory_only`. `FormDialog` gained a `wide` option.
+  B2.2 (**approved**): Reception part 2. Files section on the reception page
+  (`src/components/attachments.jsx`, reusable for lab reports and invoices): click or drag and
+  drop, PDF/JPG/PNG up to 10 MB each (the server checks the content), open in a new tab, remove;
+  adding/removing for `bullion.reception.manage` while not cancelled, everyone who sees the
+  reception can open files. Files go on the saved reception only. Print slip
+  `/print/bullion/reception/:id` (outside the app layout, opened in a new tab from "Print slip"):
+  A4 from the Stitch slip design (office name, address and phone; number and date;
+  supplier/customer, metal/entry type, delivered by, agent; pieces with gross, net, declared
+  purity and sample, totals; lab-settlement note; two signature lines), always light, opens the
+  browser print dialog ("Save as PDF" from there). API: the reception now returns the office's
+  address, city, country and phone. The API client sends `FormData` as is (uploads).
+  B2.3 (**approved**): Bullion › Lab from Stitch (`src/pages/lab/`). `/bullion/lab`: Queue tab
+  (count in the tab) of pieces waiting or at the lab, oldest reception first, filter All/Waiting/
+  At the lab; desktop shows the queue beside the result form (first piece chosen), tablet/phone
+  show the queue then the result in its place with "Back to queue" (`?piece=<id>`). Result
+  form: reception and piece, supplier-declared and office-test summaries, method
+  (fire assay/XRF/density), external lab name, gross, net, weight in water, density, purity,
+  karat, fine (grey worked-out values as on reception pieces), silver/copper/other % (no silver
+  % for silver), files picked before saving and attached to the new report, remarks, and
+  "Difference from office test" (purity and fine). Percentages over 100% in total are refused
+  before sending. "Save report" moves on to the next piece; "Save and print" also opens the
+  printed report. Reports tab (`?tab=reports`): search, method filter, pages of 50; report page
+  `/bullion/lab/reports/:id` with its values, Files and Print. Printed report
+  `/print/bullion/lab/:id` (A4, always light; office header, reception, supplier, piece, method,
+  results, remarks, "Tested by" and "Verified by" lines). Read-only without
+  `bullion.reception.manage`. Piece labels come later. API: the queue now gives each piece's
+  description, declared and office gross/net/purity/fine and `report_count`; a report gives its
+  office (with address), the supplier code and the piece description and office values.
+  B2.4 (approved): backend for lab lots, from the Gold Settlement Ledger the ERP will
+  replace (decided 2026-12-11; see business_rules.md). Database (`Database/migrations/
+  2026-12-11_b2.4_lab_lots.sql`, also in schema.sql and mod_gold.json; applied to the local
+  database): tables `lab`, `bullion_lab_lot` (lot/retest, open/sent/completed/cancelled),
+  `bullion_lab_lot_item`; `bullion_lab_report` + lab_id, lot_item_id, lab_ref, purity_ppt,
+  certificate_attachment_id, certificate_page; `bullion_reception_item.counting_lab_report_id`.
+  API: `/labs` (list/get for `labs.view`, everyone; add/edit for `labs.manage`, Inventory
+  Manager and Admin); `/bullion/lab/lots` (list, get, create, PATCH remarks, add/remove pieces
+  while open, send, cancel with reason, `POST /:id/items/:itemId/result`; files on a lot via
+  attachments `bullion_lab_lot`); `PUT /bullion/receptions/:id/items/:itemId/counting-report`
+  (`lab_report_id` or null). Lab reports accept lab_id, lab_ref, purity_ppt (cut to 3 decimals
+  as %), certificate file + page (lot files only). The report that counts (`latestLab`) is the
+  chosen one, else the latest; stock, invoices and processes follow it. The queue shows a
+  piece's open/sent lot. Supplier-declared purity is no longer estimated from density (server
+  and screen preview). Screens come in B2.5.
+  B2.4b (approved): reception bars as in the Gold Settlement Ledger. Database
+  (`Database/migrations/2026-12-11_b2.4b_reception_agreed_karat.sql`): `bullion_reception.
+  agreed_karat` (optional, >0 and ≤24), in the API header. Screens: the piece pop-up is gone;
+  the new/edit page and the reception page show a bar table (Ref "Barre N", weight g, carat,
+  pure g, totals; "+ Add bar", Enter on the last carat adds a row). "Agreed carat" fills new
+  bars. The reception page lists bars (agreed → lab carat, status, select to send to the lab)
+  and "Edit bars" saves removed, changed and new bars. The slip prints Ref, weight, carat, pure
+  and totals. The lab result panel calls the declared side "Agreed carat" and hides the office
+  side when empty. Office test, sampling and density fields stay in the database, unused.
+  B2.5 (approved): lab lot screens. Setup → Laboratories (bullion menu, `labs.view`;
+  list + pop-up form, add/edit with `labs.manage`). Lab page: queue bars have checkboxes
+  (waiting, in no lot, same office and metal) and "New lot" opens a pop-up to pick the lab, then
+  the lot page; queued bars in a lot show its number and lab. New "Lots" tab (search, status,
+  results n / m). Lot page `/bullion/lab/lots/:id`: details, Send to lab and remove bars while
+  open, Cancel with a reason; once sent, one row per bar with lab ref, purity ‰ (preview cut to
+  3 decimals and carat) or %, certificate page, saved row by row (Enter saves); test method and
+  the certificate file (from the lot's Files) are chosen once above the rows. Reception page:
+  "Retest N" for tested bars opens the same pop-up as a retest lot, listing only labs that have
+  not tested them; bars with two or more reports get a "Report used" choice (saves the
+  counting report). API: lot pieces now include the agreed carat and declared pure weight.
+  B3.1 (approved): ledger-style purchase invoices, backend. Database (`Database/
+  migrations/2026-12-11_b3.1_invoice_lab_engagement.sql`): `bullion_invoice.lab_engagement`
+  (boolean, default true). API: a purchase may take bars from several receptions of the same
+  supplier (`reception` is null then; `?reception_id=` matches through the lines);
+  `lab_engagement` on create/edit; `GET /bullion/invoices/:id/settlement` (applies, ready,
+  settled, relicat, per-bar provisional vs lab and difference); `POST /:id/settle` switches bar
+  lines to lab values (202 when waiting for approval). Screens come in B3.2.
+  B3.2 (approved): purchase invoice screens. List `/bullion/invoices` (Stitch "Bullion
+  invoices": filters type, pricing, status, payment; fine, unfixed g, total, paid). New/edit
+  purchase `/bullion/invoices/new`, `/:id/edit` (full page, summary on the right): metal and
+  pricing (fixed/unfixed), supplier, agent, office (all-office users), currency (empty = the
+  office's), date (empty = today), due date; fixed: one base per fine g for all bars (empty =
+  day's rate) and the lab engagement switch; unfixed: margin % and provisional rate. "Add bars"
+  opens a picker of the supplier's open bars grouped by reception (collapsed, tick-all, search,
+  running total). Bar rows: Ref, weight, carat agreed → lab, pure g, amount; "More" per row for
+  value from (agreed/lab), own rate, premium, charges. Fees, discount, other charges. Invoice page
+  `/:id`: details, bars with source, base and amount, summary (total, paid, remaining), and the
+  settlement card (provisional, on the lab, relicat with who owes whom, per-bar table, "Settle on
+  lab"); Edit and Cancel with a reason. API: `GET /bullion/invoices/open-bars` (party_id, metal,
+  location_id, invoice_id) for the picker. Sales invoices come in B3.3.
+  B3.3 (approved): sale invoice screens. The list has "New sale" beside "New purchase"
+  (`/bullion/invoices/new?type=sale`). The same page handles a sale: customers and "both"
+  parties only, no lab engagement, "Add stock" opens a picker of company stock in the office and
+  metal (in stock and counted; search by code or serial, tick-all, running total); rows show stock
+  code, net g, carat, pure g, amount, with own rate, premium and charges under "More"; one base for
+  all lines (empty = the day's sell rate); fees are added. Edit and the invoice page work for
+  sales too. API: `GET /bullion/invoices/open-stock` (metal, location_id, invoice_id).
+  B4.1 (approved): payments backend for the screens. Refunds: money back on an overpaid
+  invoice of the other kind (money in from a supplier on a purchase, e.g. a negative relicat after
+  "Settle on lab"; money out to a customer on a sale) can be allocated, up to the overpaid part
+  (REFUND_ABOVE_OVERPAID); auto-allocation fills open invoices first, then overpaid ones. An
+  invoice's paid amount = payments in its paying direction minus refunds. API: `GET
+  /bullion/payments/open-invoices` (party_id, direction, location_id) lists open invoices with
+  open amount (room up to the total or the unfixed payment limit) and overpaid ones with
+  `refund: true`. Screens come in B4.2.
+  B4.2 (approved): payment screens (`pages/payments/`). List `/bullion/payments`
+  (direction, method, status, search). New payment is a full page `/bullion/payments/new`: paid
+  out / received, party or agent, office, method (cash, bank transfer, cheque, mobile money, metal),
+  account of the matching type, amount; metal out = stock picker, metal in = weight, purity, type,
+  serial. A party's open invoices (and refunds) are filled oldest first as the amount is typed;
+  each line can be changed, the rest is an advance; above the open amount warns "needs finance".
+  The payment page `/bullion/payments/:id` shows details, invoices covered (remove an allocation
+  while pending/approved), allocated / advance, and cancel with a reason (approved payments go to
+  Finance). Receipt `/print/bullion/payment/:id` (A4, receipt for money in, voucher for money out):
+  office address, received from / paid to, method, account, reference, amount, invoices covered
+  (total, this payment, balance), allocated / advance, three signature lines; no amount in words
+  yet. The invoice page has "Add payment" (party, direction, office, invoice and remaining amount
+  filled; an overpaid invoice opens a refund) and lists its payments. API: payment list filter
+  `invoice_id`; the payment carries office address, account type and bank, creator, and invoice
+  date/total/paid on each allocation.
+  B5 (approved): price fixing screens (`pages/fixing/`). List `/bullion/fixing` (metal,
+  buy/sell, status, search; fixed, allocated and remaining g). New fixing is a full page
+  `/bullion/fixing/new`: buy/sell, metal, party (suppliers for buy, customers for sell), office,
+  date and time (empty = now), weight, rate. The rate is typed; today's AM/PM office rate is shown
+  with a "Use" button (it also records the rate row). The party's open unfixed invoices in the
+  office currency are filled oldest first from the weight (fine, already fixed, unfixed, allocate
+  g); each line can be changed, the rest stays open on the fixing. The fixing page
+  `/bullion/fixing/:id` shows details, invoices fixed (add one by pop-up, "Allocate the rest",
+  remove), summary and cancel with a reason. Confirmation `/print/bullion/fixing/:id` (A4): office
+  address, party, side, metal, weight, rate, currency, total, invoices allocated (fine, this
+  fixing, remaining unfixed, amount), allocated / open / total line, signatures for MOD and the
+  party. An unfixed invoice has "Fix price" (party, side, metal, office, invoice and its unfixed g
+  filled) and lists its fixings. API: create takes `allocations` [{invoice_id, weight_g}]
+  (instead of auto; kept until Finance approves; never above the fixing, FIXING_EXCEEDED);
+  `GET /bullion/fixings/open-invoices` (party_id, metal, fixing_type, location_id, currency_code)
+  with `open_g`; list filter `invoice_id`; the fixing carries office address, creator and each
+  allocated invoice's fine and fixed g.
+  B6 (approved): swap screens (`pages/swap/`), one page `/bullion/swap` with tabs.
+  Waiting: charges waiting for Finance grouped by party, basis and currency (days, total; open to
+  see each day); Finance/Admin approve a group or all (`/approvals/bulk-approve`) or reject a group
+  with one reason. Positions: net-position parties today (tiles of long/short g per metal; net g,
+  swap approved and waiting; settings pop-up). History: all charges by party, metal, status and
+  dates, with the approved total. Rates: default rates by metal and office (the one in force is
+  marked; Admin adds a new one from a date) and every party's own terms (edit, stop, add). The same
+  settings pop-up is on a bullion party's profile (Swap tab). Admin can "Run today's charges".
+  Statement `/print/bullion/swap-statement?party&metal&from&to` (A4): a party's approved charges
+  for the period, oldest first (date, invoice or net position, long/short, grams, rate, %,
+  amount), totals, formula and two signatures. API: `GET /bullion/swap/settings` (active party
+  settings with party), charges filter `metal`, charge party carries its code.
+  B7 (approved): cash & bank (`pages/cash-bank/`), one page `/bullion/cash-bank`. Account
+  cards grouped by office (type, currency, code, current balance; inactive ones on request); the
+  chosen account's statement below for a period (default this month): opening, money in, money
+  out, closing, and each approved payment with a running balance, its number linking to the
+  payment. Print `/print/bullion/cash-book/:id?from&to` (A4) and download CSV for Excel (the cash
+  book report). New/edit account in a pop-up (type, office, currency locked after saving; name,
+  bank/provider, account number, opening balance, active). API: cash-book rows carry `payment_id`.
+  B8 (approved): party ledger (`pages/ledger/`), one page `/bullion/ledger`. Balances of
+  suppliers/customers or agents (search, paged): money per currency, gold and silver g (positive =
+  they owe us); CSV of all balances. Clicking one shows its balance cards and statement for a
+  period (default this month) with running money and metal balances; invoice, payment and fixing
+  numbers (and a swap's invoice) link to their pages. "Opening balance" pop-up: party or agent,
+  office, date, money debit/credit with currency, metal debit/credit g (parties only); Accounts'
+  wait for Finance. Finance/Admin remove an opening row from the statement. Print
+  `/print/bullion/ledger/:kind/:id?from&to` (A4): opening and closing per currency and metal,
+  entries with document numbers and running balances, two signatures. The party profile's Ledger
+  tab now links documents too. API: statement rows carry `number` and `link` {type, id}.
+  B9 (approved): inventory (`pages/inventory/`), `/bullion/inventory` and
+  `/bullion/inventory/:id`. Tiles per office and metal (pieces, company fine g, held for others,
+  in transit, cost); pieces list filtered by metal, status (default in stock), type, ownership,
+  office (all-office users) and search, paged; CSV of the whole filtered list. Stock managers tick
+  held pieces (in stock, owned by a supplier/customer) and "Return to owner" with one reason. The
+  piece page shows details, source reception, movement history and a waiting notice; "Adjust"
+  pop-up corrects gross/net/purity (shows the fine g change, net may not exceed gross) or writes
+  the piece off, with a reason; held pieces have "Return to owner". Both may wait for approval.
+  No API change.
+  B10 (approved): stock transfers (`pages/transfers/`): `/bullion/transfers` (tabs
+  Incoming / Outgoing / All, state filter, one line per piece with sent, received and difference g),
+  `/bullion/transfers/new` (from office — own office, or chosen by all-office users — to office,
+  remarks; tick in-stock pieces of the sending office; totals), and `/bullion/transfers/:id`.
+  Inventory ticks now cover every in-stock piece: "Transfer" (pieces of one office) opens the new
+  transfer with them; "Return to owner" shows only when all ticked are held. The receiving office's
+  Inventory Manager/Admin confirms arrival in a pop-up pre-filled with the sent weight (difference
+  shown; the API books it as an adjustment); the sending office stops a transfer with a reason.
+  Delivery note `/print/bullion/transfer-note?ids=…` (A4): offices, pieces with serial, gross,
+  net, purity and fine, totals, signatures for sender, carrier and receiver; offered after sending
+  and on each transfer. API: transfer responses add the piece's serial, gross, net and purity and
+  the office names.
+  B11 (approved): refining (`pages/refining/`): `/bullion/refining` (filters type, status,
+  office; input, output and loss fine g, silver out), `/bullion/refining/new` (type melting /
+  refining / silver separation, office, outside refinery or in house, start date, remarks; tick
+  company stock of the office; one metal, separation takes gold) and `/bullion/refining/:id`.
+  Inventory ticks gain "Send to refining" (company stock of one office and one metal; needs
+  `bullion.process.manage`). The job page shows "Going in" and, while open, editable "Coming out"
+  rows (metal for separation, bar/scrap, gross, net (empty = gross), purity, serial, refiner) with
+  live fine g and in/out/loss; "Complete job" refuses incomplete rows and more fine out than in.
+  Completed jobs show the outputs, loss and loss %, and silver in/out for separation. "Cancel job"
+  (reason) puts the inputs back. Accounts or the process manager links the refinery fee invoice
+  (fee-only purchase invoices of the refinery, picked in a pop-up) or removes the link. No API
+  change. The shell's "Coming soon" test now uses Jewellery Sales (every bullion page is built).
+  B12 (approved): bullion reports (`pages/reports/`). New menu group "Reports" with one
+  item shown to anyone with invoice, stock or accounts view (menu `perm` may now be a list: any
+  of them). `/bullion/reports` is a centre of cards for the reports the user may see, plus Party
+  balances (links to the Party ledger). `/bullion/reports/:name` — positions (unfixed g per party
+  and metal), purchases-sales (invoice register; period, type, status, party, office), stock
+  (stock valuation; office, metal, company/held) and cash-book (account, period) — one page driven
+  by `defs.js`: filters kept in the URL (default period this month), totals cards, table,
+  "Excel (CSV)" from the API's `?format=csv`, and Print `/print/bullion/report/:name?…` (A4
+  landscape width, light). No API change. Profit and losses, daily closing and audit log need new
+  backend reports and come later.
+  B13 (approved): profit and losses, daily closing, audit log. API (`reports/finance.js`):
+  `GET /bullion/reports/profit-loss?from&to&location_id[&format=csv]` (Finance/Admin) — per
+  currency: trading (final sales: sub-total − fee lines − cost of the pieces sold; sales still
+  provisional or with a piece of unknown cost are `unvalued` with count and fine g), fees (fee
+  lines of invoices with metal), swap (approved charges by swap date; net-position charges only for
+  all-office users without office filter), commission (final invoices, negative), refining fees
+  (fee invoices of jobs completed in the period, negative), weight loss (loss fine g × inputs' cost
+  per fine g, negative), net; plus months. `GET /bullion/reports/daily-closing?date&location_id`
+  (accounts view; office defaults to the user's) — each active account's opening/in/out/closing,
+  invoices of the day per type and currency (count, provisional, fine g, amount, paid), metal per
+  metal (net g in, out, adjusted; pieces and fine g now), waiting approvals.
+  `GET /bullion/reports/audit-log?from&to&user_id&table_name&action&page` and `/audit-log/facets`
+  (Finance/Admin; users of the office when office-scoped) — entries with user, office, number
+  (from the changes) and changes. Frontend: three new report-centre cards (`defs.js` gains
+  `roles` and `view`), `views.jsx` (P&L with the period before and change %, months; closing
+  blocks; audit list with expandable changes, paged, no CSV), `body.jsx`, `use-report.js`; print
+  shows the office and date.
+  B14 (approved): weigh-slip paste and lab results import. Reception bars get "Paste rows"
+  (`reception/paste.js` parseSlip, `paste-dialog.jsx`): one bar per line, weight then optional
+  carat, cells split on tab, ";" or spaces, comma or dot decimals, header lines skipped; a missing
+  carat takes the agreed carat; a preview lists each line and its problem; good lines replace the
+  blank bar and follow the others. A sent lot gets "Import results" (`lab/import.js` parseResults,
+  `import-dialog.jsx`): rows are bar (lot line no, reception no + bar, or stock code), lab ref,
+  purity ‰, certificate page; or, ticked "in lot order", lab ref, purity ‰, page filling the bars
+  without a result. Method and certificate file are the ones chosen above the bars. Saving is
+  allowed only when every row matches. API `POST /bullion/lab/lots/:id/results` (manage;
+  `{ test_method, tested_at?, external_lab_name?, certificate_attachment_id?, results[1..500] }`)
+  saves all rows in one transaction (an error names its row; a bar twice is refused), audits
+  `import_results`, returns `{ lot, report_ids }`.
+  B15 (approved): purity reports (the ledger's "purity report only" invoices) and "report
+  sent". Database (`Database/migrations/2026-12-12_b15_purity_reports.sql`, in schema.sql):
+  `bullion_purity_report` (report_no `<OFFICE>-PR-<year>-00001`, office, customer, metal, date,
+  agreed_purity_pct, status open/cancelled, report_sent_at/by, cancel reason, remarks) and
+  `bullion_purity_report_item` (line_no, reception_item_id, buyer_weight_g);
+  `bullion_invoice.report_sent_at/report_sent_by`. API (`lab/purity.js`, reception permissions):
+  `GET/POST /bullion/lab/purity-reports`, `GET/PUT /:id` (PUT replaces header and bars with
+  buyer weights; refused once sent), `GET /bars?metal&location_id&except_report_id` (bars of the
+  office and metal not on another open report, with their lab purity), `POST/DELETE /:id/sent`
+  (sent needs every buyer weight and lab result), `POST /:id/cancel`, `GET /:id/certificates`
+  (one PDF of each bar's certificate page, with pdf-lib). Each bar: lab report that counts, purity
+  %, pure g = buyer weight × purity, ounces = pure ÷ 31.1035, provisional purity/pure (agreed %
+  of the report, else declared) while incomplete; totals. Invoices: `POST/DELETE
+  /bullion/invoices/:id/report-sent` (purchases of metal; undo refused once settled); settle
+  refuses with REPORT_NOT_SENT until sent. Frontend: "Purity reports" tab on the Lab page
+  (filters To send / Sent / Cancelled), `/bullion/lab/purity/new` and `/:id/edit` (page; bar
+  picker grouped by reception, the customer's own first and ticked; buyer weight per row with
+  live pure g), `/bullion/lab/purity/:id` (totals, bars, "Report sent" chip with undo, print,
+  certificate pages), `/print/bullion/purity-report/:id` (A4, always French). The invoice page
+  gets the same chip; "Settle on lab" waits for it.
+  B16 (approved): deliveries (the ledger's "Delivery LIV-…"). Database
+  (`Database/migrations/2026-12-12_b16_deliveries.sql`, in schema.sql): `delivery_party` (name
+  unique, kind carrier/recipient/both, phone, remarks, active), `bullion_delivery` (delivery_no
+  `<OFFICE>-DL-<year>-00001`, office, metal, delivered_at, delivered_by_id, delivered_to_id, status
+  delivered/cancelled, cancel reason, remarks), `bullion_delivery_item` (line_no, inventory_id),
+  `bullion_inventory_movement.delivery_id`; stock status `delivered`; movement types
+  `delivery_out` and `delivery_return`. API: `/delivery-parties` (GET ?kind=carrier|recipient
+  includes "both"; POST; PATCH; stock permissions); `/bullion/deliveries` (GET list, GET
+  /available?metal&location_id = company stock in stock with nothing waiting, GET /:id, POST,
+  POST /:id/cancel). Delivered pieces stay company stock and can be sold (sale picker and sale
+  lines accept them); a cancelled sale gives a piece back as `delivered` while its delivery is
+  active; cancelling a delivery needs every piece still delivered. Stock valuation counts
+  delivered pieces; the daily closing counts delivery_out as metal out and delivery_return as in.
+  Frontend: Setup → Delivery parties (list + pop-up); Inventory page gets tabs Stock / Deliveries
+  and a "Deliver" button for ticked company pieces of one office and metal;
+  `/bullion/deliveries/new` (page: office, metal, date, delivered by/to, pieces from the ticks or
+  a picker grouped by reception), `/bullion/deliveries/:id` (pieces with their status now,
+  cancel with reason), `/print/bullion/delivery-note/:id` (A4 bon de livraison, always French).
+  B17 (approved): ledger data import (from the Gold Settlement Ledger's backup file,
+  `gold-ledger-backup-*.json`; format in its `bkData`: `{app, version, at, data:{suppliers,
+  receptions(bars), invoices(items or old bars), payments, lots, deliveries, labs, locations,
+  parties, groups, settings, fileLog}}`). Database (`Database/migrations/2026-12-12_b17_ledger_import.sql`,
+  in schema.sql): `ledger_ref` text (unique when set) on bullion_reception, bullion_reception_item
+  (`<R-no>#<bar id>`), bullion_lab_lot, bullion_invoice, bullion_payment (`PAY-<ledger id>`),
+  bullion_purity_report, bullion_delivery. `config/prisma.js`: `oneTransaction(fn)` runs many
+  service calls in one transaction (the exported `prisma` follows it; nested `$transaction` joins
+  it). API (Admin only, body up to 50 MB): POST `/ledger-import/preview` and POST `/ledger-import`
+  with `{location_id, accounts:{cash, bank, mobile_money}, backup}`. Both run the whole import
+  through the normal services (receptions, lots + send + results, direct lab reports, counting
+  report, purchases + report sent + settle, payments with explicit allocation, purity reports +
+  sent, delivery parties, deliveries), each record in a savepoint; preview always rolls back,
+  import commits only with no problem. Result: counts per area (in file / new or imported /
+  already imported / problems), created suppliers, labs and delivery parties, changed party types,
+  problems by record. Lists searched by ledger ref (receptions, invoices, lots, purity reports,
+  deliveries, payments); view pages show "Ledger ref". Frontend: Setup → Ledger import (Admin
+  only; file, office, cash/bank/mobile-money accounts, Check (preview), Import).
+  Real backup samples go in `Database/samples/` (git-ignored); tests use made-up data.
+  Check a backup without touching the dev database: `node scripts/ledger-preview.js <file> [--import]`
+  (MOD-Backend; a throwaway in-memory database with office BKO and its three accounts). Edge cases
+  (retest chosen, result without a lot, relicat received, old invoices with their own bars, Gold and
+  Mobile money payments, report not sent) are in `tests/fixtures/ledger-edge.json`.
+  B18 (approved): jewellery stock, first jewellery screen piece (view only; adding pieces,
+  tags and counts come next). Backend: `jewellery_stock` accepts files (attachments, table
+  `jewellery_stock`; view = who sees the record, add/remove = `jewellery.stock.manage` while in stock);
+  list and record return `photo_id` = the first JPG/PNG file. Frontend (`pages/jstock/`, Stitch
+  "Jewellery stock (photos)" and "Jewellery weight stock"): `/jewellery/stock` tabs Tagged pieces (photo
+  grid or table, remembered; category, karat, metal, office, status, search; today's price = net g ×
+  the office's sell rate for the karat + making charge, the piece's own else its category's in the
+  same currency) and By weight (`?tab=weight`: tiles total gross, net, reserved, cost per currency;
+  lots with pieces, gross, net, reserved, average cost per g). `/jewellery/stock/:id`: photo, details,
+  making charge, cost, today's price, Pictures (files), movements, Adjust pop-up (correct gross/net,
+  purity on tagged pieces, counted pieces on lots, or write off; reason; may wait for approval).
+  B19 (approved): add jewellery stock and tag printing. Backend: GET /jewellery/stock?ids=1,2,…
+  (up to 200, any status; for tags); GET /jewellery/rates/current?at= (the sheet in force then; tag
+  price date). Frontend (`pages/jstock/`, Stitch "Add jewellery piece", "Add many pieces", "Print
+  jewellery tags"): Stock page buttons Add one (pop-up) and Add pieces (`/jewellery/stock/new`), both
+  opening stock (POST /jewellery/stock/opening; no supplier — bought pieces come from Purchases).
+  Shared batch values (`batch.jsx`, `setup.js`): office (all-office users), category, metal, karat (list
+  from the office's rate sheet, filling purity %; typed when none), purity %, making charge for tagged
+  pieces (category default unless typed). Add one: tag (empty = automatic), design, cost (office
+  currency), gross (empty = net), net, photo, description, live today's price; Save / Save and print
+  tag. Add many: tagged categories give one row per piece (tag, design, gross, net, cost, photo);
+  weight categories give rows of pieces, gross, net, cost added to the office's lot; empty rows skipped,
+  bad rows marked; totals; Save / Save and print all tags. An Assistant's entry waits for approval (no
+  photos or tags until then). Tags `/print/jewellery/tags?ids=&size=&date=` (A4, light): dumbbell tags in
+  two columns, size 70×12 / 65×10 / 80×15 mm, Code 128 barcode (jsbarcode) and tag no, karat • net g,
+  design no, price on the price date (no rate → no price). Stock page "Print tags" prints the pieces
+  shown; the piece page has "Print tag".
+  B20 (built; in review): jewellery stock counts. Backend (`jewellery/counts/counts.js`): list and count
+  carry `totals` (expected and counted pieces, missing tagged pieces — not found yet while open,
+  counted 0 once submitted — and the weight difference of the lines counted so far), the office and
+  `counted_by_user` / `approved_by_user` names; list `?search=` (count number or counter's name); each
+  line's stock has category, design, net/gross g, quantity and `photo_id` (`photosOf` exported from
+  stock.service). Frontend (`pages/jcounts/`, Stitch "Stock counts" and "Count stock list (tablet)"):
+  `/jewellery/stock-counts` (search, office for all-office users, status; New count pop-up: office,
+  categories — none = all —, remarks); `/jewellery/stock-counts/:id`: progress bar, scan box (scanner or
+  typed tag + Enter; found / not-on-count message under it), All / Unticked / Ticked, tagged pieces by
+  category with tick (by hand too), photo, net g and an optional weighed g once ticked (a different
+  weight becomes a correction on approval), weight lots with expected and counted pieces and grams and
+  the live difference; sticky footer: ticked / remaining, Cancel count (reason), Print list, Submit for
+  approval (refused until every lot is weighed; confirm says how many pieces will be missing). Read-only
+  once submitted, with the result totals. Count sheet `/print/jewellery/stock-count/:id` (A4, light):
+  pieces by category with a tick box and blank weighed column, lots with blank counted boxes, two
+  signatures.
+  Checks: `npm run lint`, `npm run build`, `npm test` (Vitest + Testing Library, 190 tests; backend 232). On
+  Windows, run Vitest from a shell whose path uses a capital `C:`; a lowercase `c:` path makes
+  Vitest load twice and fail with "failed to find the runner".
+- **Part C:** hosting and go-live.
+Local development (2026-12-10): Docker Desktop runs Postgres 17 from `docker-compose.yml`
+(`docker compose up -d`; schema loads on first start). Secrets live in the root `.env` (not
+committed). First Admin made with `npm run create-admin`. API: `npm run dev` in MOD-Backend
+(port 4000); web: `npm run dev` in MOD-Frontend (port 5173, proxies /api). Tests still use
+PGlite (`npm test` in MOD-Backend).
+Demo data (2026-12-12): `npm run seed:demo` in MOD-Backend loads about a month of activity through the
+API (offices BKO and KYS in XOF, suppliers/customers, agents, labs, bullion rates, receptions, lab lots
+and a retest, purchases settled on the lab, payments, a fixing, a purity report, a delivery, a sale, a
+transfer, a melting job; jewellery categories, rates, opening stock, a purchase, sales and payments, an
+order, repairs, old gold, an open stock count) and one demo login per role (`demo.admin`,
+`demo.accounts`, `demo.finance`, `demo.inventory`, `demo.assistant`, `demo.kayes`, `demo.sales`,
+`demo.salesmanager`) sharing one generated password printed once. Adds beside existing data; runs once
+per database (stops if `demo.admin` exists). Loaded into the local dev database on 2026-12-12.
+
+### Still to do (2026-12-12)
+1. Jewellery screens (backend approved in A10–A13), one piece at a time: stock (pieces, weight
+   stock, add pieces, tags), stock counts and transfers; purchases (category totals, tagging) and
+   fixing; sales, orders, repairs, old gold, returns; payments and instalments; cash & bank and
+   ledger; reports.
+2. Ledger import check on the owner's real backup.
+3. Part C: hosting and go-live (printing is built within each screen).
 
 ## 8. Open points
 - Confirm with the host: Node.js and PostgreSQL versions, scheduled tasks, disk space, backups.

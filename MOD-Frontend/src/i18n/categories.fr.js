@@ -1,0 +1,27 @@
+// Catégories de bijoux : liste et formulaire (B1.12).
+export default {
+  categories: {
+    subtitle: 'Catégories de bijoux, leur mode de suivi et leurs frais de façon par défaut.',
+    new: 'Nouvelle catégorie',
+    edit: 'Modifier la catégorie',
+    search: 'Rechercher code ou nom',
+    empty: 'Aucune catégorie ne correspond.',
+    code: 'Code',
+    codeChars: 'Lettres, chiffres, - et _ uniquement.',
+    name: 'Nom',
+    tracking: 'Suivi par',
+    trackedBy: 'Suivi par',
+    trackingHint: "Étiquette : une fiche par pièce. Poids : un solde par agence et carat. Fixé dès que la catégorie a du stock.",
+    allTracking: 'Tous',
+    track: { tagged: 'Étiquette', weight: 'Poids' },
+    chargeType: 'Type de façon',
+    charge: { none: 'Aucun', per_gram: 'Par gramme', per_piece: 'Par pièce' },
+    default: 'Façon par défaut',
+    minimum: 'Façon minimale',
+    minimumHint: "En dessous, l'accord du Responsable des ventes est requis.",
+    minAbove: 'Le minimum ne peut pas dépasser la valeur par défaut.',
+    typeNeeded: 'Choisissez par gramme ou par pièce pour la façon.',
+    currencyNeeded: 'Choisissez la devise de la façon.',
+    activeHint: 'Disponible pour le nouveau stock et les ventes.',
+  },
+};

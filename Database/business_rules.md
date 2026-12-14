@@ -18,6 +18,8 @@ Full accounting (chart of accounts, journals) is not included.
 ## 2. Common rules
 
 ### Users and access
+- Sign-in is by username and password. Admin sets a temporary password; `must_change_password`
+  forces a change at the next sign-in. Raising `token_version` signs the user out everywhere.
 - Seven fixed roles: Admin, Accounts, Inventory Manager, Finance Manager, Inventory Assistant,
   Sales, Sales Manager.
 - Inventory Manager needs a location. Sales and Sales Manager need a department that belongs to the
@@ -26,12 +28,35 @@ Full accounting (chart of accounts, journals) is not included.
 - Permissions are defined in the application code.
 - Admin assigns roles and module access, and can perform any allocation.
 
+### Suppliers/customers and agents
+- Codes are automatic: `P-00001` for suppliers/customers, `AG-0001` for agents.
+- Everyone signed in sees agents and suppliers/customers, except Sales and Sales Manager, who
+  see and add only customers (`customer` or `both`).
+- Adding a supplier/customer: Accounts, Finance Manager, Inventory Manager, Inventory Assistant,
+  Sales, Sales Manager and Admin. A manager's or Admin's new record is approved at once; others go
+  to the creator's line manager (`approval_status` = `pending`).
+- A waiting supplier/customer can be used on documents and is shown as waiting. If rejected (or
+  the request is cancelled) it becomes `rejected` and inactive; its documents stay.
+- Edits apply at once (audit log only). Saving a name or phone that already exists shows the
+  matching records as a warning; saving is still allowed.
+- Agents are added and edited by Accounts, Finance Manager and Admin, without approval. Per-gram
+  and per-invoice commission may both be filled; a commission currency is required when either is.
+- Only active agents can be linked to a supplier/customer.
+
 ### Data rules
 - Unique: usernames, codes, document numbers and tag numbers.
 - Only one active `user_role` row per user, role and module.
-- Exactly one base currency.
-- Exchange rates are filled from `exchange_rate` and can be changed on the transaction.
-  Combined reports use the base currency.
+- Exactly one base currency. The first currency added becomes the base. The base can be
+  changed only until any exchange rate or document exists, and cannot be made inactive.
+- Currency codes are 3 capital letters and fixed once created. Offices, agents and documents
+  must use an existing, active currency.
+- Exchange rates are typed as **1 foreign = X base** (`rate_to_base`, 8 decimals, more than 0),
+  one per currency and start time. Only Admin adds them.
+- A document's default rate is the newest rate entered **on the same business day** up to the
+  document's time (day boundaries use `APP_TIMEZONE`). No rate that day: the user types one. The
+  base currency is always 1. The rate can be changed on the document.
+- Admin can edit or delete a rate until a document has used it; after that, add a new rate.
+- Combined reports use the base currency.
 - An office metal rate overrides the company rate. A company rate applies only to offices that use
   the same currency. Old rate rows are never changed.
 - Fill exactly one of these alternative links:
@@ -50,8 +75,94 @@ Full accounting (chart of accounts, journals) is not included.
 - Decimal places: weights 3, purity 3, rates 4, money 2, currency exchange rates 8.
   Never use floating point.
 - Account balance = opening balance + counted money received - counted money paid.
+- (Decided 2026-12-12, B7.) The cash & bank page shows each account's statement for a period
+  (approved payments only, running balance); it prints and exports to CSV. Accounts are added and
+  edited in a pop-up; an account is retired by making it inactive, never deleted.
 
 ## 3. Bullion
+
+### Metal rates
+- Only Admin adds rates, singly or several at once (all saved or none). Rates are never edited or
+  deleted; a wrong rate is fixed by adding a newer one.
+- Typed per gram, ounce, tola or kg and stored as typed; calculations convert to per gram.
+- One rate per metal, place (office or company), currency, session and start time. An office
+  rate must be in the office's currency.
+- A document's default rate uses rates entered **that business day** up to the document time,
+  **per session**: for AM and for PM, the office's own rate if it has one, otherwise the company
+  rate of that session (in the office's currency). When no session is asked, the newer of the
+  two is used. None that day: the user types it.
+- **AM and PM rates are both required every day** (for each metal, from the office or the
+  company). The dashboard warns when today's AM or PM rate is missing.
+
+### Reception, laboratory, stock (decided 2026-12-08; A4.2 and A4.3 built)
+- Numbers: `<office code>-RC-<year>-00001` for receptions, `<office code>-ST-<year>-00001` for
+  stock records and `<office code>-LAB-<year>-00001` for lab reports, restarting each year per
+  office (`document_counter`). The year is the business-local year of the document date.
+- Receptions are made by the Inventory Manager, Inventory Assistant and Admin, in the user's own
+  office (Admin chooses). Accounts and Finance Manager can view all offices' receptions.
+- Metal, entry type and office are fixed once saved. The supplier/customer must be active (a
+  waiting one is allowed).
+- Per piece, empty values are worked out: net = gross; purity from karat (and karat from
+  purity); density = dry weight / (dry weight - weight in water); purity estimated from density
+  (gold with silver, silver with copper); fine = net x purity / 100. Typed values are kept.
+- The piece's stock is reduced by sampling (before - after). A sample needs a disposition.
+- While waiting for approval the Inventory Assistant can edit; once approved, only the Inventory
+  Manager or Admin can. Editing stops when the reception is invoiced, closed or cancelled.
+- A piece with a lab report or an invoice cannot be removed; the last piece cannot be removed.
+- Cancelling (or a rejected approval) marks the reception cancelled and its stock returned.
+  Stock that had counted gets a `return_out` movement; waiting movements become rejected.
+- A reception by an Inventory Assistant needs the Inventory Manager's approval; its stock does
+  not count until approved.
+- Each received piece creates its stock record and an `in` movement at reception.
+- Inventory-only stock belongs to the supplier/customer (`owner_party_id`), has no cost and is
+  left out of company stock value.
+- A piece's stock carries the best known weights (latest lab report, else office test, else
+  declared) until it is invoiced.
+- Density tests calculate density and estimated purity; the user can overwrite them.
+- Receptions and lab reports can have many attached files (PDF, JPG, PNG; up to 10 MB each).
+  The file content is checked, not just its name. Anyone who can view the document can open its
+  files; those who can manage it can add or remove them.
+- Lab (A4.3 built): pieces are sent to the lab (status "at the lab"); the lab queue lists waiting
+  and at-the-lab pieces of the user's offices, oldest first. A lab report sets the piece to
+  tested; when every piece is tested, the reception is tested.
+- A lab report is never edited or deleted; a retest is a new report and the latest one counts.
+  Reports need no approval. Reports can also be added for stock that did not come from a
+  reception.
+- For silver, the purity is the silver %, so "silver %" is left empty. Purity plus silver,
+  copper and other metals cannot pass 100%.
+- A returned or cancelled piece cannot be tested.
+- (Decided 2026-12-11, from the Gold Settlement Ledger the ERP will replace; B2.4 built the API.)
+  - Lab lots: pieces are sent to the lab in a lot `<office>-LOT-<year>-00001` for one lab; a lot
+    can mix receptions and suppliers/customers of the office and metal. A retest goes in a retest
+    lot `<office>-RT-<year>-00001` at a different lab.
+  - Labs are a list in Setup (unique code, name, contact, phone, email, address, active), kept by
+    the Inventory Manager and Admin without approval; everyone signed in can see it.
+  - A lot is open (pieces can be added or removed), then sent (waiting received pieces are "at
+    the lab"), then completed by itself when every piece has its result. Open or sent lots can be
+    cancelled with a reason; pieces at the lab without any report wait again. Inventory Manager,
+    Inventory Assistant and Admin make lots, in their own office.
+  - A piece is in at most one open or sent lot. A normal lot takes untested pieces; a retest lot
+    takes pieces with a report, at a lab that has not tested them. One result per piece per lot.
+  - Single reports without a lot remain possible.
+  - Purity can be entered in ppt (as on the certificate) or %; given both, they must agree.
+  - Each lab result keeps the lab's own reference and the certificate: a file attached to the
+    lot and the page number for the piece.
+  - After a retest, the first report counts until the retest has results; then the user chooses,
+    per piece, which report counts (default: the retest). This replaces "the latest one counts".
+  - Purity from the lab is parts per thousand ÷ 10 as %, **cut (not rounded)** to 3 decimals.
+  - The supplier-declared (agreed) carat is what was agreed: it is never worked out from density.
+  - Lab reports stay never edited or deleted (the ledger's "remove lab results" is not taken).
+  - Reception bars as in the ledger (decided 2026-12-11, B2.4b): each bar is "Barre 1, 2, 3…"
+    with its weight (g) and the agreed carat; purity = carat ÷ 24 and pure weight = weight ×
+    purity are worked out. A reception may carry an optional agreed carat (above 0, up to 24)
+    that new bars start with. No office test, sampling or density is entered at reception; those
+    database fields stay but are hidden from the screens. Bars are typed as rows in a table.
+  - Screens (B2.5): a lot is made by ticking waiting bars in the lab queue (same office and
+    metal, not already in a lot) and choosing the lab. A retest is started from the reception
+    page on tested bars; only labs that have not tested them can be chosen. Results are typed
+    on the lot page one row per bar (lab ref, purity in ‰ or %, certificate page); one test
+    method and one certificate file are chosen for the rows. The report that counts is chosen
+    per bar on the reception page.
 
 ### Reception, laboratory, stock
 - An office flagged `bullion_inventory_only` makes only inventory-only entries. Other offices
@@ -65,6 +176,30 @@ Full accounting (chart of accounts, journals) is not included.
 - A sample kept by the office becomes its own `sample` stock record and reduces the original piece.
 - Sale stock leaves when the sales invoice is saved. Cancelling the invoice returns it.
 - Transfers are confirmed and reweighed on arrival. Adjustments need approval.
+- (Decided 2026-12-09; A8.1 built.) Transfers are sent by the office's Inventory Manager or
+  Assistant; an Assistant's waits for the Inventory Manager before it leaves. Then the stock is
+  in transit, and only the receiving office's Inventory Manager (or Admin) confirms arrival with
+  the reweighed weight; the stock then belongs to that office. The sender can stop a transfer
+  until it arrives.
+- A different arrival weight is explained by an adjustment created on arrival (sent and received
+  weights in its reason); the stock takes the arrival weight, fine at the same purity.
+- Adjustments correct gross/net weight and purity (fine recalculated) or write the record off
+  (`written_off`), always with a reason. An Assistant's wait for the Inventory Manager; the
+  Manager's and Admin's apply at once. Stock of a received piece not yet invoiced follows the
+  reception and is changed there.
+- (Decided 2026-12-09; A8.2 built.) Melting, refining and silver separation are run by the
+  Inventory Manager or Admin, without approval. Numbers `<office>-PR-<year>-00001`. Inputs are
+  company stock of one office and one metal, already bought (a received piece must be
+  invoiced); silver separation takes gold. Inputs are `in_process` while open and `melted` when
+  completed; outputs are new stock records. Output fine cannot exceed input fine; loss is shown
+  in grams and %. Silver input of a gold process comes from the inputs' lab reports (silver %).
+- Input cost is shared over the outputs: silver separation by market value (fine x latest buy
+  rate per metal; by fine weight if a rate is missing), melting and refining by fine weight
+  (confirms working assumption 2). Any input without cost leaves the outputs without cost.
+- The refinery fee is a fee-only purchase invoice made by Accounts and linked to the process; it
+  is not stock cost. An open process can be cancelled; its inputs return to stock.
+- Stock with a waiting transfer or adjustment takes part in nothing else until it is decided.
+  Inventory Manager/Assistant see and move their own office's stock; Accounts and Finance see all.
 - One metal per reception, invoice and fixing.
 - Silver inside a gold bar is never charged to the supplier or customer.
 - Silver separation returns both metals to stock. The refinery fee is a service invoice (metal
@@ -80,6 +215,45 @@ Full accounting (chart of accounts, journals) is not included.
 - Header `other_charges` is positive to add and negative to deduct. There is no tax.
 - Commission = agent's per-gram rate x net weight. If the invoice currency differs from the
   agent's, the user enters the rate.
+- (Decided 2026-12-09; A5.1 built.) Numbers: `<office>-PI-<year>-00001` for purchases and
+  `<office>-SI-<year>-00001` for sales, per office and year.
+- Accounts, Finance Manager and Admin make invoices, in any office. No approval, except: editing
+  a paid invoice and cancelling an invoice wait for Finance approval unless Finance or Admin does it.
+- Fixed price: final at save. Unfixed: provisional until fully fixed (A6); its metal lines have
+  no rate or amount yet, only the premium.
+- Default rate: the office's rate of the invoice day (else the company rate), buy for a purchase
+  and sell for a sale, from the chosen session or the newest. Only when the invoice is in the
+  office's currency; otherwise, or with no rate that day, the user types it.
+- On an edit, existing lines keep their rate unless a new one is typed. Invoice number, type,
+  metal, pricing and office are fixed once saved.
+- A purchase's metal lines are received pieces from one or more receptions (B3.1) of the same supplier/customer,
+  office and metal, not inventory-only, each on one active invoice only. Empty value source takes
+  the best known (lab, else office, else declared). Office values with only a purity use the
+  declared weights.
+- The piece becomes invoiced and its stock takes the line amount as cost; when every piece is
+  invoiced the reception is invoiced. Cancelling frees the pieces and reopens the reception.
+- A sale's metal lines are company stock (not owned by a party, counted) of that office and metal;
+  it leaves stock as `sold` with a `sale_out` movement; cancelling adds `sale_return`.
+- Fee lines are deducted on a purchase and added on a sale. A fee-only invoice has no metal and
+  its total is its fees. The total cannot be below zero.
+- Commission also adds the agent's per-invoice amount when in the same currency.
+- (Decided 2026-12-11, from the Gold Settlement Ledger; B3.1 built the API.) The ledger's "paid"
+  invoice is a fixed-price purchase: base = rate per fine gram. Lines start on the agreed carat
+  (provisional). Engagement per invoice (default Yes): Yes = settled on the lab result; No = the
+  agreed carat is final and there is nothing to settle.
+  - Settlement shows per bar the provisional and lab values: lab amount = lab fine weight x
+    (rate + premium) + other charges, from the report that counts. Relicat = lab − provisional:
+    positive, we owe the supplier; negative, the supplier owes us.
+  - Settling needs every bar's lab result and switches the lines to lab values, rates kept, as a
+    normal edit (a paid invoice's edit waits for Finance approval). Payments then follow the new
+    total. Only fixed-price metal purchases are settled this way.
+  - Screens (B3.2, sales B3.3): a sale goes to a customer or a "both" party and takes company
+    stock picked from the office's counted stock; one base for all lines as on a purchase.
+  - Screens (B3.2): one base for all bars of a fixed purchase, each bar may have its own rate
+    under "More". Bars are picked from the supplier's open bars grouped by reception.
+  - (Decided 2026-12-12, B15.) Every purchase of metal has a report to send to the supplier,
+    marked "Report sent" with undo (undo refused once settled). The relicat is settled only after
+    the report is marked sent ("Send the report first").
 
 ### Unfixed invoices, margin and fixing
 - Unfixed grams = total fine weight - fixed grams - grams settled in metal.
@@ -101,13 +275,182 @@ Full accounting (chart of accounts, journals) is not included.
   They are deducted on a purchase and added on a sale. Example: purchase 100,000 - margin 10,000 -
   swap 16.67 - fee 250 = limit 89,733.33.
 
+- (Decided 2026-12-09; A5.2 built.) The margin % is typed on each unfixed invoice (required). The
+  provisional rate is typed or defaults to the same rate as the lines (office, else company; buy
+  for a purchase, sell for a sale). Average premium = sum(fine x premium) / total fine.
+- Accounts, Finance and Admin revalue by hand (no approval); an empty rate takes the latest rate
+  now. A daily automatic revaluation is added with swap (A9). An edit values the invoice again
+  with its current rate and margin. A history row is added only when something changed.
+- Fixed invoices have no margin or provisional rate. Fixed value is 0 until fixing (A6); swap is
+  0 until A9. Header discount and other charges are not part of the limit.
+- (Decided 2026-12-09; A6.1 built.) Fixing numbers: `<office>-FX-<year>-00001`. Accounts,
+  Finance and Admin make fixings; Accounts' fixings wait for Finance approval and do nothing until
+  approved. The rate is typed; the day's office rate (buy/sell by fixing type) is suggested.
+  Fixing amount = grams x rate. Currency defaults to the office's.
+- When a fixing starts counting it is allocated to the party's oldest open unfixed invoices
+  first (can be turned off); a new unfixed invoice takes the party's open fixings, oldest first.
+  Users can add or remove allocations by hand.
+- Allocation amount = grams x (fixing rate + the invoice's average premium); it follows premium
+  changes. Fixed grams set the invoice's fixing status; fully fixed → final. Money so far =
+  fixed value -/+ fees - discount + other charges.
+- A fixing is edited only while waiting or open with nothing allocated. Cancelling an allocated
+  fixing needs Finance approval (unless Finance/Admin) and releases its allocations; a rejected
+  fixing never counts. An invoice with fixings cannot change supplier/customer or currency.
 - A purchase paid above its limit, or a sale collected below it: show a warning, set
   `exceeds_limit`, and count it only after Finance approval.
 - An unfixed invoice cannot be `overpaid` until fully fixed.
+- (Decided 2026-12-12, B5.) The new fixing screen fills the party's unfixed invoices oldest first
+  (the invoice it was opened from goes first); the user may change each line, and grams not
+  allocated stay open on the fixing. Typed allocations replace auto-allocation and, for Accounts,
+  apply when Finance approves. The rate is always typed; the day's AM/PM office rate is only
+  offered. Each fixing prints a confirmation signed by MOD and the party.
 - Cancelling an invoice releases its allocations.
 
 ### Payments and ledger
 - A payment can cover several invoices. Without an allocation it is an advance or open amount.
+- (Decided 2026-12-09; A6.2 built.) Bullion cash/bank accounts are made by Accounts, Finance and
+  Admin; code `<office>-CASH|BANK|MOMO-01`; type, office and currency are fixed once saved.
+- All bullion payments by Accounts wait for Finance approval; Finance and Admin's count at once.
+  A payment with an allocation above an unfixed purchase's limit always goes to Finance (another
+  Finance user or Admin when Finance made it). Only approved payments count.
+- Numbers: `<office>-RV-<year>-00001` for money in, `<office>-PV-<year>-00001` for money out.
+  Money in goes to sale invoices, money out to purchase invoices. Cash uses a cash account; bank
+  transfer and cheque a bank account; mobile money a mobile money account. The payment's
+  currency is its account's.
+- Allocation: oldest open invoices of the party in the payment's currency first, never above
+  the invoice total (or, for unfixed, its limit); the user can add or remove allocations.
+  Another currency needs a typed rate or same-day rates of both currencies.
+- Paid amount and payment status follow approved allocations. An unfixed invoice stays partly
+  paid until fully fixed. Cancelling a waiting payment is immediate; an approved one needs
+  Finance. Cancelling an invoice frees its payment allocations as an advance.
+- (Decided 2026-12-12, B4.1.) Refunds: money back on an overpaid invoice of the other kind (a
+  supplier repaying a negative relicat on a purchase, or money returned to a customer on a sale)
+  is allocated to that invoice, never above the overpaid part. Paid amount = payments minus
+  refunds. Auto-allocation fills open invoices first, then overpaid ones, oldest first.
+- Agent payments are not allocated to invoices.
+- (Decided 2026-12-12, B4.2.) A new payment fills the party's invoices automatically, oldest first
+  (the invoice it was opened from goes first); the user may change each line. What is not
+  allocated stays an advance. "Add payment" on an invoice proposes its remaining amount; on an
+  overpaid invoice it proposes the refund the other way. Every payment prints a receipt (money in)
+  or voucher (money out) with the invoices it covers and three signatures.
+- (Decided 2026-12-09; A8.3 built.) Metal payments settle unfixed invoices only, in fine grams,
+  for the same party and metal (out → purchases, in → sales); left-over grams are a metal
+  advance. Allocated oldest first unless allocations are sent; a waiting metal payment already
+  holds its grams on the invoice.
+- Metal out: chosen company stock of the office and metal (bought, not held for others); its
+  fine weight is the payment; on approval it leaves as `used_as_payment`. Metal in: weight and
+  purity typed; a company stock record is made at once (no cost), counting when approved.
+- Same approval as money payments. Rejected: the stock never moves (received metal is marked
+  returned). An approved one cancelled (Finance): the stock goes back with its own movement;
+  received metal that was already used cannot be given back.
+- Settled grams reduce the invoice's open grams; fixing + settled covering all grams → fully
+  fixed and final. The settled grams keep the invoice's premium in money. In the ledger a metal
+  payment posts fine grams (out = debit, in = credit).
+- (Decided 2026-12-09; A8.4 built.) Returns to supplier/customer: a received piece not on an
+  invoice, or stock held for its owner (any time). Company stock and kept samples are not
+  returned. A `return_out` movement; stock and piece become `returned`. The Inventory Manager
+  (or Admin) returns at once; an Assistant's return waits for the Manager (area STOCK).
+- The reception becomes `returned` when all its pieces are returned; otherwise it follows the
+  other pieces (all invoiced → `invoiced`; else received/in_lab/tested, ignoring returned ones).
+- (Decided 2026-12-09; A7 built.) Ledger sides: debit = the party/agent owes the company; credit =
+  the company owes them; the same for metal in grams. Balance = debits - credits.
+- Fixed invoice: its total, credit on a purchase and debit on a sale. Unfixed invoice: the fine
+  grams as metal at invoice, plus in money the premium, fees, discount and other charges. Each
+  counting fixing turns grams into money (buy: metal debit, money credit). Fully fixed: metal
+  nets to 0 and money equals the invoice total. Waiting, rejected or cancelled documents post
+  nothing; a cancelled invoice's rows are removed.
+- Approved payments: money out is a debit, money in a credit. The allocated part posts in the
+  invoice's currency at the allocation's rate; the advance in the payment's currency.
+- Agent commission is credited to the agent when the invoice is final (confirms working
+  assumption 1).
+- (Decided 2026-12-12, B20.) Stock count screens: a tagged piece is found by scanning its tag or
+  ticking it by hand, at its recorded weight unless the counter types a weighed weight (a different
+  weight becomes a weight correction on approval). Counters see the expected pieces and grams while
+  counting (not a blind count). Submitting needs every lot weighed; pieces not ticked are missing.
+  A printed count sheet lists every piece and lot with blank boxes for counting by hand.
+- (Decided 2026-12-12, B19.) Adding jewellery stock by hand is opening stock (what is already in
+  the shop), with no supplier; pieces bought from a supplier come in through Purchases. One batch
+  shares office, category, karat, purity and (tagged pieces) making charge; tagged pieces get the
+  next tag automatically unless one is typed; weight rows are added to the office's lot of that
+  category and karat. Tags print on A4 sheets (dumbbell 70×12, 65×10 or 80×15 mm, two columns) with
+  a Code 128 barcode of the tag number, karat • net g, design no and the price on the chosen price
+  date (the office's rate sheet in force that day, plus the making charge); no rate, no price.
+- (Decided 2026-12-12, B18.) A jewellery stock record can carry pictures (JPG/PNG); the first
+  one is its photo on the stock screens. Anyone who sees the record sees them; stock managers add
+  or remove them while it is in stock. The stock screen shows a tagged piece's "today's price" as a
+  sale would start it: net g × the office's sell rate for its karat, plus the making charge (the
+  piece's own, else its category's when in the same currency); no rate for the karat → no price.
+  Cost is shown to whoever may see the stock (as on bullion stock).
+- (Decided 2026-12-12, B17.) The Gold Settlement Ledger is brought into the ERP from its backup
+  file, by an Admin only, into one office chosen at import (ledger locations and WhatsApp groups
+  are kept as notes). A preview first shows what is new, what lists will be created and every
+  problem record by record; the import then saves everything or nothing, and is refused while any
+  problem remains. Every imported record gets a new ERP number and keeps its ledger number as
+  "Ledger ref" (shown and searchable); a record whose ledger ref is already in the ERP is skipped,
+  so a newer backup adds only what is new. Suppliers, labs and delivery parties are matched by
+  name or created; a supplier with purity-report invoices becomes "both". Receptions and bars (the
+  agreed carat of a paid invoice becomes the bar's declared carat), lab lots and retests (sent,
+  with their results; the first report counts unless the ledger chose a retest), results entered
+  without a lot, paid invoices as fixed-price purchases at the ledger base (engagement kept;
+  report sent on its ledger date; settled on the lab results when every bar has one), their
+  payments (provisional and relicat paid = out, relicat received = in; into the cash, bank or
+  mobile-money account chosen at import; Gold/Other methods go to cash with a note), purity-only
+  invoices as purity reports with the buyer weights and sent date, and deliveries. Pictures and
+  certificate files are not in the backup and are not imported.
+- (Decided 2026-12-12, B16.) Deliveries `<OFFICE>-DL-<year>-00001` ship company stock pieces of one
+  office and metal, "delivered by" a carrier and "delivered to" a recipient chosen from the Setup
+  list of delivery parties (kept by stock managers). The pieces become `delivered`: out of the
+  office and no longer "in stock" (ledger: in stock = received and not delivered), still company
+  stock until a sale invoice takes them; they cannot be transferred, refined, tested or delivered
+  again. Cancelling a delivery (with a reason) puts the pieces back in stock and is refused while
+  any piece is sold; cancelling such a sale first gives the piece back as delivered. The delivery
+  note (bon de livraison) prints in French. No approval step.
+- (Decided 2026-12-12, B15.) Purity reports (the ledger's "purity report only" invoices) are their
+  own document `<OFFICE>-PR-<year>-00001` with no money, ledger rows or payments. They go to a
+  customer (or a party that is both) and take bars of one office and metal from any supplier's
+  receptions; a bar is on at most one open purity report (and may also be on a purchase). Purity
+  = the lab report that counts (ppt ÷ 1000, cut to 3 decimals); pure weight = the buyer's total
+  weight (before sampling) × purity; ounces = grams ÷ 31.1035. While a bar lacks its lab result or
+  buyer weight, the report's agreed purity (else the bar's declared purity) gives provisional
+  values. "Report sent" needs every buyer weight and lab result and can be undone; a sent report
+  cannot be edited or cancelled. The print is in French; the bars' certificate pages print as one
+  PDF after it. Lab staff (reception permissions) manage them.
+- (Decided 2026-12-12, B14.) Bars can be pasted from the scale printout or Excel (weight, carat
+  if known; a missing carat is the agreed carat). Lab results can be imported for a whole sent lot,
+  matched by bar ref or in lot order, with one method and certificate file for all rows. The import
+  is all or nothing: one bad row stops it, and nothing is saved.
+- (Decided 2026-12-12, B13.) Bullion profit and losses, per currency (never converted):
+  trading profit = final sales' metal value minus the cost of the stock pieces sold (sales still
+  provisional, or with a piece of unknown cost, are shown as "not yet valued", not guessed); plus
+  fees charged, approved swap charges, minus agent commission, refinery fee invoices and the
+  value of refining weight loss (loss fine g × the inputs' cost per fine g). Compared with the
+  period of the same length before. Finance Manager and Admin only.
+- Daily closing (one office, one day; Accounts, Finance, Admin): each account's opening, in, out
+  and closing; the day's invoices; metal moved; stock now; approvals still waiting.
+- The audit log is seen by Finance Manager and Admin only, newest first, with what changed.
+- (Decided 2026-12-12, B12.) Reports have their own menu item and a report centre. Each user sees
+  only the reports of the areas they may view (invoices, stock, accounts). Every report can be
+  downloaded for Excel (CSV) and printed with the filters used. Party balances stay in the Party
+  ledger. Profit and losses, daily closing and the audit log are a later piece.
+- (Decided 2026-12-12, B11.) A refining job is started from the Refining page or by ticking
+  company stock of one office and one metal in Inventory. The bars that come out are entered as
+  rows on the job page and the job is completed there; output fine may not exceed input fine.
+  An open job can be cancelled with a reason. The refinery's fee-only invoice is linked on the job
+  page by Accounts or the process manager.
+- (Decided 2026-12-12, B10.) Transfers are made per piece; pieces sent together share one
+  delivery note signed by sender, carrier and receiver. A transfer is started from the Transfers
+  page or by ticking pieces of one office in Inventory. Only the receiving office's Inventory
+  Manager (or Admin) confirms arrival, entering the reweighed weight; only the sending office
+  stops a transfer that has not arrived.
+- (Decided 2026-12-12, B9.) The inventory page shows totals per office and metal, then the
+  pieces; each piece opens its page with its movements. Adjustments (correct weights or write
+  off) are made from the piece page with a reason. Held pieces are returned to their owners by
+  ticking them in the list (one reason for all) or from the piece page. The list exports to CSV.
+- (Decided 2026-12-12, B8.) The party ledger page lists every party's (or agent's) balance and
+  opens its statement, each entry linked to its document; statements print for the party to sign
+  and balances export to CSV. Opening balances are entered there.
+- Opening balances (money and/or metal per party or agent) by Accounts wait for Finance; Finance
+  and Admin's count at once. Only Finance or Admin removes one.
 - A metal payment records the weight on the allocation and moves stock.
 - Supplier metal reaches the ledger at **invoice**, not at reception.
 - Ledger rows are overwritten when the source changes. Opening balances are ledger rows.
@@ -128,8 +471,35 @@ Full accounting (chart of accounts, journals) is not included.
   company rate in the setting's currency. Free days count from when the position opens or changes
   side. It is not split over invoices: show one account-level limit warning.
 - Calculated automatically; posted to the ledger only after Finance approval.
-- A lab weight change affects future days only. A back-dated fixing creates one `adjustment`
-  charge for the difference, also approved by Finance.
+- (Changed 2026-12-09, A9.2.) Past days are never re-charged or adjusted: a lab weight change or
+  a back-dated fixing affects only days from now on. No `adjustment` charges are made.
+- (Decided 2026-12-09; A9.1 built.) The daily job runs at midnight (APP_TIMEZONE, pg-boss) for
+  the day just ended, and catches up missed days (up to 400). Admin can run it by hand.
+- Calendar days, weekends included. Invoice basis: charged from the invoice day + free days;
+  a day already charged (even if rejected) is not charged again. Charged on the open grams
+  (fine - fixed - settled in metal) at the invoice's session rate (office rate; company rate when
+  the invoice is in another currency); no rate at all → that day waits for the next run.
+- New unfixed invoice: typed swap terms, else the party's active setting, else the default rate
+  (office first, then company); basis invoice, 0 free days, PM if nothing set. No % → no swap.
+  Terms can be changed on the invoice; fixed invoices take none.
+- Default swap rates: Admin only. Party settings: Accounts, Finance, Admin (a change replaces the
+  active one).
+- Every charge waits for Finance. Approved: posts to the ledger (`swap`) and adds to the
+  invoice's swap amount (payment limit follows). Cancelling an invoice cancels its charges.
+- The same job revalues every open unfixed invoice at the office's latest rate, keeping its
+  margin (invoices in another currency than the office keep their rate).
+- (Decided 2026-12-09; A9.2 built.) Net position counts only the open grams of the party's
+  net-position invoices in all offices (purchase long +, sale short -); metal advances and
+  unallocated fixings do not count until allocated. Needs an active net-position party setting
+  (its free days, session, % and currency; % empty → company default rate; currency empty →
+  base currency). Free days restart when the position opens or changes side.
+- A net-position charge is one per party, metal and day; in the ledger it is split over the
+  offices by their open grams (one row per office; the last takes the rounding).
+  GET /bullion/swap/positions shows the account-level position and swap so far.
+- (Decided 2026-12-12, B6.) Finance approves or rejects swap charges in bulk on the Swap page,
+  per party or all at once (a rejection needs one reason for the group); they also stay in the
+  Approvals inbox. Party swap terms are edited on the Swap page and on the party's profile. The
+  swap statement lists a party's approved charges for one metal and period, for the party to sign.
 
 ## 4. Jewellery
 
@@ -142,6 +512,39 @@ Full accounting (chart of accounts, journals) is not included.
   Billing below the category minimum needs Sales Manager approval.
 - Pieces are reserved from the invoice or order and leave stock on delivery.
 - Transfers are confirmed and reweighed. Adjustments and stock counts need approval.
+- (Decided 2026-12-10; A10.1 built.) Jewellery rates per karat: each row names its karat (e.g.
+  18K / 75%) with sell (retail), wholesale, old gold buy and exchange rates per gram (at least
+  one). Rows are never edited; the newest counts. Active sheet of an office = per metal and karat
+  the newest office row, else the newest company row in the office's currency. Company rates:
+  Admin; office rates: Admin or that office's Sales Manager. No approval. The karats offered are
+  the ones on the active sheet.
+- Categories: set up by the Inventory Manager and Admin, no approval. Unique code; tracking tagged
+  or weight (fixed once the category has stock); a making charge (default and minimum) needs its
+  type and currency, and the minimum is not above the default.
+- (Decided 2026-12-10; A10.2 built.) Opening stock (before purchases, A11): entered by the
+  Inventory Manager/Assistant (jewellery) and Admin; an Assistant's entry waits for the Inventory
+  Manager and creates nothing until approved. Tagged: one piece per line; tag automatic
+  `<OFFICE>-<CATEGORY>-00001` unless typed or scanned (unique). Weight: added to the office's one
+  lot per category, metal and karat; its cost is added (average cost; one cost currency per lot).
+- Transfers like bullion: an Assistant's wait for the Manager; then in transit; the receiving
+  office (Manager or Assistant) confirms with the reweighed weight; a difference is an adjustment
+  (an Assistant's waits for the Manager). A tagged piece moves whole. Part of a lot can be sent:
+  it is split off with its share of cost by weight, and on arrival merged into the receiving lot
+  (the part becomes `merged`) or becomes that office's lot. Stopped transfers go back to the lot.
+- Adjustments like bullion (Assistant → Manager; Manager/Admin at once): correct or write off.
+  A piece may change weights and karat; a lot changes weight (and piece count) only, kept as a
+  difference; weight taken off a lot takes its share of the cost. Waiting movements lock the record.
+- Inventory roles manage jewellery stock; Accounts, Finance, Sales and Sales Manager view it.
+- (Decided 2026-12-10; A10.3 built.) Stock counts (`<OFFICE>-SC-<year>-00001`): one office,
+  optionally some categories; opening lists the in-stock pieces and lots with expected quantity and
+  weight, and locks them (no transfer, adjustment, entry into a counted lot, or second count) until
+  approved or cancelled. Stock with a waiting movement cannot be counted.
+- Tagged pieces are scanned (weight optional); a tag not on the count is refused with the reason;
+  pieces not scanned are missing. Every lot must be weighed before submitting.
+- Submitted counts wait for the Inventory Manager (the Manager's and Admin's apply at once). On
+  approval each difference becomes an adjustment linked to its count line: missing pieces written
+  off, weight and lot piece-count differences corrected (lot cost by average). Rejected → open
+  again for a recount; cancelled → nothing changes.
 
 ### Purchases
 - Settlement: money at a fixed price; metal plus making charge in money; or unfixed, fixed later.
@@ -149,14 +552,107 @@ Full accounting (chart of accounts, journals) is not included.
 - Metal debt is kept in fine grams and paid from jewellery stock only.
 - Weights and purity are entered once. Stock and ledger update after approval.
 - No wastage, other charges, discount or due date.
+- (Decided 2026-12-10; A11.1 built.) Purchases `<OFFICE>-JP-<year>-00001`, entered as a draft by
+  Accounts, Finance, Admin or the jewellery Inventory Manager; every purchase is approved by
+  Finance (or Admin) before it changes stock or the ledger. A rejected draft is edited (PUT) or
+  sent again; a draft is cancelled at once.
+- Line: category, karat (name + %), weights; fine = net x purity. Making charge per gram of net or
+  per piece; not sent → the category's (when in the purchase currency). Money: metal value =
+  fine x rate per fine gram; line amount = metal value + making. Metal / unfixed: no rate; we owe
+  the fine grams, plus the making charge in money (unfixed grams are fixed in A11.2).
+- On approval: a tagged line (one piece) becomes a piece with an automatic tag; a weight line goes
+  into the office lot. Stock cost = line amount (money) or the making charge (metal / unfixed);
+  the supplier is kept on the stock.
+- Ledger (posted now, as in bullion): money purchase → credit the total; metal / unfixed → credit
+  the fine grams and the making charge.
+- An approved purchase is cancelled with Finance approval (Finance/Admin at once) only while all
+  its stock is untouched and it has no payments or fixings: pieces become `returned`, lot weight
+  is taken off with the line's cost, and its ledger rows are removed.
+- (Decided 2026-12-10; A11.2 built.) Jewellery fixings `<OFFICE>-JFX-<year>-00001` by Accounts,
+  Finance and Admin, like bullion: Accounts' wait for Finance (pending → open); Finance/Admin's
+  count at once. Amount = grams x rate (no premium). Edit while unallocated; cancel at once when
+  unallocated, with Finance approval when allocated.
+- A counting buy fixing goes to the supplier's oldest approved unfixed purchases (same metal and
+  currency); a newly approved unfixed purchase takes open buy fixings; allocations can be added
+  or removed by hand. Sell fixings stay open until unfixed wholesale invoices (A12).
+- Purchase: fixed value = allocated grams x fixing rate; total = making + fixed value; fully fixed
+  → `fixed`. Each change of fixed value is shared over the purchase lines by fine weight and added
+  to (or taken off) their stock cost. Ledger: a buy fixing debits the grams and credits the money.
 
 ### Sales, delivery, returns
 - Retail is a fixed price paid in money. Wholesale can also be metal plus making charge, or unfixed.
 - A walk-in name and phone is enough for retail, old gold and repairs. Wholesale, credit and
   orders need a saved party.
+- (Decided 2026-12-10; A12.1 built.) Retail invoices `<OFFICE>-JSI-<year>-00001` by Sales, the
+  Sales Manager and Admin in their office; the user is the sales person. Sales see only their own
+  sales. Saved as draft or final (final at save by default); a final invoice cannot go back to
+  draft. Customer: a saved customer, or a walk-in name (and phone).
+- Line price = net x the karat's retail rate (office sheet at invoice date; typed rate allowed)
+  + making charge (the piece's, else the category's in the invoice currency; per gram of net or
+  per piece). Stored per line: default, billed value and difference (making report per sales
+  person). An optional header discount, never above the invoice. No tax.
+- A tagged piece is reserved (`reserved`); a lot line takes grams (and optional pieces) from the
+  office lot and reserves them on it. Stock leaves on delivery (A12.3).
+- Making below the category minimum (same type and currency) waits for the Sales Manager before
+  delivery; the Sales Manager's and Admin's own are approved at once.
+- Editable (PUT, replacing lines; reservations follow) and cancellable before delivery; cancelling
+  needs no payments. A final sale to a saved customer posts a ledger debit; walk-ins none.
+- (Decided 2026-12-10; A12.2 built.) Wholesale needs a saved customer and is made by Sales, the
+  Sales Manager, Admin, Accounts and Finance (Accounts and Finance: wholesale only). Money: net x
+  the karat's wholesale rate + making. Metal / unfixed (one metal, no rate): the customer owes the
+  fine grams and the making (less discount) in money; retail is always money.
+- Unfixed sales: sell fixings go to the customer's oldest final unfixed invoices (same metal and
+  currency), and a new final unfixed invoice takes open sell fixings; invoice total = making -
+  discount + fixed value; fully fixed → `fixed`. An invoice with fixings cannot be edited or
+  cancelled until they are removed. Ledger: a sell fixing credits the grams and debits the money.
+- Agent commission on any sale: per gram of net (default: the agent's per-gram rate in the same
+  currency) or per invoice (default: the agent's per-invoice amount). It posts to the agent's
+  jewellery ledger when the invoice is final, delivered and (unfixed) fully fixed.
 - Delivery needs full payment, or Sales Manager approval.
+- (Decided 2026-12-10; A12.3 built.) Delivery is for the whole invoice, by Sales, the Sales Manager
+  or Admin of its office. The invoice must be final and any low making charge approved. Fully
+  settled (money: paid_amount ≥ total; metal also no grams left owed; unfixed also fully fixed) →
+  delivered at once. Otherwise an early-delivery request goes to the Sales Manager (area SALES; the
+  Manager's and Admin's go at once). On delivery tagged pieces become `sold`; lot grams, pieces
+  and their share of cost (average) leave the lot; each line gets a `sale_out` movement; the
+  agent commission posts. A delivered invoice is changed only by a sales return.
+- (Decided 2026-12-10; A12.4 built.) Old gold is taken by Sales, the Sales Manager or Admin
+  (receipt `<OFFICE>-JOG-<YEAR>-00001`). Each item: calculated = net x the sheet's old gold buy
+  rate (buy) or exchange value (exchange), or a typed rate, less an optional deduction %; or an
+  agreed amount. Buy: saved customer or walk-in; waits for the Sales Manager (the Manager's and
+  Admin's apply at once) → `approved`. Exchange: against a final, undelivered money invoice of
+  the same office, no more than it still owes; no approval → `completed`; adds to the invoice's
+  `old_gold_amount`, which counts as paid for delivery. On apply the gold enters one OLD GOLD
+  weight lot (category `OLDGOLD`, created on first use) per office, metal and karat at its value,
+  with an `old_gold_in` movement; a saved customer is credited its value. Old gold lots cannot be
+  sold. Cancel: pending at once; applied by the Sales Manager / Admin while unpaid, the invoice
+  undelivered and the grams still in the lot (they leave with their value). An invoice with old
+  gold cannot be cancelled until the old gold is. `order_metal`: see orders.
+- (Decided 2026-12-10; A12.5 built.) Custom orders (`<OFFICE>-JOR-<YEAR>-00001`) are for a saved
+  customer, taken, edited (while `ordered`), cancelled and billed by Sales, the Sales Manager and
+  Admin. Inventory Manager, Accounts, Finance and Admin send them to a supplier (`sent`) and
+  receive them through an approved jewellery purchase from that supplier (`received`): each order
+  line takes one tagged piece of that purchase, held for the order (`reserved`). Rate `locked`:
+  the retail sheet rate at order time (or typed) stays on the line; `delivery`: the sheet at
+  billing. Making: typed, else the category's. Estimate = weight x rate + making.
+- Order advances now: the customer's own metal as old gold `order_metal` (exchange value, no
+  approval, `completed`; credited to the customer; fine grams in `customer_metal_fine_g`). Money
+  advances come with payments (A13). Bill: a final retail invoice of the held pieces
+  (`order_id`), the metal advances move to it as `old_gold_amount` (not more than its total) →
+  order `ready`; delivery (A12.3) → `delivered`. An order invoice is not edited: cancel it (the
+  order goes back to `received`, pieces held again, advances unlinked) and bill again. An order is
+  cancelled before billing only, after its metal advances are cancelled; held pieces go back.
 - Invoices can be edited at any time.
 - Returns use a return document linked to the invoice, with approval; the piece goes back to stock.
+- (Decided 2026-12-10; A12.6a built.) Sales returns (`<OFFICE>-JSR-<YEAR>-00001`) are for lines
+  of a delivered money invoice, made by Sales, the Sales Manager or Admin of its office: a whole
+  tagged piece, or grams (and pieces) of a lot line, never more than was sold less earlier live
+  returns. Amount = the line's amount (pro rata for grams); refund = amount - typed deduction;
+  refund_type `credit` (default) or `refund` (paid out with payments, A13). Waits for the Sales
+  Manager (the Manager's and Admin's apply at once). On approval tagged pieces go back
+  `in_stock`, lot grams go back to the office lot at its average cost per gram, each line gets a
+  `sale_return` movement and a saved customer is credited the refund. Only pending returns can be
+  cancelled (status `cancelled` added). Agent commission is not reversed.
 
 ### Old gold, orders, repairs
 - Old pieces can be resold, used to pay suppliers, or refined. They do not move to bullion.
@@ -166,29 +662,187 @@ Full accounting (chart of accounts, journals) is not included.
   money, old gold value or the customer's own metal. The rate is locked at order or taken at
   delivery, chosen per order.
 - Repairs are done in-house or by an outside supplier.
+- (Decided 2026-12-10; A12.6b built.) Repairs (`<OFFICE>-JRP-<YEAR>-00001`) are handled at every
+  step by Sales, the Sales Manager and Admin of the office, for a saved customer or a walk-in. The
+  piece is not company stock. received → in_progress (in-house) or sent (outside: supplier
+  chosen) → ready → delivered; cancelled any time before delivery while unpaid. Ready: weight
+  after, added metal g x the sheet's retail rate for the piece's karat (or typed) + repair
+  charge = total; added metal is charged, not taken from a lot. Outside: the supplier's charge
+  is required and noted only (posts with payments, A13). A saved customer owes the total from
+  `ready` (ledger, office currency); walk-ins: no ledger. Delivery: paid, or the Sales Manager
+  approves (theirs and Admin's at once).
 - Agent commission is per gram or per invoice.
 
 ### Payments and ledger
 - Methods: cash, bank transfer, cheque, mobile money, card, metal. Instalments are supported.
 - Outgoing payments need Finance approval. Customer receipts count immediately.
 - Jewellery has its own cash/bank accounts and party ledger.
+- (Decided 2026-12-10; A13.1 built.) Jewellery accounts: like bullion plus a `card` type (code
+  `<office>-CASH|BANK|MOMO|CARD-01`), made by Accounts, Finance and Admin; Sales can view them.
+- Money in (`<office>-JRV-<year>-00001`) is taken by Sales, the Sales Manager, Accounts, Finance
+  and Admin and counts at once. Method → account type: cash → cash, bank transfer / cheque →
+  bank, mobile money → mobile money, card → card; the payment's currency is its account's.
+- Allocations go to final invoices (owed = total - old gold - order advances - paid), orders not
+  yet billed (advances, up to the estimate) and ready or delivered repairs; same customer and
+  currency, never above what is owed. Without allocations a saved customer's receipt goes to the
+  oldest open invoices, then repairs; the rest stays an advance. A walk-in's receipt must be fully
+  allocated to named documents. Allocations can be added or removed later (not on walk-ins).
+- An order's money advances count as paid on its invoice once billed. Cancelling an invoice,
+  order or repair frees its allocations (the money stays on the payment as an advance).
+- Cancelling a receipt: Finance and Admin at once, others ask Finance; its allocations stop
+  counting. A saved customer's receipt credits their ledger.
+- (Decided 2026-12-10; A13.2 built.) Money out (`<office>-JPV-<year>-00001`) is made by
+  Accounts, Finance and Admin only; Accounts' wait for Finance (area money), Finance's and
+  Admin's count at once. It pays approved purchases (owed = total - paid), approved old gold buys
+  (total value) and approved sales returns kept as `refund` (completed when fully paid), oldest
+  first unless named; or an agent (commission, never allocated); a walk-in must name what it
+  pays. A waiting payment already holds its amounts. Rejected or cancelled while waiting: freed
+  at once. Ledger: the payee is debited.
+- Metal payments (`/jewellery/payments/metal`, saved party only) settle metal / unfixed documents
+  in fine grams, same party and metal; left-over grams are a metal advance. Out (to a supplier's
+  purchases): chosen office stock (a piece whole or lot grams, old gold included); fine = grams x
+  its purity; waits like money out; the stock is held by a pending `payment_out` movement and
+  leaves on approval (piece `used_as_payment`, lot grams with their share of cost). In (from a
+  customer's wholesale invoices): weight and purity typed, counts at once, goes to the office's
+  OLD GOLD lot (karat named by purity, no cost) with a `payment_in` movement. Settled grams
+  update `metal_settled_weight_g`; unfixed documents become fully fixed when fixings + settled
+  cover them. Ledger posts fine grams (out = debit, in = credit). An approved metal payment is
+  not cancelled; a payment the other way corrects it.
+- (Decided 2026-12-10; A13.3 built.) Instalment plans are for final invoices of saved customers,
+  made, replaced or removed by the Sales Manager, Accounts, Finance and Admin. A plan splits what
+  is still owed (total - old gold - paid): equal parts by count from a first due date, every week
+  or month (whole units; the last part takes the rest), or typed parts that add up exactly.
+  Payments stay on the invoice and are spread over the parts oldest due first (money paid before
+  the plan is set aside); each part is due, partly_paid, paid or overdue (past due, not paid; also
+  set by the daily job). A plan does not change delivery. Cancelling the invoice drops its plan.
+- (Decided 2026-12-10; A13.4 built.) The jewellery ledger works like bullion's: a statement per
+  party or agent with running balances per currency and per metal (positive: they owe us), a
+  balances list, and opening balances (money and/or metal per party or agent and office;
+  Accounts' wait for Finance, Finance's and Admin's count at once; only Finance or Admin removes
+  one). Everyone sees only ledger rows of offices in their scope; Sales and the Sales Manager can
+  read statements and balances but not enter openings.
 
-## 5. Approvals
+### Dashboard and reports
+- (Decided 2026-12-10; A14.1 built.) The dashboard shows today's figures (the business day of a
+  chosen date, default today) for each module the user works in, only for the offices they see,
+  per office and currency. Bullion: purchases and sales (count, amount, fine g; cancelled left
+  out), approved money in and out, approved metal in and out (fine g). Jewellery: final sales
+  (count, amount, net g), approved money and metal in and out, old gold taken (value) and
+  approved returns (refund). Reports (A14.2 bullion, A14.3 jewellery) are JSON, or CSV with
+  `?format=csv`.
+- (Decided 2026-12-10; A14.2 built.) Bullion reports, limited to the offices the user sees:
+  invoices register (period, type, party, office, status; cancelled left out unless asked; fine
+  g, amount, paid, open, fixing and payment status; totals per type and currency) and unfixed
+  positions (open grams per party and metal, bought vs sold, net) need invoice view; stock
+  (company and held-for-others stock in stock, in transit or in process, per office, metal,
+  owner and status: items, gross, fine, cost) needs stock view, so Inventory sees it; the cash
+  book (one account's approved payments with opening, running balance and closing) needs
+  accounts view.
+- (Decided 2026-12-10; A14.3 built.) Jewellery reports, limited to the offices the user sees
+  (Sales: their own sales): sales register (final invoices by period, office, salesperson,
+  customer, sale type, delivery: net g, making, discount, amount, old gold, paid, open; totals per
+  currency; sale view); stock valuation (in stock, reserved, in transit per office, category,
+  metal, karat and status: pieces, net g, fine g, cost; old gold apart; stock view); receivables
+  (open invoices and ready repairs per customer and currency, aged 0-30 / 31-60 / 61-90 / 90+
+  days at a chosen date, plus overdue instalments; payment view); cash book (one jewellery
+  account; accounts view).
+- (Decided 2026-12-10; B1.2 built.) Sign-in screen: centred card with logo, username, password
+  (show/hide), "Forgot password? Ask your admin", English/French switch. No remember-me, theme
+  switch or office choice. English is the default; the user's language choice is remembered in
+  that browser. When an account must change its password, nothing else opens until it does (same
+  rules as the server: 8-72 characters, a letter and a number, different from the current one).
+- (Decided 2026-12-10; B1.3 built.) Menus show only what the user's role may open, per module;
+  a screen or module they cannot open sends them to their dashboard. The Bullion | Jewellery
+  switch appears only for users with both modules and keeps the same screen when the other
+  module has it. The office picker is for users who see all offices ("All offices" or one
+  office; remembered in the browser); everyone else works in their own office. The bell and the
+  sidebar count show approvals waiting for the user. Search is left out for now.
+- (Decided 2026-12-10; B1.4 built.) Dashboards show, for the module and office chosen, only the
+  blocks the user's role may see: today's rates (bullion buy/sell per metal with a warning when an
+  AM or PM rate is missing; jewellery sell and old-gold buy per karat), unfixed position (net open
+  grams, long or short), payments due (bullion: to receive and to pay; jewellery: what customers
+  owe), cash & bank balance, approvals waiting (count and the first five, each opening the
+  approval), stock by office (bullion fine g of company stock; jewellery pieces and net g, old gold
+  and stock in transit left out), jewellery orders and repairs due by tomorrow or late, and
+  today's sales. Money is shown per currency, never converted. Approve/Reject is done on the
+  Approvals screen.
+- (Decided 2026-12-10; B1.5 built.) Approvals screen, per module (shared requests such as users
+  and suppliers appear in both): Waiting (what the user may decide), History (decided requests
+  they decided or asked for) and My requests. Each request shows its document number, party,
+  amount or weight as they are on the record now. Rejecting or sending back needs a reason the
+  requester sees. Several waiting requests can be approved together; each is decided on its own,
+  so one failure does not stop the others. A requester can cancel their request while it is
+  waiting or sent back; resubmitting is done from the document's own screen.
+- (Decided 2026-12-10; B1.6 approved 2026-12-11.) Users, offices and departments screens. A new user gets a
+  generated temporary password (it can be edited before saving); it is shown once, to copy and
+  hand over, and the user must change it at first sign-in. Reset password works the same way. A
+  role is given per module; a role allowed in both modules may be ticked for both (stored as
+  "all"); Sales and Sales manager are jewellery-only. Users are deactivated, not deleted. A
+  department's office is chosen once and cannot change. Users without setup.manage can open
+  offices and departments read-only.
+- (Decided 2026-12-11; B1.7 approved 2026-12-11.) Currencies and exchange rates on one screen. Common
+  currencies can be picked from a short list; any other 3-letter code can be typed. The first
+  currency added becomes the base; another can be made base only before any exchange rate or
+  document exists, after a confirmation. Rates are typed as "1 unit = X base" with up to 8
+  decimals and an effective date and time. A rate can be corrected or deleted until a document
+  uses it; after that a new rate is added instead.
+  (Added 2026-12-11, approved.) A currency that has never been used can be deleted, after a
+  confirmation. Once anything uses it (an office, any exchange rate on record including past
+  ones, a metal rate or a document) it can only be made inactive. The base currency can be
+  neither deleted nor made inactive.
+- (Decided 2026-12-11; B1.8 approved 2026-12-11.) Metal rates screens. Bullion: rates are entered per session
+  (AM or PM, defaulting to the current half of the day), effective when saved, for the company (any
+  active currency) or an office (its own currency). Buy and sell are both needed for each metal
+  saved. The screen shows the last rate for the same metal, scope and currency and the change as
+  you type. Jewellery: the sheet lists the usual karats (24K, 22K, 21K, 18K; silver 999 and 925)
+  and any other karat already used or added with "Add purity". Saving adds a new row only for the
+  karats changed, carrying over that karat's other rates. Rates are never edited in either module.
+- (Decided 2026-12-11; B1.9 approved 2026-12-11.) Suppliers & customers screen. "Suppliers" and "Customers"
+  filters both include parties that are both. Sales roles see, add and edit customers only. A
+  name or phone already on file is shown as a warning while typing; it never blocks saving. A new
+  party that needs approval shows "Pending approval" until decided; a rejected one stays inactive
+  and must be added again. Balances in the list and on the profile come from the current
+  module's ledger, money per currency (never converted), positive when they owe us.
+
+## 5. Roles and approvals
+
+| Role | Sees | Creates and edits | Approves |
+|---|---|---|---|
+| Admin | All | Everything. Only Admin changes users, roles, offices, departments, currencies, exchange, metal and swap rates | Anything |
+| Accounts | All offices | Invoices, jewellery purchases, payments, fixings, cash/bank accounts, opening balances, suppliers/customers, agents | - |
+| Finance Manager | All offices | Same as Accounts | Money records |
+| Inventory Manager | Own office, with values | Reception, lab, transfers, adjustments, counts, refining, suppliers/customers, jewellery stock setup | Stock records |
+| Inventory Assistant | Own office, with values | Bullion: reception and lab. Jewellery: tag and enter stock, counts, transfers | - |
+| Sales (jewellery only) | Own office, own sales | Sales, orders, repairs, old gold, customers | - |
+| Sales Manager (jewellery) | Department sales | Same as Sales | Sales records, low making charge, early delivery, old gold cash, returns |
+
+### How approval works
+- Needed for money, stock, sales counter and master records.
+- A manager's records need no approval inside their own area. Others go to the line manager:
+  Accounts to Finance, Inventory Assistant to Inventory Manager, Sales to Sales Manager. New
+  suppliers/customers go to the creator's line manager. Admin can approve anything.
+- A waiting record is saved but has no effect on stock or accounts until approved. A jewellery
+  piece on a waiting sale is still reserved.
+- Money received by Sales counts at once; the sale waits for approval before delivery.
+- Editing a paid invoice is applied only after approval.
+- Each request is an `approval_request` row. The approver can approve, send back (`returned`, the
+  creator edits and resubmits) or reject (a reason is required). Every decision is written to
+  `audit_log`.
 
 | Action | Module | Approver |
 |---|---|---|
 | All payments | Bullion | Finance |
 | Price fixing | Both | Finance |
-| Swap charge | Bullion | Finance |
+| Swap charge (always) | Bullion | Finance |
 | Payment outside the margin limit | Bullion | Finance |
 | Outgoing payments | Jewellery | Finance |
 | Making charge below the minimum | Jewellery | Sales Manager |
 | Delivery before full payment | Jewellery | Sales Manager |
 | Cash purchase of old gold | Jewellery | Sales Manager |
-| Stock adjustment | Both | Not yet decided |
-| Stock count | Jewellery | Not yet decided |
-| Purchase | Jewellery | Not yet decided |
-| Sales return | Jewellery | Not yet decided |
+| Stock adjustment | Both | Inventory Manager |
+| Stock count | Jewellery | Inventory Manager |
+| Purchase | Jewellery | Finance |
+| Sales return | Jewellery | Sales Manager |
 
 ## 6. Working assumptions
 These were part of the approved design but were proposed rather than stated by the business.
@@ -207,7 +861,6 @@ Confirm them before building the related feature.
 9. The jewellery refinery fee is recorded on the process and paid by a payment.
 
 ## 7. Open points
-- Choose the approver role for the actions marked "Not yet decided".
 - Review which fields are required. `schema.sql` marks only the clearly mandatory ones `NOT NULL`.
 
 ## 8. What the database enforces
@@ -227,8 +880,12 @@ in the design; `schema.sql` reuses the `bullion_invoice` values.
 | Table | Field | Values |
 |---|---|---|
 | `user_role` | `module` | bullion, jewellery, all |
+| `approval_request` | `module` | bullion, jewellery, shared |
+| `approval_request` | `action` | create, update, cancel, other |
+| `approval_request` | `status` | pending, approved, returned, rejected, cancelled |
 | `party` | `party_type` | supplier, customer, both |
 | `party` | `entity_type` | individual, company |
+| `party` | `approval_status` | pending, approved, rejected |
 | `bullion_metal_rate` | `metal` | gold, silver |
 | `bullion_metal_rate` | `rate_unit` | gram, ounce, tola, kg |
 | `bullion_metal_rate` | `rate_session` | am, pm |
@@ -269,8 +926,8 @@ in the design; `schema.sql` reuses the `bullion_invoice` values.
 | `bullion_swap_charge` | `status` | pending, approved, rejected, cancelled |
 | `bullion_inventory` | `metal` | gold, silver |
 | `bullion_inventory` | `item_type` | bar, scrap, sample |
-| `bullion_inventory` | `status` | in_stock, in_transit, in_process, sold, returned, melted |
-| `bullion_inventory_movement` | `movement_type` | opening, in, transfer, adjust, process_in, process_out, sale_out, sale_return, payment_in, payment_out, return_out |
+| `bullion_inventory` | `status` | in_stock, in_transit, in_process, delivered, sold, returned, melted, written_off, used_as_payment |
+| `bullion_inventory_movement` | `movement_type` | opening, in, transfer, adjust, process_in, process_out, sale_out, sale_return, payment_in, payment_out, return_out, delivery_out, delivery_return |
 | `bullion_inventory_movement` | `status` | pending, completed, rejected |
 | `bullion_process` | `process_type` | melting, refining, silver_separation |
 | `bullion_process` | `status` | open, completed, cancelled |
@@ -278,10 +935,10 @@ in the design; `schema.sql` reuses the `bullion_invoice` values.
 | `jewellery_category` | `tracking_type` | tagged, weight |
 | `jewellery_category` | `making_charge_type` | per_gram, per_piece |
 | `jewellery_stock` | `metal` | gold, silver |
-| `jewellery_stock` | `status` | in_stock, reserved, in_transit, in_process, sold, used_as_payment, melted, returned |
+| `jewellery_stock` | `status` | in_stock, reserved, in_transit, in_process, sold, used_as_payment, melted, returned, written_off, merged |
 | `jewellery_stock_movement` | `movement_type` | opening, purchase_in, sale_out, sale_return, old_gold_in, transfer, adjust, payment_in, payment_out, process_in, process_out, repair_out, return_out |
 | `jewellery_stock_movement` | `status` | pending, completed, rejected |
-| `jewellery_stock_count` | `status` | open, submitted, approved |
+| `jewellery_stock_count` | `status` | open, submitted, approved, cancelled |
 | `jewellery_purchase` | `metal` | gold, silver |
 | `jewellery_purchase` | `settlement_type` | money, metal, unfixed |
 | `jewellery_purchase` | `fixing_status` | unfixed, partly_fixed, fixed |
@@ -298,7 +955,7 @@ in the design; `schema.sql` reuses the `bullion_invoice` values.
 | `jewellery_invoice_item` | `metal` | gold, silver |
 | `jewellery_installment` | `status` | due, partly_paid, paid, overdue |
 | `jewellery_sale_return` | `refund_type` | refund, credit |
-| `jewellery_sale_return` | `status` | pending, approved, rejected, completed |
+| `jewellery_sale_return` | `status` | pending, approved, rejected, completed, cancelled |
 | `jewellery_old_gold` | `transaction_type` | buy, exchange, order_metal |
 | `jewellery_old_gold` | `status` | pending, approved, completed, rejected, cancelled |
 | `jewellery_old_gold_item` | `metal` | gold, silver |

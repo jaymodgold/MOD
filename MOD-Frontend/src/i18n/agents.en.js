@@ -1,0 +1,27 @@
+// Agents: list, pop-up form and profile (B1.11).
+export default {
+  agents: {
+    subtitle: 'Commission agents, their rates and unpaid commission.',
+    new: 'New agent',
+    edit: 'Edit agent',
+    search: 'Search code, name, phone or email',
+    empty: 'No agents match.',
+    notFound: 'This agent was not found, or you cannot see it.',
+    code: 'Code',
+    codeAuto: 'Given automatically; cannot be changed.',
+    name: 'Name',
+    perGram: 'Commission per gram',
+    perInvoice: 'Commission per invoice',
+    currency: 'Currency',
+    currencyNeeded: 'Choose the commission currency.',
+    noCurrency: 'No currency',
+    commissionHint: 'Both commissions may be filled; the invoice picks which applies. A currency is needed when either is filled.',
+    max4: 'A number with up to 4 decimals.',
+    max2: 'A number with up to 2 decimals.',
+    activeHint: 'Only active agents can be linked to a supplier/customer.',
+    linked: 'Linked suppliers/customers',
+    linkedTab: 'Suppliers & customers',
+    noLinked: 'No suppliers or customers use this agent.',
+    unpaid: 'Commission unpaid',
+  },
+};

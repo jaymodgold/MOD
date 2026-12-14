@@ -1,0 +1,226 @@
+// Jewellery sales returns (A12.6a): lines of a delivered money invoice come back.
+// - Sales, the Sales Manager and Admin of the office create a return; it waits for the Sales
+//   Manager (the Manager's and Admin's apply at once).
+// - Per line: a whole tagged piece, or grams (and pieces) of a lot line. Amount = the line's sold
+//   amount (pro rata for grams); refund = amount - deduction.
+// - On approval: tagged pieces go back `in_stock`; lot grams go back to the lot at its average
+//   cost; each line gets a `sale_return` movement; a saved customer is credited the refund (paid
+//   out with payments, A13, when refund_type is `refund`). Walk-ins: no ledger.
+import { Router } from 'express';
+import { z } from 'zod';
+import { prisma } from '../../../config/prisma.js';
+import { signedIn } from '../../../middlewares/auth.js';
+import { requirePermission } from '../../../middlewares/permission.js';
+import { validate } from '../../../middlewares/validate.js';
+import { AREAS, PERMISSIONS, ROLES, rolesIn } from '../../../permissions/permissions.js';
+import { assertOfficeAccess, officeWhere } from '../../../permissions/scope.js';
+import { writeAudit } from '../../../utils/audit.js';
+import { nextDocNo } from '../../../utils/docNumbers.js';
+import { badRequest, forbidden, notFound } from '../../../utils/errors.js';
+import { decimal, idParams, optionalText, paging } from '../../../utils/validation.js';
+import { D } from '../../../utils/weights.js';
+import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
+import { postSource } from '../ledger/posting.js';
+import { addToLot } from '../stock/stock.service.js';
+
+const MODULE = 'jewellery';
+const TABLE = 'jewellery_sale_return';
+const LIVE = ['pending', 'approved', 'completed'];
+const s = (v) => (v == null ? null : v.toString());
+const money = (v) => D(v).toDecimalPlaces(2);
+const grams = (v) => D(v).toDecimalPlaces(3);
+
+const isSales = (user) => rolesIn(user, MODULE).some((c) => [ROLES.SALES, ROLES.SALES_MANAGER, ROLES.ADMIN].includes(c));
+
+function scopeWhere(user) {
+  const codes = rolesIn(user, MODULE);
+  const onlySales = codes.includes(ROLES.SALES) && !codes.some((c) => c !== ROLES.SALES);
+  return { ...officeWhere(user, MODULE), ...(onlySales && { salesperson_id: user.id }) };
+}
+
+/** Grams and pieces of an invoice line already in live returns. */
+async function returnedSoFar(tx, invoiceItemId) {
+  const rows = await tx.jewellery_sale_return_item.findMany({ where: { invoice_item_id: invoiceItemId, jewellery_sale_return: { status: { in: LIVE } } }, select: { net_weight_g: true, quantity: true } });
+  return { weight: rows.reduce((t, r) => t.plus(r.net_weight_g ?? 0), D(0)), quantity: rows.reduce((t, r) => t + (r.quantity ?? 0), 0) };
+}
+
+async function buildItems(tx, inv, items) {
+  const rows = [];
+  const seen = new Set();
+  for (const [i, it] of items.entries()) {
+    const n = i + 1;
+    if (seen.has(it.invoice_item_id)) throw badRequest('DUPLICATE_LINE', `Line ${n}: this invoice line is already on the return.`);
+    seen.add(it.invoice_item_id);
+    const line = await tx.jewellery_invoice_item.findUnique({ where: { id: it.invoice_item_id }, include: { jewellery_stock: true } });
+    if (!line || line.invoice_id !== inv.id) throw badRequest('BAD_REFERENCE', `Line ${n}: not a line of this invoice.`);
+    const done = await returnedSoFar(tx, line.id);
+    const lineNet = D(line.net_weight_g ?? 0);
+    let weight;
+    let qty;
+    if (line.jewellery_stock?.tag_no) {
+      if (it.weight_g != null) throw badRequest('PIECE_WHOLE', `Line ${n}: tag ${line.jewellery_stock.tag_no} comes back whole.`);
+      if (done.weight.gt(0)) throw badRequest('ALREADY_RETURNED', `Line ${n}: tag ${line.jewellery_stock.tag_no} is already returned.`);
+      weight = lineNet;
+      qty = 1;
+    } else {
+      weight = it.weight_g != null ? D(it.weight_g) : lineNet.minus(done.weight);
+      qty = it.quantity ?? (it.weight_g == null ? (line.quantity ?? 0) - done.quantity : 0);
+      if (weight.lte(0) || weight.gt(lineNet.minus(done.weight))) throw badRequest('RETURN_TOO_MUCH', `Line ${n}: only ${lineNet.minus(done.weight)} g of this line can come back.`);
+      if (qty < 0 || qty > (line.quantity ?? 0) - done.quantity) throw badRequest('RETURN_TOO_MUCH', `Line ${n}: too many pieces.`);
+    }
+    const amount = lineNet.gt(0) ? money(D(line.amount ?? 0).mul(weight).div(lineNet)) : D(0);
+    const deduction = D(it.deduction_amount ?? 0);
+    if (deduction.gt(amount)) throw badRequest('DEDUCTION_TOO_HIGH', `Line ${n}: the deduction is more than the amount.`);
+    rows.push({ invoice_item_id: line.id, stock_id: line.stock_id, quantity: qty, net_weight_g: s(grams(weight)), amount: s(amount), deduction_amount: s(money(deduction)), remarks: it.remarks ?? null });
+  }
+  return rows;
+}
+
+async function apply(tx, actor, id) {
+  const r = await tx.jewellery_sale_return.findUnique({ where: { id }, include: { jewellery_sale_return_item: true } });
+  if (r.status !== 'pending') throw badRequest('RETURN_STATUS', `This return is ${r.status}.`);
+  const now = new Date();
+  for (const it of r.jewellery_sale_return_item) {
+    const stock = await tx.jewellery_stock.findUnique({ where: { id: it.stock_id } });
+    let target = stock;
+    if (stock.tag_no) {
+      await tx.jewellery_stock.update({ where: { id: stock.id }, data: { status: 'in_stock', location_id: r.location_id, updated_at: now, updated_by: actor.id } });
+    } else {
+      // Back to the lot at its average cost per gram (or the office's lot if this one is gone).
+      const net = D(stock.net_weight_g ?? 0);
+      const cost = stock.cost_amount != null && net.gt(0) ? money(D(stock.cost_amount).div(net).mul(it.net_weight_g)) : null;
+      target = await addToLot(tx, actor, {
+        location_id: r.location_id, category_id: stock.category_id, metal: stock.metal, purity_name: stock.purity_name, purity_pct: stock.purity_pct,
+        net: it.net_weight_g, quantity: it.quantity ?? 0, cost, currency: stock.cost_currency_code,
+      });
+    }
+    await tx.jewellery_sale_return_item.update({ where: { id: it.id }, data: { stock_id: target.id, updated_at: now, updated_by: actor.id } });
+    await tx.jewellery_stock_movement.create({
+      data: {
+        stock_id: target.id, movement_type: 'sale_return', to_location_id: r.location_id, sale_return_item_id: it.id, quantity: it.quantity, weight_g: it.net_weight_g,
+        moved_at: now, status: 'completed', approved_by: actor.id, approved_at: now, remarks: r.return_no, created_by: actor.id, updated_by: actor.id,
+      },
+    });
+  }
+  await tx.jewellery_sale_return.update({ where: { id }, data: { status: 'approved', approved_by: actor.id, approved_at: now, updated_at: now, updated_by: actor.id } });
+  await postSource(tx, actor, 'sale_return', id);
+}
+
+export async function create(user, body) {
+  const id = await prisma.$transaction(async (tx) => {
+    if (!isSales(user)) throw forbidden('Sales staff take returns.');
+    const inv = await tx.jewellery_invoice.findUnique({ where: { id: body.invoice_id } });
+    if (!inv) throw badRequest('BAD_REFERENCE', 'Invoice not found.');
+    assertOfficeAccess(user, MODULE, inv.location_id, 'Invoice');
+    if (inv.status !== 'final' || inv.delivery_status !== 'delivered') throw badRequest('INVOICE_STATUS', 'Only a delivered invoice takes a return; edit or cancel it otherwise.');
+    if (inv.settlement_type !== 'money') throw badRequest('RETURN_MONEY', 'Returns are for money sales.');
+    const rows = await buildItems(tx, inv, body.items);
+    const total = rows.reduce((t, r) => t.plus(r.amount), D(0));
+    const deduction = rows.reduce((t, r) => t.plus(r.deduction_amount), D(0));
+    const return_date = body.return_date ?? new Date();
+    const r = await tx.jewellery_sale_return.create({
+      data: {
+        return_no: await nextDocNo(tx, { docType: 'JSR', locationId: inv.location_id, at: return_date }),
+        invoice_id: inv.id, location_id: inv.location_id, party_id: inv.party_id, salesperson_id: user.id, return_date, currency_code: inv.currency_code,
+        total_amount: s(money(total)), deduction_amount: s(money(deduction)), refund_amount: s(money(total.minus(deduction))), refund_type: body.refund_type ?? 'credit',
+        status: 'pending', remarks: body.remarks ?? null, created_by: user.id, updated_by: user.id,
+      },
+    });
+    for (const row of rows) await tx.jewellery_sale_return_item.create({ data: { ...row, sale_return_id: r.id, created_by: user.id, updated_by: user.id } });
+    const request = await requestApproval(tx, user, {
+      module: MODULE, tableName: TABLE, recordId: r.id, action: 'create',
+      proposedChanges: { return_no: r.return_no, invoice_no: inv.invoice_no, refund_amount: r.refund_amount }, locationId: inv.location_id, area: AREAS.SALES,
+    });
+    if (!request) await apply(tx, user, r.id);
+    await writeAudit(tx, { userId: user.id, action: 'create', tableName: TABLE, recordId: r.id, changes: { return_no: r.return_no, invoice_id: inv.id, refund_amount: r.refund_amount } });
+    return r.id;
+  });
+  return get(user, id);
+}
+
+registerApprovalHandler(TABLE, {
+  approve: (tx, request, actor) => apply(tx, actor, request.record_id),
+  reject: (tx, request, actor) => tx.jewellery_sale_return.update({ where: { id: request.record_id }, data: { status: 'rejected', updated_at: new Date(), updated_by: actor.id } }),
+  cancel: (tx, request, actor) => tx.jewellery_sale_return.update({ where: { id: request.record_id }, data: { status: 'cancelled', updated_at: new Date(), updated_by: actor.id } }),
+});
+
+/** Only while pending (an approved return is undone by a new sale). */
+export async function cancel(user, id, { reason }) {
+  await prisma.$transaction(async (tx) => {
+    const r = await tx.jewellery_sale_return.findUnique({ where: { id } });
+    if (!r) throw notFound('Return not found.');
+    assertOfficeAccess(user, MODULE, r.location_id, 'Return');
+    if (r.status !== 'pending') throw badRequest('RETURN_STATUS', `This return is ${r.status}.`);
+    const now = new Date();
+    await tx.approval_request.updateMany({ where: { table_name: TABLE, record_id: id, status: { in: ['pending', 'returned'] } }, data: { status: 'cancelled', decided_by: user.id, decided_at: now, decision_note: reason } });
+    await tx.jewellery_sale_return.update({ where: { id }, data: { status: 'cancelled', remarks: reason, updated_at: now, updated_by: user.id } });
+    await writeAudit(tx, { userId: user.id, action: 'cancel', tableName: TABLE, recordId: id, changes: { reason } });
+  });
+  return get(user, id);
+}
+
+export async function get(user, id) {
+  const r = await prisma.jewellery_sale_return.findUnique({ where: { id }, include: { jewellery_sale_return_item: { orderBy: { id: 'asc' } } } });
+  const where = scopeWhere(user);
+  if (!r || ('location_id' in where && where.location_id !== r.location_id) || (where.salesperson_id && where.salesperson_id !== r.salesperson_id)) throw notFound('Return not found.');
+  const { jewellery_sale_return_item: items, ...rest } = r;
+  const approval = await prisma.approval_request.findFirst({ where: { table_name: TABLE, record_id: id, status: { in: ['pending', 'returned'] } }, select: { id: true, status: true } });
+  return { ...rest, items, approval_request: approval };
+}
+
+export async function list(user, { search, status, invoice_id, party_id, from, to, page, page_size }) {
+  const where = {
+    ...scopeWhere(user),
+    ...(status && { status }),
+    ...(invoice_id && { invoice_id }),
+    ...(party_id && { party_id }),
+    ...((from || to) && { return_date: { ...(from && { gte: from }), ...(to && { lte: to }) } }),
+    ...(search && { return_no: { contains: search, mode: 'insensitive' } }),
+  };
+  const [total, data] = await prisma.$transaction([
+    prisma.jewellery_sale_return.count({ where }),
+    prisma.jewellery_sale_return.findMany({ where, orderBy: [{ return_date: 'desc' }, { id: 'desc' }], skip: (page - 1) * page_size, take: page_size }),
+  ]);
+  return { total, page, page_size, data };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Routes
+
+const id = z.coerce.number().int().positive();
+const createBody = z.object({
+  invoice_id: id,
+  return_date: z.coerce.date().optional(),
+  refund_type: z.enum(['refund', 'credit']).optional(), // default credit
+  remarks: optionalText(1000),
+  items: z.array(z.object({
+    invoice_item_id: id,
+    weight_g: decimal({ places: 3 }).refine((v) => Number(v) > 0, 'More than 0.').optional(), // lot lines; empty → what is left
+    quantity: z.coerce.number().int().min(0).optional(),
+    deduction_amount: decimal({ places: 2 }).refine((v) => Number(v) >= 0, '0 or more.').nullish(),
+    remarks: optionalText(500),
+  })).min(1, 'Add at least one line.').max(300),
+});
+const listQuery = z.object({
+  search: z.string().trim().max(100).optional(),
+  status: z.enum(['pending', 'approved', 'rejected', 'completed', 'cancelled']).optional(),
+  invoice_id: id.optional(),
+  party_id: id.optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  ...paging,
+});
+
+const router = Router();
+router.use(signedIn);
+const view = requirePermission(PERMISSIONS.JEWELLERY_SALE_VIEW, MODULE);
+const manage = requirePermission(PERMISSIONS.JEWELLERY_SALE_MANAGE, MODULE);
+
+router.get('/', view, validate({ query: listQuery }), async (req, res) => res.json(await list(req.user, req.valid.query)));
+router.get('/:id', view, validate({ params: idParams }), async (req, res) => res.json({ data: await get(req.user, req.valid.params.id) }));
+router.post('/', manage, validate({ body: createBody }), async (req, res) => res.status(201).json({ data: await create(req.user, req.valid.body) }));
+router.post('/:id/cancel', manage, validate({ params: idParams, body: z.object({ reason: z.string().trim().min(1).max(1000) }) }), async (req, res) =>
+  res.json({ data: await cancel(req.user, req.valid.params.id, req.valid.body) }),
+);
+
+export default router;

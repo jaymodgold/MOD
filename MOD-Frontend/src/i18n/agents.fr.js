@@ -1,0 +1,27 @@
+// Agents : liste, formulaire et fiche (B1.11).
+export default {
+  agents: {
+    subtitle: 'Agents commissionnés, leurs taux et les commissions dues.',
+    new: 'Nouvel agent',
+    edit: "Modifier l'agent",
+    search: 'Rechercher code, nom, téléphone ou e-mail',
+    empty: 'Aucun agent ne correspond.',
+    notFound: "Cet agent est introuvable ou vous n'y avez pas accès.",
+    code: 'Code',
+    codeAuto: 'Attribué automatiquement ; non modifiable.',
+    name: 'Nom',
+    perGram: 'Commission par gramme',
+    perInvoice: 'Commission par facture',
+    currency: 'Devise',
+    currencyNeeded: 'Choisissez la devise de commission.',
+    noCurrency: 'Aucune devise',
+    commissionHint: "Les deux commissions peuvent être saisies ; la facture choisit celle qui s'applique. Une devise est requise dès que l'une est saisie.",
+    max4: "Un nombre jusqu'à 4 décimales.",
+    max2: "Un nombre jusqu'à 2 décimales.",
+    activeHint: 'Seuls les agents actifs peuvent être liés à un fournisseur/client.',
+    linked: 'Fournisseurs/clients liés',
+    linkedTab: 'Fournisseurs & clients',
+    noLinked: "Aucun fournisseur ou client n'utilise cet agent.",
+    unpaid: 'Commission due',
+  },
+};

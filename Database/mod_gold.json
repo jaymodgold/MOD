@@ -2,7 +2,7 @@
   "meta": {
     "name": "MOD Gold",
     "createdAt": "2026-11-26T12:37:23.894Z",
-    "updatedAt": "2026-11-26T18:56:49.668Z"
+    "updatedAt": "2026-12-09T12:24:32.281Z"
   },
   "roadmap": [],
   "schema": {
@@ -64,6 +64,16 @@
             "name": "is_active",
             "type": "",
             "dbType": "boolean"
+          },
+          {
+            "name": "must_change_password",
+            "type": "",
+            "dbType": "boolean"
+          },
+          {
+            "name": "token_version",
+            "type": "",
+            "dbType": "int"
           },
           {
             "name": "last_login_at",
@@ -431,6 +441,11 @@
             "dbType": "int"
           },
           {
+            "name": "approval_status",
+            "type": "",
+            "dbType": "string"
+          },
+          {
             "name": "is_active",
             "type": "",
             "dbType": "boolean"
@@ -607,7 +622,7 @@
           },
           {
             "name": "currency_code",
-            "type": "",
+            "type": "fk",
             "dbType": "string"
           },
           {
@@ -667,7 +682,7 @@
           },
           {
             "name": "currency_code",
-            "type": "",
+            "type": "fk",
             "dbType": "string"
           },
           {
@@ -789,6 +804,16 @@
             "name": "status",
             "type": "",
             "dbType": "string"
+          },
+          {
+            "name": "agreed_karat",
+            "type": "",
+            "dbType": "decimal"
+          },
+          {
+            "name": "lab_engagement",
+            "type": "",
+            "dbType": "boolean"
           },
           {
             "name": "remarks",
@@ -966,6 +991,11 @@
             "dbType": "string"
           },
           {
+            "name": "counting_lab_report_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
             "name": "remarks",
             "type": "",
             "dbType": "text"
@@ -1094,6 +1124,36 @@
             "name": "attachment_url",
             "type": "",
             "dbType": "string"
+          },
+          {
+            "name": "lab_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "lot_item_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "lab_ref",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "purity_ppt",
+            "type": "",
+            "dbType": "decimal"
+          },
+          {
+            "name": "certificate_attachment_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "certificate_page",
+            "type": "",
+            "dbType": "int"
           },
           {
             "name": "remarks",
@@ -5781,6 +5841,431 @@
             "dbType": "int"
           }
         ]
+      },
+      {
+        "id": "approval_request",
+        "title": "Approval Request",
+        "cls": "core",
+        "x": 20,
+        "y": 11720,
+        "w": 230,
+        "fields": [
+          {
+            "name": "id",
+            "type": "pk",
+            "dbType": "int"
+          },
+          {
+            "name": "module",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "table_name",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "record_id",
+            "type": "",
+            "dbType": "int"
+          },
+          {
+            "name": "action",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "proposed_changes",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "location_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "department_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "approver_role_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "requested_by",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "requested_at",
+            "type": "",
+            "dbType": "datetime"
+          },
+          {
+            "name": "status",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "decided_by",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "decided_at",
+            "type": "",
+            "dbType": "datetime"
+          },
+          {
+            "name": "decision_note",
+            "type": "",
+            "dbType": "string"
+          }
+        ]
+      },
+      {
+        "id": "audit_log",
+        "title": "Audit Log",
+        "cls": "core",
+        "x": 400,
+        "y": 11720,
+        "w": 210,
+        "fields": [
+          {
+            "name": "id",
+            "type": "pk",
+            "dbType": "int"
+          },
+          {
+            "name": "user_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "action",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "table_name",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "record_id",
+            "type": "",
+            "dbType": "int"
+          },
+          {
+            "name": "changes",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "created_at",
+            "type": "",
+            "dbType": "datetime"
+          }
+        ]
+      },
+      {
+        "id": "document_counter",
+        "title": "Document Counter",
+        "cls": "core",
+        "x": 800,
+        "y": 11720,
+        "w": 210,
+        "fields": [
+          {
+            "name": "doc_type",
+            "type": "pk",
+            "dbType": "string"
+          },
+          {
+            "name": "location_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "year",
+            "type": "pk",
+            "dbType": "int"
+          },
+          {
+            "name": "last_no",
+            "type": "",
+            "dbType": "int"
+          }
+        ]
+      },
+      {
+        "id": "attachment",
+        "title": "Attachment",
+        "cls": "core",
+        "x": 1100,
+        "y": 11720,
+        "w": 210,
+        "fields": [
+          {
+            "name": "id",
+            "type": "pk",
+            "dbType": "int"
+          },
+          {
+            "name": "table_name",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "record_id",
+            "type": "",
+            "dbType": "int"
+          },
+          {
+            "name": "file_name",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "stored_name",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "mime_type",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "size_bytes",
+            "type": "",
+            "dbType": "int"
+          },
+          {
+            "name": "uploaded_by",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "uploaded_at",
+            "type": "",
+            "dbType": "datetime"
+          }
+        ]
+      },
+      {
+        "id": "lab",
+        "title": "Lab",
+        "cls": "core",
+        "x": 1265,
+        "y": 1334,
+        "w": 210,
+        "fields": [
+          {
+            "name": "id",
+            "type": "pk",
+            "dbType": "int"
+          },
+          {
+            "name": "code",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "name",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "contact_person",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "phone",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "email",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "address",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "is_active",
+            "type": "",
+            "dbType": "boolean"
+          },
+          {
+            "name": "created_at",
+            "type": "",
+            "dbType": "timestamp"
+          },
+          {
+            "name": "updated_at",
+            "type": "",
+            "dbType": "timestamp"
+          },
+          {
+            "name": "created_by",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "updated_by",
+            "type": "fk",
+            "dbType": "int"
+          }
+        ]
+      },
+      {
+        "id": "bullion_lab_lot",
+        "title": "Bullion Lab Lot",
+        "cls": "core",
+        "x": 1265,
+        "y": 1620,
+        "w": 210,
+        "fields": [
+          {
+            "name": "id",
+            "type": "pk",
+            "dbType": "int"
+          },
+          {
+            "name": "lot_no",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "lot_type",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "location_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "lab_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "metal",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "status",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "sent_at",
+            "type": "",
+            "dbType": "timestamp"
+          },
+          {
+            "name": "completed_at",
+            "type": "",
+            "dbType": "timestamp"
+          },
+          {
+            "name": "cancelled_at",
+            "type": "",
+            "dbType": "timestamp"
+          },
+          {
+            "name": "cancel_reason",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "remarks",
+            "type": "",
+            "dbType": "string"
+          },
+          {
+            "name": "created_at",
+            "type": "",
+            "dbType": "timestamp"
+          },
+          {
+            "name": "updated_at",
+            "type": "",
+            "dbType": "timestamp"
+          },
+          {
+            "name": "created_by",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "updated_by",
+            "type": "fk",
+            "dbType": "int"
+          }
+        ]
+      },
+      {
+        "id": "bullion_lab_lot_item",
+        "title": "Bullion Lab Lot Item",
+        "cls": "core",
+        "x": 1025,
+        "y": 1900,
+        "w": 210,
+        "fields": [
+          {
+            "name": "id",
+            "type": "pk",
+            "dbType": "int"
+          },
+          {
+            "name": "lot_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "line_no",
+            "type": "",
+            "dbType": "int"
+          },
+          {
+            "name": "reception_item_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "inventory_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "lab_report_id",
+            "type": "fk",
+            "dbType": "int"
+          },
+          {
+            "name": "created_at",
+            "type": "",
+            "dbType": "timestamp"
+          },
+          {
+            "name": "created_by",
+            "type": "fk",
+            "dbType": "int"
+          }
+        ]
       }
     ],
     "relationships": [
@@ -8053,6 +8538,206 @@
         "from": "jewellery_party_ledger",
         "fromField": "updated_by",
         "to": "user",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_approval_request_location_id",
+        "from": "approval_request",
+        "fromField": "location_id",
+        "to": "location",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_approval_request_department_id",
+        "from": "approval_request",
+        "fromField": "department_id",
+        "to": "department",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_approval_request_approver_role_id",
+        "from": "approval_request",
+        "fromField": "approver_role_id",
+        "to": "role",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_approval_request_requested_by",
+        "from": "approval_request",
+        "fromField": "requested_by",
+        "to": "user",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_approval_request_decided_by",
+        "from": "approval_request",
+        "fromField": "decided_by",
+        "to": "user",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_audit_log_user_id",
+        "from": "audit_log",
+        "fromField": "user_id",
+        "to": "user",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_exchange_rate_currency_code",
+        "from": "exchange_rate",
+        "fromField": "currency_code",
+        "to": "currency",
+        "toField": "code",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_metal_rate_currency_code",
+        "from": "bullion_metal_rate",
+        "fromField": "currency_code",
+        "to": "currency",
+        "toField": "code",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_document_counter_location_id",
+        "from": "document_counter",
+        "fromField": "location_id",
+        "to": "location",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_attachment_uploaded_by",
+        "from": "attachment",
+        "fromField": "uploaded_by",
+        "to": "user",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_lab_created_by",
+        "from": "lab",
+        "fromField": "created_by",
+        "to": "user",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_lab_updated_by",
+        "from": "lab",
+        "fromField": "updated_by",
+        "to": "user",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_lab_lot_location_id",
+        "from": "bullion_lab_lot",
+        "fromField": "location_id",
+        "to": "location",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_lab_lot_lab_id",
+        "from": "bullion_lab_lot",
+        "fromField": "lab_id",
+        "to": "lab",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_lab_lot_created_by",
+        "from": "bullion_lab_lot",
+        "fromField": "created_by",
+        "to": "user",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_lab_lot_updated_by",
+        "from": "bullion_lab_lot",
+        "fromField": "updated_by",
+        "to": "user",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_lab_lot_item_lot_id",
+        "from": "bullion_lab_lot_item",
+        "fromField": "lot_id",
+        "to": "bullion_lab_lot",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_lab_lot_item_reception_item_id",
+        "from": "bullion_lab_lot_item",
+        "fromField": "reception_item_id",
+        "to": "bullion_reception_item",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_lab_lot_item_inventory_id",
+        "from": "bullion_lab_lot_item",
+        "fromField": "inventory_id",
+        "to": "bullion_inventory",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_lab_lot_item_lab_report_id",
+        "from": "bullion_lab_lot_item",
+        "fromField": "lab_report_id",
+        "to": "bullion_lab_report",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_lab_lot_item_created_by",
+        "from": "bullion_lab_lot_item",
+        "fromField": "created_by",
+        "to": "user",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_lab_report_lab_id",
+        "from": "bullion_lab_report",
+        "fromField": "lab_id",
+        "to": "lab",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_lab_report_lot_item_id",
+        "from": "bullion_lab_report",
+        "fromField": "lot_item_id",
+        "to": "bullion_lab_lot_item",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_lab_report_certificate_attachment_id",
+        "from": "bullion_lab_report",
+        "fromField": "certificate_attachment_id",
+        "to": "attachment",
+        "toField": "id",
+        "type": "many-to-one"
+      },
+      {
+        "id": "rel_bullion_reception_item_counting_lab_report_id",
+        "from": "bullion_reception_item",
+        "fromField": "counting_lab_report_id",
+        "to": "bullion_lab_report",
         "toField": "id",
         "type": "many-to-one"
       }

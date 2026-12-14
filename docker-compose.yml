@@ -1,0 +1,22 @@
+# Development database. Start with:  docker compose up -d
+# schema.sql runs only the first time (empty volume). To reload it:  docker compose down -v
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-mod_gold}
+      POSTGRES_USER: ${DB_USER:-mod_gold}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-mod_gold_dev}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./Database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  db_data:
