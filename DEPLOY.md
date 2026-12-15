@@ -77,7 +77,7 @@ Do **not** set `CORS_ORIGIN` (CORS is only enabled outside production, and the r
 After the first deploy, open `https://<your-app>.onrender.com/api/health`. Expect `{"ok":true}`.
 
 ## 3. Frontend (Vercel)
-1. Edit [MOD-Frontend/vercel.json](MOD-Frontend/vercel.json): replace `REPLACE-WITH-RENDER-APP` with your Render service name, commit and push.
+1. Edit [MOD-Frontend/vercel.json](MOD-Frontend/vercel.json): replace `REPLACE-WITH-RENDER-APP` with your Render service name (done for the demo: `mod-agvy`), commit and push.
 2. Vercel → Add New Project → import the repo.
 
 | Setting | Value |
