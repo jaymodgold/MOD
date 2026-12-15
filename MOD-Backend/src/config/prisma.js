@@ -4,7 +4,9 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { env } from './env.js';
 
 const adapter = new PrismaPg({ connectionString: env.DATABASE_URL, max: env.DB_POOL_MAX });
-const base = new PrismaClient({ adapter });
+// Prisma's default interactive-transaction limit is 5 s. A hosted database (cold free-tier
+// connection, distant region) can need longer for a multi-step service call, so allow more room.
+const base = new PrismaClient({ adapter, transactionOptions: { maxWait: 10000, timeout: 30000 } });
 
 // One transaction shared by many service calls (B17 ledger import): inside oneTransaction(),
 // every `prisma.x` use goes to that transaction and a nested `prisma.$transaction(fn)` simply runs
