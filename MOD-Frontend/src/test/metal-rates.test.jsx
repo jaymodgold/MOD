@@ -80,6 +80,8 @@ describe('jewellery metal rates', () => {
       'GET /currencies': () => [200, { data: [xof] }],
       'GET /locations?status=active': () => [200, { data: [bko] }],
       'GET /jewellery/rates/current': () => [200, { data: sheet }],
+      'GET /jewellery/rates/current?currency_code=XOF': () => [200, { data: sheet }],
+      'GET /jewellery/rates?location_id=company&page_size=1': () => [200, { total: 1, data: [sheet.data[0]] }],
       'POST /jewellery/rates': (b) => (calls.push(b), [201, { data: [] }]),
     }, { prefix: 'GET /jewellery/rates?location_id=company&from=', reply: () => [200, { total: 1, data: [{ ...sheet.data[0], created_by: person }] }] });
     return calls;
@@ -98,7 +100,7 @@ describe('jewellery metal rates', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save rates' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].rates).toEqual([
-      { metal: 'gold', purity_name: '18K', purity_pct: '75', location_id: null, sell_rate_per_g: '41000', wholesale_rate_per_g: '38000', old_gold_buy_rate_per_g: null, exchange_value_per_g: null },
+      { metal: 'gold', purity_name: '18K', purity_pct: '75', location_id: null, currency_code: 'XOF', sell_rate_per_g: '41000', wholesale_rate_per_g: '38000', old_gold_buy_rate_per_g: null, exchange_value_per_g: null },
     ]);
   });
 

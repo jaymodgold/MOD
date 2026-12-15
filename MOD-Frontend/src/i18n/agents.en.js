@@ -1,7 +1,7 @@
 // Agents: list, pop-up form and profile (B1.11).
 export default {
   agents: {
-    subtitle: 'Commission agents, their rates and unpaid commission.',
+    subtitle: 'Manage commission agents, rates, and unpaid balances.',
     new: 'New agent',
     edit: 'Edit agent',
     search: 'Search code, name, phone or email',

@@ -34,7 +34,8 @@ function Totals({ rows, colSpan = 1 }) {
 }
 
 /** Editable bars: type weight and carat row by row; Enter on the last carat adds a bar. */
-export function BarsEditor({ rows, onChange, defaultKarat, errors = {} }) {
+/** With `title` the editor is a card as in Stitch ("Pieces"): title and the Add / Paste buttons in its header. */
+export function BarsEditor({ rows, onChange, defaultKarat, errors = {}, title }) {
   const { t } = useTranslation();
   const set = (key, field, value) => onChange(rows.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
   const add = () => onChange([...rows, newBar(defaultKarat)]);
@@ -65,9 +66,25 @@ export function BarsEditor({ rows, onChange, defaultKarat, errors = {} }) {
       </>
     );
   };
+  const buttons = (
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" variant="outline" onClick={add}>
+        <Plus /> {t('bars.add')}
+      </Button>
+      <Button type="button" variant="outline" onClick={() => setPasting(true)}>
+        <ClipboardPaste /> {t('bars.paste')}
+      </Button>
+    </div>
+  );
   return (
-    <div className="space-y-3">
-      <div className="overflow-x-auto rounded-xl border bg-card">
+    <div className={title ? 'overflow-hidden rounded-lg border bg-card shadow-xs' : 'space-y-3'}>
+      {title && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <h2 className="text-base font-semibold">{title}</h2>
+          {buttons}
+        </div>
+      )}
+      <div className={title ? 'overflow-x-auto border-t' : 'overflow-x-auto rounded-xl border bg-card'}>
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
@@ -112,14 +129,7 @@ export function BarsEditor({ rows, onChange, defaultKarat, errors = {} }) {
           )}
         </table>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" onClick={add}>
-          <Plus /> {t('bars.add')}
-        </Button>
-        <Button type="button" variant="outline" onClick={() => setPasting(true)}>
-          <ClipboardPaste /> {t('bars.paste')}
-        </Button>
-      </div>
+      {!title && buttons}
       {pasting && <PasteBarsDialog defaultKarat={defaultKarat} onAdd={addPasted} onClose={() => setPasting(false)} />}
     </div>
   );

@@ -149,6 +149,18 @@ async function cashBalances(module, scope) {
   return moneyList(by);
 }
 
+/**
+ * The office whose rates the dashboard shows when none is chosen and the user has none (e.g. Admin
+ * on All offices): an active office in the currency of the latest rate entered, so company rates
+ * entered in FCFA show even when the base currency is another.
+ */
+async function ratesOffice(model, at) {
+  const last = await prisma[model].findFirst({ where: { effective_at: { lte: at } }, orderBy: { effective_at: 'desc' }, select: { location_id: true, currency_code: true } });
+  if (!last) return undefined;
+  if (last.location_id) return last.location_id;
+  return (await prisma.location.findFirst({ where: { currency_code: last.currency_code, is_active: true }, orderBy: { id: 'asc' }, select: { id: true } }))?.id;
+}
+
 async function approvalsBlock(user, module) {
   const { total, data } = await approvalList(user, { view: 'inbox', in_module: module, page: 1, page_size: 5 });
   return {
@@ -166,7 +178,7 @@ async function approvalsBlock(user, module) {
 async function bullionOverview(user, perms, scope, location_id, at) {
   const has = (p) => perms.includes(p);
   const out = {};
-  out.rates = has(PERMISSIONS.BULLION_RATES_VIEW) ? ((await safe(() => bullionRates({ location_id: location_id ?? user.location_id ?? undefined }, at))) ?? {}) : null;
+  out.rates = has(PERMISSIONS.BULLION_RATES_VIEW) ? ((await safe(async () => bullionRates({ location_id: location_id ?? user.location_id ?? (await ratesOffice('bullion_metal_rate', at)) }, at))) ?? {}) : null;
   out.unfixed = has(PERMISSIONS.BULLION_INVOICE_VIEW) ? (await bullionUnfixed(user, { location_id })).totals : null;
   if (has(PERMISSIONS.BULLION_PAYMENT_VIEW)) {
     const open = await prisma.bullion_invoice.findMany({
@@ -194,7 +206,7 @@ async function bullionOverview(user, perms, scope, location_id, at) {
 async function jewelleryOverview(user, perms, scope, location_id, at) {
   const has = (p) => perms.includes(p);
   const out = {};
-  out.rates = has(PERMISSIONS.JEWELLERY_RATES_VIEW) ? ((await safe(() => jewelleryRates({ location_id: location_id ?? user.location_id ?? undefined, at }))) ?? { data: [] }) : null;
+  out.rates = has(PERMISSIONS.JEWELLERY_RATES_VIEW) ? ((await safe(async () => jewelleryRates({ location_id: location_id ?? user.location_id ?? (await ratesOffice('jewellery_metal_rate', at)), at }))) ?? { data: [] }) : null;
   if (has(PERMISSIONS.JEWELLERY_PAYMENT_VIEW)) {
     const { totals } = await jewelleryReceivables(user, { location_id, as_of: at });
     out.payments_due = Object.entries(totals).map(([currency, t]) => ({ currency, to_receive: t.total ?? '0', overdue_installments: t.overdue_installments ?? '0' }));
@@ -210,7 +222,11 @@ async function jewelleryOverview(user, perms, scope, location_id, at) {
       e.net_g = e.net_g.plus(r.net_g);
       by.set(r.office, e);
     }
-    out.stock = [...by.values()].map((e) => ({ ...e, net_g: s(e.net_g) }));
+    // tagged pieces per office (Stitch: Tagged pieces and Weight g)
+    const tagged = await prisma.jewellery_stock.groupBy({ by: ['location_id'], where: { ...scope, ...(location_id && { location_id }), status: { in: ['in_stock', 'reserved'] }, tag_no: { not: null } }, _count: { _all: true } });
+    const codes = new Map((await prisma.location.findMany({ where: { id: { in: tagged.map((g) => g.location_id) } }, select: { id: true, code: true } })).map((l) => [l.id, l.code]));
+    const taggedBy = new Map(tagged.map((g) => [codes.get(g.location_id), g._count._all]));
+    out.stock = [...by.values()].map((e) => ({ ...e, tagged: taggedBy.get(e.office) ?? 0, net_g: s(e.net_g) }));
   } else out.stock = null;
   // Orders and repairs due by tomorrow (or late), still open.
   const soon = new Date(dayRange(at).end.getTime() + 86400000);

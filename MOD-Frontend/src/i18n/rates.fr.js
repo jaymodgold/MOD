@@ -55,6 +55,8 @@ export default {
     jewelChartTitle: 'Prix de vente au gramme ({{currency}}), {{days}} derniers jours',
     jewelHistoryHint: 'Chaque cours saisi, du plus récent au plus ancien ({{currency}} par gramme).',
     noHistory: 'Aucun cours sur cette période.',
+    showAll: 'Tout afficher ({{count}})',
+    showLess: 'Afficher moins',
     jewelSheetHint: 'Modifiez un titre puis enregistrez ; seuls les titres modifiés sont enregistrés.',
     karat: 'Titre',
     addPurity: 'Ajouter un titre',

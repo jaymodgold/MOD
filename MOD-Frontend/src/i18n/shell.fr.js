@@ -60,4 +60,11 @@ export default {
     stock: 'Stock',
     'stock-counts': 'Inventaires physiques',
   },
+  search: {
+    label: 'Rechercher',
+    placeholder: 'Rechercher...',
+    searching: 'Recherche…',
+    none: 'Aucun résultat.',
+    groups: { parties: 'Tiers', receptions: 'Réception', invoices: 'Facture', payments: 'Paiement', fixings: 'Fixing', stock: 'Stock' },
+  },
 };

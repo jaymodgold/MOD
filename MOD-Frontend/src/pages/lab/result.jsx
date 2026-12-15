@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
-import { dateTime, grams } from '@/lib/format';
+import { grams, relativeDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
@@ -45,8 +45,8 @@ function labPreview(metal, v) {
 function Summary({ title, gross, purity, fine }) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-lg border bg-muted/30 p-3">
-      <p className="mb-2 text-xs font-medium text-muted-foreground uppercase">{title}</p>
+    <div className="rounded-lg border bg-info/5 p-4">
+      <p className="mb-2 text-sm text-muted-foreground">{title}</p>
       <dl className="grid grid-cols-3 gap-2 text-sm">
         {[
           ['lab.grossG', gross == null ? '—' : grams(gross)],
@@ -55,7 +55,7 @@ function Summary({ title, gross, purity, fine }) {
         ].map(([k, v]) => (
           <div key={k}>
             <dt className="text-xs text-muted-foreground">{t(k)}</dt>
-            <dd className="font-medium tabular-nums">{v}</dd>
+            <dd className="text-lg font-semibold tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
@@ -139,37 +139,41 @@ export function ResultForm({ piece, onBack, onSaved, canEdit }) {
   const others = OTHER.filter((k) => !(metal === 'silver' && k === 'silver_pct'));
 
   return (
-    <form noValidate onSubmit={submit(false)} className="space-y-5">
+    <form noValidate onSubmit={submit(false)} className="space-y-4">
       {onBack && (
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline lg:hidden">
           <ArrowLeft className="size-4" /> {t('lab.backToQueue')}
         </button>
       )}
-      <div className="space-y-1">
-        <h2 className="text-xl font-semibold">
-          <Link to={`/bullion/reception/${piece.reception.id}`} className="hover:underline">
-            {piece.reception.reception_no}
-          </Link>{' '}
-          · {t('lab.pieceN', { n: piece.line_no })}{' '}
-          <span className="font-normal text-muted-foreground">
-            {t(`reception.itemType.${piece.item_type}`)}
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-card p-5">
+        <div className="space-y-1">
+          <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
+            <Link to={`/bullion/reception/${piece.reception.id}`} className="hover:underline">
+              {piece.reception.reception_no}
+            </Link>
+            <span className="rounded bg-info/12 px-2 py-0.5 text-xs font-normal text-info">{t('lab.pieceN', { n: piece.line_no })}</span>
+            <span className="rounded border px-2 py-0.5 text-xs font-normal">{t(`reception.itemType.${piece.item_type}`)}</span>
+          </h2>
+          <p className="text-muted-foreground">
+            {piece.reception.party.name}
             {piece.description ? ` · ${piece.description}` : ''}
-          </span>
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {piece.reception.party.name} · {t(`metal.${metal}`)} · {t('lab.received')} {dateTime(piece.reception.received_at)}
-          {piece.report_count > 0 && ` · ${t('lab.retest', { count: piece.report_count })}`}
-        </p>
+            {piece.report_count > 0 && ` · ${t('lab.retest', { count: piece.report_count })}`}
+          </p>
+        </div>
+        <div className="text-right text-sm">
+          <p className="text-muted-foreground">{t('lab.received')}</p>
+          <p className="font-medium">{relativeDateTime(piece.reception.received_at)}</p>
+        </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 rounded-lg border bg-card p-5 sm:grid-cols-2">
         <Summary title={t('bars.agreed')} gross={piece.declared_gross_weight_g} purity={piece.declared_purity_pct} fine={piece.declared_fine_weight_g} />
         {piece.office_gross_weight_g != null && (
           <Summary title={t('reception.side.office')} gross={piece.office_gross_weight_g} purity={piece.office_purity_pct} fine={piece.office_fine_weight_g} />
         )}
       </div>
 
-      <fieldset disabled={!canEdit || save.isPending} className="space-y-5">
-        <h3 className="font-medium">{t('lab.result')}</h3>
+      <fieldset disabled={!canEdit || save.isPending} className="space-y-5 rounded-lg border bg-card p-5">
+        <h3 className="text-lg font-semibold">{t('lab.result')}</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="test_method" label={t('reception.testMethod')}>
             <Controller
@@ -231,17 +235,18 @@ export function ResultForm({ piece, onBack, onSaved, canEdit }) {
         </Field>
       </fieldset>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-        <p className={cn('text-sm', diffs.length ? 'text-foreground' : 'text-muted-foreground')}>
-          {t('lab.diff')}: <span className="font-medium tabular-nums">{diffs.length ? diffs.join(', ') : '—'}</span>
+      <div className="space-y-4 rounded-lg border bg-card p-5">
+        <p className={cn('flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-info/5 px-4 py-3 text-sm', diffs.length ? 'text-foreground' : 'text-muted-foreground')}>
+          <span>{t('lab.diff')}</span>
+          <span className="font-semibold tabular-nums">{diffs.length ? diffs.join(', ') : '—'}</span>
         </p>
         {canEdit && (
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" disabled={save.isPending} onClick={submit(true)}>
-              <Printer /> {t('lab.saveAndPrint')}
-            </Button>
-            <Button type="submit" disabled={save.isPending}>
+          <div className="flex justify-end gap-2 border-t pt-4">
+            <Button type="submit" variant="outline" disabled={save.isPending}>
               {t('lab.save')}
+            </Button>
+            <Button type="button" disabled={save.isPending} onClick={submit(true)}>
+              <Printer /> {t('lab.saveAndPrint')}
             </Button>
           </div>
         )}

@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { ModuleSwitch } from './module-switch';
 import { OfficePicker } from './office-picker';
+import { GlobalSearch } from './global-search';
 import { useApprovalCount } from './use-approval-count';
 
 function ApprovalBell() {
@@ -31,11 +32,12 @@ function ApprovalBell() {
 export function Topbar() {
   return (
     <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
-      <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-4">
+      <div className="flex h-16 items-center gap-2 px-3 sm:gap-4 sm:px-6">
         <SidebarTrigger />
         <ModuleSwitch className="hidden md:inline-flex" />
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-3">
           <OfficePicker />
+          <GlobalSearch />
           <div className="hidden sm:block">
             <LanguageSwitch />
           </div>

@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Plus } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -205,15 +206,25 @@ export default function Offices() {
     { key: 'name', label: t('offices.name'), title: true, render: (o) => o.name },
     { key: 'city', label: t('offices.city'), render: (o) => o.city ?? '—' },
     { key: 'country', label: t('offices.country'), tablet: false, render: (o) => o.country ?? '—' },
-    { key: 'currency', label: t('offices.currency'), render: (o) => o.currency_code },
     { key: 'manager', label: t('offices.manager'), tablet: false, render: (o) => (o.manager ? `${o.manager.first_name} ${o.manager.last_name}` : '—') },
-    { key: 'users', label: t('offices.users'), className: 'text-right', render: (o) => o.user_count },
+    { key: 'currency', label: t('offices.currency'), render: (o) => o.currency_code },
+    {
+      key: 'invonly',
+      label: t('offices.inventoryOnlyCol'),
+      tablet: false,
+      render: (o) => (
+        <Badge variant="outline" className={o.bullion_inventory_only ? 'border-transparent bg-warning/15 text-warning' : 'border-transparent bg-muted text-muted-foreground'}>
+          {o.bullion_inventory_only ? t('offices.yes') : t('offices.no')}
+        </Badge>
+      ),
+    },
     { key: 'status', label: t('setup.status'), render: (o) => <ActiveBadge active={o.is_active} /> },
   ];
   return (
     <div className="space-y-6">
       <PageHeader
         title={t('nav.offices')}
+        subtitle={t('offices.subtitle')}
         action={
           manage && (
             <Button onClick={() => navigate('new')}>

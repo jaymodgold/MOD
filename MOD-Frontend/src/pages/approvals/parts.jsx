@@ -14,7 +14,7 @@ const ACTION_TONE = {
 };
 const STATUS_TONE = {
   pending: 'bg-secondary text-secondary-foreground',
-  approved: 'bg-success/15 text-success',
+  approved: 'bg-info/15 text-info',
   returned: 'bg-warning/15 text-warning',
   rejected: 'bg-destructive/10 text-destructive',
   cancelled: 'bg-muted text-muted-foreground',

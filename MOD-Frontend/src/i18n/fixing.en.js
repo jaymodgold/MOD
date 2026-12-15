@@ -3,6 +3,10 @@ export default {
   fixing: {
     subtitle: "Rates locked on a party's unfixed metal, and the invoices they fix.",
     new: "New fixing",
+    details: "Fixing",
+    allocateTitle: "Allocate to invoices",
+    unfixedFor: "{{count}} unfixed invoices for {{party}}",
+    needsApproval: "Needs Finance approval",
     newTitle: "New price fixing",
     number: "Number",
     date: "Date",

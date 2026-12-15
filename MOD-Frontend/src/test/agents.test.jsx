@@ -38,12 +38,11 @@ function setup(u = manager, over = {}) {
 }
 
 describe('agents list', () => {
-  it('shows commission rates, linked count, unpaid commission and status', async () => {
+  it('shows commission rates, unpaid commission and status', async () => {
     setup();
     renderApp('/bullion/agents');
     const row = (await screen.findByText('Tariq Al-Mansoor')).closest('tr');
     expect(within(row).getByText('AG-0001')).toBeInTheDocument();
-    expect(within(row).getByText('3')).toBeInTheDocument();
     expect(await within(row).findByText('USD 1,420.50')).toBeInTheDocument();
     expect(within(screen.getByText('Emre Yilmaz').closest('tr')).getByText('Inactive')).toBeInTheDocument();
   });

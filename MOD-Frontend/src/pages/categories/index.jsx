@@ -13,8 +13,9 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
-import { ActiveBadge, Field, FormDialog, PageHeader, SearchBox, Table } from '../setup/common';
+import { ActiveBadge, Field, FormDialog, PageHeader, Table } from '../setup/common';
 import { Segmented } from '../rates/chart';
+import { Tone } from '@/components/tone';
 
 // Jewellery categories from the Stitch design ("MOD Gold — Jewellery categories"). Set up by the
 // Inventory Manager and Admin without approval. The tracking type is fixed once the category has
@@ -185,12 +186,11 @@ export default function Categories() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { module } = useParams();
-  const [search, setSearch] = useState('');
-  const [tracking, setTracking] = useState(ALL);
-  const [status, setStatus] = useState(ALL);
+  const search = '';
+  const tracking = ALL;
+  const status = ALL;
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(null);
-  const filter = (set) => (v) => (set(v), setPage(1));
   const manage = can(user, module, 'jewellery.category.manage');
 
   const q = useQuery({
@@ -210,7 +210,7 @@ export default function Categories() {
   const columns = [
     { key: 'code', label: t('categories.code'), render: (c) => <span className="font-medium">{c.code}</span> },
     { key: 'name', label: t('categories.name'), title: true, render: (c) => c.name },
-    { key: 'tracking', label: t('categories.trackedBy'), render: (c) => t(`categories.track.${c.tracking_type}`) },
+    { key: 'tracking', label: t('categories.trackedBy'), render: (c) => <Tone tone={c.tracking_type === 'weight' ? 'amber' : 'blue'}>{t(`categories.track.${c.tracking_type}`)}</Tone> },
     { key: 'type', label: t('categories.chargeType'), tablet: false, render: (c) => (c.making_charge_type ? t(`categories.charge.${c.making_charge_type}`) : '—') },
     { key: 'default', label: t('categories.default'), className: 'text-right', render: (c) => num(c.making_charge_value) },
     { key: 'min', label: t('categories.minimum'), className: 'text-right', tablet: false, render: (c) => num(c.min_making_charge_value) },
@@ -231,22 +231,6 @@ export default function Categories() {
           )
         }
       />
-      <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center">
-        <SearchBox value={search} onChange={filter(setSearch)} placeholder={t('categories.search')} />
-        <Segmented label={t('categories.trackedBy')} value={tracking} onChange={filter(setTracking)} options={[ALL, 'tagged', 'weight'].map((v) => ({ value: v, label: v === ALL ? t('categories.allTracking') : t(`categories.track.${v}`) }))} />
-        <Select value={status} onValueChange={filter(setStatus)}>
-          <SelectTrigger className="w-full sm:w-48" aria-label={t('setup.status')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {[ALL, 'active', 'inactive'].map((v) => (
-              <SelectItem key={v} value={v}>
-                {v === ALL ? t('setup.allStatuses') : t(`setup.${v}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
       <Table columns={columns} rows={rows} loading={q.isPending} empty={t('categories.empty')} onRowClick={setOpen} rowLabel={(c) => c.name} />
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">

@@ -736,7 +736,28 @@ opening balances; **approved**) · A8 bullion stock, transfers, refining, split 
   once submitted, with the result totals. Count sheet `/print/jewellery/stock-count/:id` (A4, light):
   pieces by category with a tick box and blank weighed column, lots with blank counted boxes, two
   signatures.
-  Checks: `npm run lint`, `npm run build`, `npm test` (Vitest + Testing Library, 190 tests; backend 232). On
+  Stitch alignment (owner 2026-12-14: "all things need to be same as stitch designs"; audit and progress in
+  `Database/stitch-audit.md`; fixed screen by screen in menu order). Group 1 (approved): top bar
+  (h-16, Search… box `layout/global-search.jsx` + `search-sources.js`: the module's parties, receptions,
+  invoices, payments, fixings, stock or jewellery stock by number/name, 5 each, Enter/click opens; the theme
+  button shows a moon in light and a sun in dark), English dates in US style (`lib/format.js` en-US;
+  `shortDate` "Oct 28, 2024"), dashboards as Stitch (rate cards, approvals panel with Number, Amount or
+  weight, Approve / Reject with the reason pop-up, 7/12 + 5/12 layout, jewellery Tagged pieces). API: the
+  dashboard's rates for a user with no office use the office of the latest rates entered (`ratesOffice`);
+  jewellery stock rows carry `tagged` (in stock or reserved).
+  Group 2 (approved): approvals + setup. Shared: `components/ui/tabs.jsx` line variant is the default
+  (Stitch underline tabs); `components/filters.jsx` FilterSelect ("Label: Value") and DateRange (one button,
+  From/To in a popover, `components/ui/popover.jsx`); `components/tone.jsx` soft badges; common Table rows
+  one line (`wrap: true` opts out), rounded-lg; `relativeDateTime` ("Today, 10:42"). Screens as Stitch:
+  approvals, users, offices, departments, metal rates (bullion + jewellery), parties list and profile (Unfixed
+  grams card from /bullion/reports/unfixed, Print statement, Invoices and Payments tabs), agents, categories.
+  API: GET /jewellery/rates/current?currency_code= (company sheet in a currency other than the base);
+  company rate sheets and histories default to the currency of the latest company rate.
+  Group 3 (built; in review): operations. Reception list/form, lab queue + result, invoices list and invoice
+  page (Metal summary / Margin / Payment summary cards, Fixings/Payments tabs), price fixing list and new
+  page, as Stitch. Differences kept: fixing list has no Party filter (API has none); fixing form keeps
+  Remarks; no invoice print page exists yet (Stitch has one); invoice edit stays a separate page.
+  Checks: `npm run lint`, `npm run build`, `npm test` (Vitest + Testing Library, 191 tests; backend 232). On
   Windows, run Vitest from a shell whose path uses a capital `C:`; a lowercase `c:` path makes
   Vitest load twice and fail with "failed to find the runner".
 - **Part C:** hosting and go-live.

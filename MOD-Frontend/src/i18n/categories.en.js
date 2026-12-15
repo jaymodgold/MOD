@@ -1,7 +1,7 @@
 // Jewellery categories: list and pop-up form (B1.12).
 export default {
   categories: {
-    subtitle: 'Jewellery categories, how they are tracked and their default making charges.',
+    subtitle: 'Manage jewellery product categories, tracking methods, and default making charges.',
     new: 'New category',
     edit: 'Edit category',
     search: 'Search code or name',

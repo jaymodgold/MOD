@@ -3,8 +3,8 @@ export default {
   lab: {
     title: 'Laboratoire',
     subtitle: 'Pièces en attente de test ou au labo, les plus anciennes en premier, et les rapports.',
-    queue_one: 'File ({{count}})',
-    queue_other: 'File ({{count}})',
+    queue_one: 'En attente ({{count}})',
+    queue_other: 'En attente ({{count}})',
     reports: 'Rapports',
     all: 'Toutes',
     queueStatus: { received: 'En attente', in_lab: 'Au labo' },

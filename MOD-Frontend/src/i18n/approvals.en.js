@@ -4,6 +4,7 @@ export default {
     tabs: { waiting: 'Waiting', history: 'History', mine: 'My requests' },
     filters: { all: 'All', type: 'Type', office: 'Office', requestedBy: 'Requested by', status: 'Status', from: 'From', to: 'To' },
     columns: {
+      reason: 'Reason',
       type: 'Type', number: 'Number', action: 'Action', office: 'Office', requestedBy: 'Requested by', requestedAt: 'Requested at',
       decidedBy: 'Decided by', decidedAt: 'Decided at', amount: 'Amount or weight', status: 'Status', actions: 'Actions',
     },

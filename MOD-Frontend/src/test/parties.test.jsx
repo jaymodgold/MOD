@@ -49,14 +49,14 @@ describe('suppliers & customers list', () => {
     expect(within(row).getByText('1,250.400 g')).toBeInTheDocument();
     const pending = screen.getByText('Kati Gold').closest('tr');
     expect(within(pending).getByText('Pending approval')).toBeInTheDocument();
-    expect(within(pending).getByText('Direct (no agent)')).toBeInTheDocument();
+    expect(within(pending).getByText('—', { selector: 'td' })).toBeInTheDocument();
   });
 
   it('filters suppliers', async () => {
     setup();
     renderApp('/bullion/parties');
     await screen.findByText('Kati Gold');
-    await userEvent.click(screen.getByRole('button', { name: 'Suppliers' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Suppliers' }));
     await waitFor(() => expect(screen.queryByText('Kati Gold')).toBeNull());
     expect(screen.getByText('Emirates Bullion')).toBeInTheDocument();
   });

@@ -31,7 +31,7 @@ export function SearchBox({ value, onChange, placeholder }) {
   return (
     <div className="relative w-full sm:max-w-sm">
       <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input type="search" className="pl-9" value={value} placeholder={placeholder} aria-label={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <Input type="search" className="h-10 bg-background pl-9" value={value} placeholder={placeholder} aria-label={placeholder} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }
@@ -64,7 +64,7 @@ function Cards({ columns, rows, onRowClick, rowLabel }) {
           <article
             tabIndex={onRowClick ? 0 : undefined}
             aria-label={rowLabel?.(r)}
-            className={cn('space-y-3 rounded-xl border bg-card p-4 shadow-xs', onRowClick && 'cursor-pointer active:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none')}
+            className={cn('space-y-3 rounded-lg border bg-card p-4 shadow-xs', onRowClick && 'cursor-pointer active:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none')}
             onClick={onRowClick && (() => onRowClick(r))}
             onKeyDown={onRowClick && ((e) => e.key === 'Enter' && onRowClick(r))}
           >
@@ -93,7 +93,7 @@ export function Table({ columns, rows, loading, empty, onRowClick, rowLabel }) {
   const phone = usePhone();
   if (loading) {
     return (
-      <div className="space-y-2 rounded-xl border bg-card p-4">
+      <div className="space-y-2 rounded-lg border bg-card p-4">
         {[1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-10" />
         ))}
@@ -102,8 +102,10 @@ export function Table({ columns, rows, loading, empty, onRowClick, rowLabel }) {
   }
   if (phone && rows.length) return <Cards columns={columns} rows={rows} onRowClick={onRowClick} rowLabel={rowLabel} />;
   const hide = (c) => (c.tablet === false ? 'hidden lg:table-cell' : '');
+  // Stitch rows stay on one line; a column can allow wrapping with `wrap: true`.
+  const nowrap = (c) => (c.wrap ? '' : 'whitespace-nowrap');
   return (
-    <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+    <div className="overflow-hidden rounded-lg border bg-card shadow-xs">
       {rows.length === 0 ? (
         <p className="px-5 py-12 text-center text-sm text-muted-foreground">{empty}</p>
       ) : (
@@ -129,7 +131,7 @@ export function Table({ columns, rows, loading, empty, onRowClick, rowLabel }) {
                   onKeyDown={onRowClick && ((e) => e.key === 'Enter' && onRowClick(r))}
                 >
                   {columns.map((c) => (
-                    <td key={c.key} className={cn('px-4 py-3', hide(c), c.className)}>
+                    <td key={c.key} className={cn('px-4 py-3', nowrap(c), hide(c), c.className)}>
                       {c.render(r)}
                     </td>
                   ))}

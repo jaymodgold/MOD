@@ -35,7 +35,10 @@ function useScopes() {
   const offices = useQuery({ queryKey: ['locations', 'active'], queryFn: async () => (await api('/locations?status=active')).data, enabled: seesAll, staleTime: 5 * 60_000 });
   const currencies = useQuery({ queryKey: ['currencies'], queryFn: async () => (await api('/currencies')).data });
   const list = seesAll ? (offices.data ?? []) : user.location ? [user.location] : [];
-  return { offices: list, seesAll, currencies: (currencies.data ?? []).filter((c) => c.is_active), loading: currencies.isPending };
+  // company rates default to the currency the latest one was entered in (else the base currency)
+  const latest = useQuery({ queryKey: ['bullion-rates', 'company-latest'], queryFn: async () => (await api('/bullion/metal-rates?location_id=company&page_size=1')).data?.[0] ?? null, enabled: seesAll });
+  const base = (currencies.data ?? []).find((c) => c.is_base)?.code;
+  return { offices: list, seesAll, currencies: (currencies.data ?? []).filter((c) => c.is_active), loading: currencies.isPending, companyCurrency: latest.data?.currency_code ?? base };
 }
 
 /** The newest rate for one metal in a scope + currency (for "Last rate / Change"). */
@@ -173,7 +176,7 @@ function RateSheet({ manage, scopes }) {
   const [scope, setScope] = useState(firstScope);
   const [picked, setPicked] = useState(null);
   const office = scopes.offices.find((o) => String(o.id) === scope);
-  const currency = office ? office.currency_code : (picked ?? base);
+  const currency = office ? office.currency_code : (picked ?? scopes.companyCurrency ?? base);
   const blank = () => Object.fromEntries(METALS.map((m) => [m.metal, { unit: 'gram', buy: '', sell: '' }]));
   const [rows, setRows] = useState(blank);
 
@@ -205,48 +208,48 @@ function RateSheet({ manage, scopes }) {
 
   if (!scopes.loading && !base) return <p className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">{t('metal.noBase')}</p>;
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{t('metal.todaySheet')}</h2>
-        <Segmented
-          label={t('metal.sessionLabel')}
-          value={session}
-          onChange={setSession}
-          options={['am', 'pm'].map((s) => ({ value: s, label: t(`metal.session.${s}`) }))}
-        />
-      </div>
-      <div className="grid grid-cols-[1fr_auto] gap-4 sm:flex sm:flex-wrap">
-        <div className="space-y-1">
-          <p className="text-sm font-medium" id="scope-label">{t('metal.scope')}</p>
-          <Select value={scope} onValueChange={setScope}>
-            <SelectTrigger className="w-full sm:w-64" aria-labelledby="scope-label">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {scopes.seesAll && <SelectItem value={COMPANY}>{t('metal.companyRate')}</SelectItem>}
-              {scopes.offices.map((o) => (
-                <SelectItem key={o.id} value={String(o.id)}>
-                  {o.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1">
-          <p className="text-sm font-medium" id="currency-label">{t('rates.currency')}</p>
-          <Select value={currency ?? ''} onValueChange={setPicked} disabled={!!office}>
-            <SelectTrigger className="w-32" aria-labelledby="currency-label">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {scopes.currencies.map((c) => (
-                <SelectItem key={c.code} value={c.code}>
-                  {c.code}
-                </SelectItem>
-              ))}
-              {currency && !scopes.currencies.some((c) => c.code === currency) && <SelectItem value={currency}>{currency}</SelectItem>}
-            </SelectContent>
-          </Select>
+    <section className="overflow-hidden rounded-lg border bg-card shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+        <h2 className="text-base font-semibold">{t('metal.todaySheet')}</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <Segmented
+            label={t('metal.sessionLabel')}
+            value={session}
+            onChange={setSession}
+            options={['am', 'pm'].map((s) => ({ value: s, label: t(`metal.session.${s}`) }))}
+          />
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground" id="scope-label">{t('metal.scope')}</span>
+            <Select value={scope} onValueChange={setScope}>
+              <SelectTrigger className="w-48" aria-labelledby="scope-label">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {scopes.seesAll && <SelectItem value={COMPANY}>{t('metal.companyRate')}</SelectItem>}
+                {scopes.offices.map((o) => (
+                  <SelectItem key={o.id} value={String(o.id)}>
+                    {o.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground" id="currency-label">{t('rates.currency')}</span>
+            <Select value={currency ?? ''} onValueChange={setPicked} disabled={!!office}>
+              <SelectTrigger className="w-24" aria-labelledby="currency-label">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {scopes.currencies.map((c) => (
+                  <SelectItem key={c.code} value={c.code}>
+                    {c.code}
+                  </SelectItem>
+                ))}
+                {currency && !scopes.currencies.some((c) => c.code === currency) && <SelectItem value={currency}>{currency}</SelectItem>}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
       {(() => {
@@ -262,9 +265,9 @@ function RateSheet({ manage, scopes }) {
             onChange={(r) => setRows({ ...rows, [m.metal]: r })}
           />
         );
-        if (phone) return <div className="space-y-3">{METALS.map((m) => rowFor(m, true))}</div>;
+        if (phone) return <div className="space-y-3 p-4">{METALS.map((m) => rowFor(m, true))}</div>;
         return (
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-muted/50 text-left text-muted-foreground">
                 <tr>
@@ -281,7 +284,7 @@ function RateSheet({ manage, scopes }) {
         );
       })()}
       {manage && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
           <p className="text-sm text-muted-foreground">{bad ? t('metal.fillBoth') : t('metal.sheetHint', { session: t(`metal.session.${session}`) })}</p>
           <Button disabled={!filled.length || bad || save.isPending} onClick={() => save.mutate()}>
             {t('metal.saveRates')}
@@ -294,12 +297,13 @@ function RateSheet({ manage, scopes }) {
 
 function History({ scopes }) {
   const { t } = useTranslation();
+  const [all, setAll] = useState(false);
   const [days, setDays] = useState(30);
   const [metal, setMetal] = useState('gold');
   const base = scopes.currencies.find((c) => c.is_base)?.code;
   const [scope, setScope] = useState(scopes.seesAll ? COMPANY : String(scopes.offices[0]?.id ?? COMPANY));
   const office = scopes.offices.find((o) => String(o.id) === scope);
-  const currency = office ? office.currency_code : base;
+  const currency = office ? office.currency_code : (scopes.companyCurrency ?? base);
   const q = useQuery({
     queryKey: ['bullion-rates', 'history', metal, scope, currency, days],
     queryFn: async () => {
@@ -319,7 +323,7 @@ function History({ scopes }) {
     [data],
   );
   const columns = [
-    { key: 'date', label: t('metal.col.date'), className: 'tabular-nums', render: (r) => dateTime(r.effective_at) },
+    { key: 'date', label: t('metal.col.date'), className: 'tabular-nums', render: (r) => { const d = new Date(r.effective_at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; } },
     { key: 'session', label: t('metal.col.session'), render: (r) => t(`metal.session.${r.rate_session}`) },
     { key: 'metal', label: t('metal.col.metal'), render: (r) => t(`metal.${r.metal}`) },
     { key: 'scope', label: t('metal.scope'), tablet: false, render: (r) => r.location?.name ?? t('metal.companyRate') },
@@ -329,9 +333,9 @@ function History({ scopes }) {
     { key: 'by', label: t('rates.enteredBy'), tablet: false, render: (r) => (r.created_by ? `${r.created_by.first_name} ${r.created_by.last_name}` : '—') },
   ];
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
+    <section className="space-y-4 rounded-lg border bg-card p-5 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{t('metal.history')}</h2>
+        <h2 className="text-base font-semibold">{t('metal.history')}</h2>
         <div className="flex flex-wrap items-center gap-2">
           <Select value={scope} onValueChange={setScope}>
             <SelectTrigger className="w-52" aria-label={t('metal.historyScope')}>
@@ -359,7 +363,12 @@ function History({ scopes }) {
         rows={points}
         empty={t('metal.noHistory')}
       />
-      <Table columns={columns} rows={data} loading={q.isPending && !!currency} empty={t('metal.noHistory')} />
+      <Table columns={columns} rows={all ? data : data.slice(0, 10)} loading={q.isPending && !!currency} empty={t('metal.noHistory')} />
+      {data.length > 10 && (
+        <Button variant="ghost" size="sm" onClick={() => setAll(!all)}>
+          {all ? t('metal.showLess') : t('metal.showAll', { count: data.length })}
+        </Button>
+      )}
     </section>
   );
 }

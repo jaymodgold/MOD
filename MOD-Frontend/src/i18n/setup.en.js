@@ -19,6 +19,7 @@ export default {
     firstName: 'First name',
     lastName: 'Last name',
     username: 'Username',
+    open: 'Open {{name}}',
     usernameHint: 'Lowercase letters, numbers, dot, dash or underscore. Cannot be changed later.',
     office: 'Office',
     noOffice: 'No office',
@@ -43,6 +44,10 @@ export default {
     done: 'Done',
   },
   offices: {
+    subtitle: 'Manage bullion offices, vaults and trading desks.',
+    inventoryOnlyCol: 'Inventory only',
+    yes: 'Yes',
+    no: 'No',
     new: 'New office',
     edit: 'Edit office',
     search: 'Search offices',

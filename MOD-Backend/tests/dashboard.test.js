@@ -58,7 +58,7 @@ describe('dashboard overview (B1.4)', () => {
     assert.deepEqual(d.rates.data.map((r) => [r.purity_name, r.sell_rate_per_g]), [['18K', '40000']]);
     assert.deepEqual(d.payments_due, [{ currency: 'XOF', to_receive: '112500', overdue_installments: '0' }]);
     assert.deepEqual(d.cash, [{ currency: 'XOF', amount: '100000' }]);
-    assert.deepEqual(d.stock, [{ office: 'BKO', pieces: 1, net_g: '5' }]);
+    assert.deepEqual(d.stock, [{ office: 'BKO', pieces: 1, net_g: '5', tagged: 1 }]);
     assert.deepEqual(d.due, []);
     assert.equal(d.approvals.total, 0);
     assert.equal(d.today[0].currencies.XOF.sales.amount, '212500');

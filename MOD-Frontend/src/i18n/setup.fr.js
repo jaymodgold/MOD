@@ -19,6 +19,7 @@ export default {
     firstName: 'Prénom',
     lastName: 'Nom',
     username: 'Identifiant',
+    open: 'Ouvrir {{name}}',
     usernameHint: 'Minuscules, chiffres, point, tiret ou tiret bas. Non modifiable ensuite.',
     office: 'Agence',
     noOffice: 'Aucune agence',
@@ -43,6 +44,10 @@ export default {
     done: 'Terminé',
   },
   offices: {
+    subtitle: 'Gérer les bureaux, coffres et comptoirs.',
+    inventoryOnlyCol: 'Inventaire seul',
+    yes: 'Oui',
+    no: 'Non',
     new: 'Nouvelle agence',
     edit: "Modifier l'agence",
     search: 'Rechercher une agence',

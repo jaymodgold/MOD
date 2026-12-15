@@ -176,5 +176,10 @@ describe('jewellery tag printing data', () => {
     assert.equal(String(await rate('&at=2026-12-05T12:00:00Z')), '40000');
     assert.equal(String(await rate('')), '42000');
     assert.equal(await rate('&at=2026-11-01T00:00:00Z'), undefined);
+    // a company sheet in another currency than the base (B: Stitch currency picker)
+    await admin.post('/api/jewellery/rates').send({ rates: [{ metal: 'gold', currency_code: 'USD', purity_name: '18K', purity_pct: '75', sell_rate_per_g: '70', effective_at: '2026-12-01T00:00:00Z' }] });
+    const usd = (await manager.get('/api/jewellery/rates/current?currency_code=USD')).body.data;
+    assert.equal(usd.currency_code, 'USD');
+    assert.equal(String(usd.data.find((r) => r.purity_name === '18K').sell_rate_per_g), '70');
   });
 });

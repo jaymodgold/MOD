@@ -32,16 +32,14 @@ function setup(u = manager, over = {}) {
 }
 
 describe('jewellery categories', () => {
-  it('lists tracking, making charges and status, and filters by tracking', async () => {
+  it('lists tracking, making charges and status', async () => {
     setup();
     renderApp('/jewellery/categories');
     const row = (await screen.findByText('22K Gold Bangles')).closest('tr');
     expect(within(row).getByText('Tag')).toBeInTheDocument();
     expect(within(row).getByText('18.50')).toBeInTheDocument();
     expect(within(row).getByText('14.00')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Weight' }));
-    await waitFor(() => expect(screen.queryByText('22K Gold Bangles')).toBeNull());
-    expect(screen.getByText('22K Gold Chains')).toBeInTheDocument();
+    expect(within(screen.getByText('22K Gold Chains').closest('tr')).getByText('Weight')).toBeInTheDocument();
   });
 
   it('checks the making charge before creating', async () => {

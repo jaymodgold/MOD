@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { grams, shortDateTime } from '@/lib/format';
+import { grams, relativeDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useDesktop } from '@/lib/use-media';
 import { PageHeader, SearchBox, Table } from '../setup/common';
@@ -35,36 +35,32 @@ function QueueItem({ p, active, onSelect, check }) {
   const { t } = useTranslation();
   const w = p.office_gross_weight_g ?? p.declared_gross_weight_g;
   return (
-    <li className="flex items-start">
+    <li className={cn('flex items-start rounded-lg border bg-card transition-colors', active ? 'border-primary bg-primary/5' : 'hover:bg-muted/40')}>
       {check && (
-        <div className="py-3.5 pl-3">
+        <div className="py-4 pl-3">
           <Checkbox aria-label={t('lots.selectBar', { no: p.reception.reception_no, n: p.line_no })} disabled={!check.can} checked={check.on} onCheckedChange={check.toggle} />
         </div>
       )}
-      <button
-        type="button"
-        onClick={() => onSelect(p.id)}
-        aria-current={active ? 'true' : undefined}
-        className={cn('min-w-0 flex-1 space-y-1 p-3 text-left transition-colors hover:bg-muted/60', active && 'bg-primary/5 ring-1 ring-primary/30 ring-inset')}
-      >
+      <button type="button" onClick={() => onSelect(p.id)} aria-current={active ? 'true' : undefined} className="min-w-0 flex-1 space-y-1 rounded-lg p-3.5 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-medium">
-            {p.reception.reception_no} · {t('lab.pieceN', { n: p.line_no })}
-          </span>
-          <StatusBadge status={p.status} />
+          <span className="font-semibold">{p.reception.reception_no}</span>
+          <span className="rounded bg-info/12 px-2 py-0.5 text-xs text-info">{t('lab.pieceN', { n: p.line_no })}</span>
         </div>
-        <p className="truncate text-sm text-muted-foreground">{p.reception.party.name}</p>
+        <p className="truncate text-sm">{p.reception.party.name}</p>
         {p.lot && (
           <Badge variant="secondary" className="gap-1">
             <Layers className="size-3" /> {p.lot.lot_no} · {p.lot.lab.name}
           </Badge>
         )}
-        <p className="flex justify-between text-xs text-muted-foreground">
+        <p className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>
             {t(`reception.itemType.${p.item_type}`)}
             {w != null && ` · ${grams(w)} g`}
           </span>
-          <span>{shortDateTime(p.reception.received_at)}</span>
+          <span className="flex items-center gap-2">
+            {p.status !== 'received' && <StatusBadge status={p.status} />}
+            {relativeDateTime(p.reception.received_at)}
+          </span>
         </p>
       </button>
     </li>
@@ -122,7 +118,7 @@ function Queue({ canEdit }) {
           {t('lab.emptyQueue')}
         </div>
       ) : (
-        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+        <ul className="space-y-3">
           {rows.map((p) => (
             <QueueItem key={p.id} p={p} active={selected?.id === p.id} onSelect={select} check={check(p)} />
           ))}
@@ -152,7 +148,7 @@ function Queue({ canEdit }) {
     <div className="grid grid-cols-[22rem_1fr] items-start gap-6">
       {dialog}
       <div className="sticky top-4 max-h-[calc(100svh-8rem)] overflow-y-auto">{list}</div>
-      <div className="rounded-xl border bg-card p-5">
+      <div>
         {selected ? <ResultForm key={selected.id} piece={selected} onSaved={onSaved} canEdit={canEdit} /> : <p className="py-16 text-center text-muted-foreground">{t('lab.pick')}</p>}
       </div>
     </div>
@@ -178,7 +174,7 @@ function Reports() {
   const pages = Math.max(1, Math.ceil((q.data?.total ?? 0) / PAGE));
   const columns = [
     { key: 'no', label: t('lab.reportNo'), title: true, render: (r) => <span className="font-medium">{r.report_no}</span> },
-    { key: 'date', label: t('lab.testedAt'), render: (r) => shortDateTime(r.tested_at) },
+    { key: 'date', label: t('lab.testedAt'), render: (r) => relativeDateTime(r.tested_at) },
     { key: 'piece', label: t('lab.piece'), render: (r) => (r.reception ? `${r.reception.reception_no} · ${t('lab.pieceN', { n: r.piece.line_no })}` : r.stock?.stock_code) },
     { key: 'party', label: t('reception.supplier'), tablet: false, render: (r) => r.reception?.party.name ?? '—' },
     { key: 'method', label: t('reception.testMethod'), render: (r) => t(`reception.method.${r.test_method}`) },
@@ -228,7 +224,7 @@ export default function Lab() {
   const count = useQuery({ queryKey: ['lab', 'queue', ALL], queryFn: async () => (await api('/bullion/lab/queue?page_size=200')).data });
   return (
     <div className="space-y-6">
-      <PageHeader title={t('lab.title')} subtitle={t('lab.subtitle')} />
+      <PageHeader title={t('lab.title')} />
       <Tabs value={tab} onValueChange={(v) => setParams(v === 'queue' ? {} : { tab: v })}>
         <TabsList>
           <TabsTrigger value="queue">{t('lab.queue', { count: count.data?.length ?? 0 })}</TabsTrigger>

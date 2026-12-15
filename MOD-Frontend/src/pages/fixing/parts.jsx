@@ -1,22 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { Tone } from '@/components/tone';
 
 // Fixing status badge.
-const TONE = {
-  pending: 'bg-warning/15 text-warning',
-  open: 'bg-info/15 text-info',
-  partly_allocated: 'bg-info/15 text-info',
-  allocated: 'bg-success/15 text-success',
-  rejected: 'bg-destructive/10 text-destructive',
-  cancelled: 'bg-muted text-muted-foreground',
-};
+const TONE = { pending: 'amber', open: 'blue', partly_allocated: 'violet', allocated: 'green', rejected: 'red', cancelled: 'grey' };
 
 export function FixStatus({ status }) {
   const { t } = useTranslation();
-  return (
-    <Badge variant="outline" className={cn('border-transparent', TONE[status])}>
-      {t(`fixing.status.${status}`)}
-    </Badge>
-  );
+  return <Tone tone={TONE[status]}>{t(`fixing.status.${status}`)}</Tone>;
 }

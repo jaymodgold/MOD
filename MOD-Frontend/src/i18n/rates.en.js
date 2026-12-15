@@ -1,7 +1,7 @@
 // Metal rates screens, bullion and jewellery (B1.8).
 export default {
   metal: {
-    bullionIntro: 'Enter the daily bullion buy and sell rates for each session and review past sessions.',
+    bullionIntro: 'Configure daily bullion buy/sell fixing rates and review historical sessions.',
     jewelIntro: 'Manage per-gram selling, wholesale, old gold buy and exchange rates for each karat.',
     gold: 'Gold',
     silver: 'Silver',
@@ -55,6 +55,8 @@ export default {
     jewelChartTitle: 'Selling rate per gram ({{currency}}), last {{days}} days',
     jewelHistoryHint: 'Every rate row entered, newest first ({{currency}} per gram).',
     noHistory: 'No rates in this period.',
+    showAll: 'Show all {{count}}',
+    showLess: 'Show less',
     jewelSheetHint: 'Change a karat and save; only the karats you changed are saved.',
     karat: 'Karat',
     addPurity: 'Add purity',

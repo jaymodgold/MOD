@@ -1,6 +1,6 @@
 import { LedgerRef } from '@/components/ledger-ref';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -8,11 +8,13 @@ import { ArrowLeft, Ban, Banknote, Lock, Pencil, Scale } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tone } from '@/components/tone';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { grams, longDate, money } from '@/lib/format';
+import { grams, money, relativeDateTime, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Field, FormDialog } from '../setup/common';
 import { karatOf } from './lines';
@@ -31,6 +33,18 @@ function Row({ label, children, strong }) {
       <dt className={strong ? '' : 'text-muted-foreground'}>{label}</dt>
       <dd className="text-right tabular-nums">{children}</dd>
     </div>
+  );
+}
+
+function Card({ title, aside, children, className }) {
+  return (
+    <section className={cn('overflow-hidden rounded-lg border bg-card shadow-xs', className)}>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
+        <h2 className="text-base font-semibold">{title}</h2>
+        {aside}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -54,7 +68,7 @@ function Settlement({ inv, canSettle }) {
   const tested = st.lines.filter((l) => l.lab).length;
   const provisional = st.lines.reduce((a, l) => a + Number(l.provisional.amount ?? 0), 0);
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-5">
+    <section className="space-y-3 rounded-lg border bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">{t('invoices.settlement')}</h2>
         {st.settled ? (
@@ -135,14 +149,13 @@ function InvoicePayments({ inv }) {
   const rows = q.data ?? [];
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{t('payments.onThisInvoice')}</h2>
-      <ul className="divide-y rounded-xl border bg-card text-sm">
+      <ul className="divide-y rounded-lg border bg-card text-sm">
         {rows.map((p) => {
           const a = p.allocations?.find((x) => x.invoice.id === inv.id);
           return (
             <li key={p.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
               <Link className="font-medium hover:underline" to={`/bullion/payments/${p.id}`}>{p.payment_no}</Link>
-              <span className="text-muted-foreground">{longDate(p.paid_at)} · {t(`payments.methods.${p.method}`)}</span>
+              <span className="text-muted-foreground">{shortDate(p.paid_at)} · {t(`payments.methods.${p.method}`)}</span>
               {p.status !== 'approved' && <span className="text-xs text-muted-foreground">{t(`payments.status.${p.status}`)}</span>}
               <span className="ml-auto tabular-nums">{a?.invoice_amount != null ? money(a.invoice_amount, inv.currency_code) : p.method === 'metal' ? `${grams(a?.weight_g)} g` : money(a?.amount ?? p.amount, p.currency_code)}</span>
             </li>
@@ -161,12 +174,11 @@ function InvoiceFixings({ inv }) {
   const rows = q.data ?? [];
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{t('fixing.onThisInvoice')}</h2>
-      <ul className="divide-y rounded-xl border bg-card text-sm">
+      <ul className="divide-y rounded-lg border bg-card text-sm">
         {rows.map((f) => (
           <li key={f.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
             <Link className="font-medium hover:underline" to={`/bullion/fixing/${f.id}`}>{f.fixing_no}</Link>
-            <span className="text-muted-foreground">{longDate(f.fixed_at)} · {money(f.rate_per_g, f.currency_code)}/g</span>
+            <span className="text-muted-foreground">{shortDate(f.fixed_at)} · {money(f.rate_per_g, f.currency_code)}/g</span>
             <span className="ml-auto tabular-nums">{grams(f.weight_g)} g</span>
           </li>
         ))}
@@ -195,6 +207,7 @@ export default function InvoiceView() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [cancelling, setCancelling] = useState(false);
+  const [params, setParams] = useSearchParams();
   const q = useQuery({ queryKey: ['invoices', 'one', id], queryFn: async () => (await api(`/bullion/invoices/${id}`)).data });
   const cancel = useMutation({
     mutationFn: (reason) => api(`/bullion/invoices/${id}/cancel`, { method: 'POST', body: { reason } }),
@@ -235,32 +248,39 @@ export default function InvoiceView() {
   const details = [
     [inv.invoice_type === 'sale' ? 'invoices.customer' : 'invoices.supplier', <Link key="p" className="hover:underline" to={`/bullion/parties/${inv.party.id}`}>{inv.party.name}</Link>],
     ['reception.office', inv.location.name],
-    ['invoices.date', longDate(inv.invoice_date)],
-    ['invoices.dueDate', inv.due_date ? longDate(inv.due_date) : null],
+    ['invoices.date', shortDate(inv.invoice_date)],
+    ['invoices.dueDate', inv.due_date ? shortDate(inv.due_date) : null],
+    ['invoices.currency', c],
     ['parties.agent', inv.agent?.name ?? t('parties.direct')],
+    ['reception.metal', inv.metal ? t(`metal.${inv.metal}`) : null],
     ...(fixed && inv.invoice_type === 'purchase' && inv.metal ? [['invoices.engagement', inv.lab_engagement ? t('invoices.yes') : t('invoices.no')]] : []),
     ['reception.remarks', inv.remarks],
   ];
 
+  const sale = inv.invoice_type === 'sale';
+  const settledMetal = Number(inv.metal_settled_weight_g ?? 0);
+  const tab = params.get('tab') === 'payments' || fixed ? 'payments' : 'fixings';
   return (
     <div className="space-y-6">
-      {back}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-2">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/bullion/invoices">
+              <ArrowLeft /> {t('nav.invoices')}
+            </Link>
+          </Button>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{inv.invoice_no}</h1>
-          <LedgerRef value={inv.ledger_ref} />
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <InvoiceStatus status={inv.status} />
-            <PaymentStatus status={inv.payment_status} />
-            <Badge variant="secondary">{t(`invoices.type.${inv.invoice_type}`)}</Badge>
-            {inv.metal && <Badge variant="secondary">{t(`metal.${inv.metal}`)}</Badge>}
-            <Badge variant="secondary">{t(`invoices.pricingType.${inv.pricing_type}`)}</Badge>
-            {inv.invoice_type === 'purchase' && inv.metal && inv.status !== 'cancelled' && (
-              <ReportSent sentAt={inv.report_sent_at} path={`/bullion/invoices/${inv.id}/report-sent`} canEdit={can(user, 'bullion', MANAGE)} onDone={(d) => (qc.setQueryData(['invoices', 'one', String(inv.id)], d), qc.invalidateQueries({ queryKey: ['invoices'] }))} />
-            )}
-            {inv.approval_request && <Badge variant="outline" className="border-transparent bg-warning/15 text-warning">{t('invoices.waitingApproval')}</Badge>}
-          </div>
+          <Tone tone={sale ? 'violet' : 'blue'}>{t(`invoices.type.${inv.invoice_type}`)}</Tone>
+          <Tone tone={fixed ? 'blue' : 'amber'}>{t(`invoices.pricingType.${inv.pricing_type}`)}</Tone>
+          <InvoiceStatus status={inv.status} />
+          <PaymentStatus status={inv.payment_status} />
+          {inv.metal && <Tone>{t(`metal.${inv.metal}`)}</Tone>}
+          {inv.invoice_type === 'purchase' && inv.metal && inv.status !== 'cancelled' && (
+            <ReportSent sentAt={inv.report_sent_at} path={`/bullion/invoices/${inv.id}/report-sent`} canEdit={can(user, 'bullion', MANAGE)} onDone={(d) => (qc.setQueryData(['invoices', 'one', String(inv.id)], d), qc.invalidateQueries({ queryKey: ['invoices'] }))} />
+          )}
+          {inv.approval_request && <Badge variant="outline" className="border-transparent bg-warning/15 text-warning">{t('invoices.waitingApproval')}</Badge>}
         </div>
+        <LedgerRef value={inv.ledger_ref} />
         <div className="flex flex-wrap gap-2">
           {fixHref && (
             <Button variant="outline" asChild>
@@ -268,87 +288,128 @@ export default function InvoiceView() {
             </Button>
           )}
           {payHref && (
-            <Button asChild>
+            <Button variant="outline" asChild>
               <Link to={payHref}><Banknote /> {t('payments.addPayment')}</Link>
             </Button>
           )}
           {manage && inv.metal && (
             <>
-              <Button variant="outline" onClick={() => navigate('edit')}><Pencil /> {t('invoices.editShort')}</Button>
-              <Button variant="outline" className="text-destructive" onClick={() => setCancelling(true)}><Ban /> {t('invoices.cancel')}</Button>
+              <Button onClick={() => navigate('edit')}><Pencil /> {t('invoices.editShort')}</Button>
+              <Button variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setCancelling(true)}><Ban /> {t('invoices.cancel')}</Button>
             </>
           )}
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
         <div className="space-y-6">
-          <dl className="grid gap-x-8 gap-y-4 rounded-xl border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
-            {details.map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-sm text-muted-foreground">{t(k)}</dt>
-                <dd className="font-medium">{v || '—'}</dd>
-              </div>
-            ))}
-          </dl>
+          <Card title={t('invoices.details')} aside={inv.updated_at && <span className="text-xs text-muted-foreground">{t('invoices.lastUpdated', { at: relativeDateTime(inv.updated_at) })}</span>}>
+            <dl className="grid gap-x-6 gap-y-4 border-t p-5 sm:grid-cols-2 lg:grid-cols-3">
+              {details.map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-sm text-muted-foreground">{t(k)}</dt>
+                  <dd className="font-medium">{v || '—'}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
 
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold">{inv.invoice_type === 'sale' ? t('invoices.stockTitle') : t('bars.title')}</h2>
-            <div className="overflow-x-auto rounded-xl border bg-card">
+          <Card title={sale ? t('invoices.stockTitle') : t('invoices.lines')} aside={<span className="text-xs text-muted-foreground">{t('invoices.linesSummary', { count: bars.length, fine: grams(inv.total_fine_weight_g) })}</span>}>
+            <div className="overflow-x-auto border-t">
               <table className="w-full text-sm">
                 <thead className="bg-muted/50 text-left text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2 font-medium">{t('bars.refCol')}</th>
-                    <th className="px-3 py-2 text-right font-medium">{t('bars.weight')}</th>
-                    <th className="px-3 py-2 text-right font-medium">{t('bars.karat')}</th>
-                    <th className="px-3 py-2 text-right font-medium">{t('bars.pure')}</th>
-                    <th className="px-3 py-2 font-medium">{t('invoices.source')}</th>
-                    {fixed && <th className="px-3 py-2 text-right font-medium">{t('invoices.base')}</th>}
-                    {fixed && <th className="px-3 py-2 text-right font-medium">{t('invoices.amount')}</th>}
+                    <th className="px-4 py-2.5 font-medium">#</th>
+                    <th className="px-4 py-2.5 font-medium">{t('bars.refCol')}</th>
+                    <th className="px-4 py-2.5 font-medium">{t('invoices.source')}</th>
+                    <th className="px-4 py-2.5 text-right font-medium">{t('bars.weight')}</th>
+                    <th className="px-4 py-2.5 text-right font-medium">{t('bars.karat')}</th>
+                    <th className="px-4 py-2.5 text-right font-medium">{t('bars.pure')}</th>
+                    {fixed && <th className="px-4 py-2.5 text-right font-medium">{t('invoices.base')}</th>}
+                    {fixed && <th className="px-4 py-2.5 text-right font-medium">{t('invoices.amount')}</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {bars.map((l) => (
+                  {bars.map((l, i) => (
                     <tr key={l.id}>
-                      <td className="px-3 py-2 whitespace-nowrap">{l.piece ? `${l.piece.reception_no} · ${t('bars.ref', { n: l.piece.line_no })}` : l.stock?.stock_code ?? l.description}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{grams(l.net_weight_g ?? l.gross_weight_g)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{l.purity_pct == null ? '—' : `${karatOf(l.purity_pct)} K`}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{grams(l.fine_weight_g)}</td>
-                      <td className="px-3 py-2">{l.value_source ? t(`invoices.sources.${l.value_source}`) : '—'}</td>
-                      {fixed && <td className="px-3 py-2 text-right tabular-nums">{l.rate_per_g == null ? '—' : money(l.rate_per_g, c)}</td>}
-                      {fixed && <td className="px-3 py-2 text-right tabular-nums">{l.amount == null ? '—' : money(l.amount, c)}</td>}
+                      <td className="px-4 py-2.5 text-muted-foreground">{i + 1}</td>
+                      <td className="px-4 py-2.5 whitespace-nowrap">{l.piece ? `${l.piece.reception_no} · ${t('bars.ref', { n: l.piece.line_no })}` : l.stock?.stock_code ?? l.description}</td>
+                      <td className="px-4 py-2.5">{l.value_source ? t(`invoices.sources.${l.value_source}`) : '—'}</td>
+                      <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">{grams(l.net_weight_g ?? l.gross_weight_g)}</td>
+                      <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">{l.purity_pct == null ? '—' : `${karatOf(l.purity_pct)} K`}</td>
+                      <td className="px-4 py-2.5 text-right whitespace-nowrap font-medium tabular-nums">{grams(l.fine_weight_g)}</td>
+                      {fixed && <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">{l.rate_per_g == null ? '—' : money(l.rate_per_g, c)}</td>}
+                      {fixed && <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">{l.amount == null ? '—' : money(l.amount, c)}</td>}
                     </tr>
                   ))}
                   {fees.map((l) => (
                     <tr key={l.id}>
-                      <td className="px-3 py-2" colSpan={fixed ? 6 : 5}>{t('invoices.fee')}: {l.description}</td>
-                      {fixed && <td className="px-3 py-2 text-right tabular-nums">{inv.invoice_type === 'sale' ? '+' : '−'}{money(l.amount, c)}</td>}
+                      <td className="px-4 py-2.5" colSpan={fixed ? 7 : 5}>
+                        <Tone tone="blue">{t('invoices.fee')}</Tone> {l.description}
+                      </td>
+                      {fixed && <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">{sale ? '+' : '−'}{money(l.amount, c)}</td>}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </section>
-          {!fixed && inv.metal && <InvoiceFixings inv={inv} />}
-          <InvoicePayments inv={inv} />
+          </Card>
+
+          <Tabs value={tab} onValueChange={(v) => setParams(v === 'fixings' ? {} : { tab: v }, { replace: true })}>
+            <TabsList>
+              {!fixed && inv.metal && <TabsTrigger value="fixings">{t('invoices.tabFixings')}</TabsTrigger>}
+              <TabsTrigger value="payments">{t('invoices.tabPayments')}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          {tab === 'fixings' && !fixed && inv.metal ? (
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                {t('invoices.unfixedBalance')} <span className="font-semibold text-foreground">{grams(unfixedG)} g</span>
+              </p>
+              <InvoiceFixings inv={inv} />
+            </div>
+          ) : (
+            <InvoicePayments inv={inv} />
+          )}
         </div>
 
         <aside className="space-y-6">
-          <section className="space-y-3 rounded-xl border bg-card p-5">
-            <h2 className="font-semibold">{t('invoices.summary')}</h2>
-            <dl className="space-y-2 text-sm">
-              <Row label={t('invoices.totalFine')}>{grams(inv.total_fine_weight_g)} g</Row>
+          <Card title={t('invoices.metalSummary')}>
+            <dl className="space-y-2 border-t p-5 text-sm">
+              <Row label={t('invoices.totalFine')}><span className="font-semibold">{grams(inv.total_fine_weight_g)} g</span></Row>
               {!fixed && <Row label={t('invoices.fixedGrams')}>{grams(inv.fixed_weight_g)} g</Row>}
-              {!fixed && inv.margin_pct != null && <Row label={t('invoices.margin')}>{Number(inv.margin_pct)}%</Row>}
-              {!fixed && inv.payment_limit_amount != null && <Row label={t('invoices.paymentLimit')}>{money(inv.payment_limit_amount, c)}</Row>}
+              {!fixed && <Row label={t('invoices.settledInMetal')}>{grams(settledMetal)} g</Row>}
+              {!fixed && <Row label={t('invoices.unfixedGrams')} strong>{grams(unfixedG)} g</Row>}
+            </dl>
+          </Card>
+          {!fixed && (
+            <Card title={t('invoices.marginTitle')}>
+              <dl className="space-y-2 border-t p-5 text-sm">
+                {inv.provisional_rate_per_g != null && <Row label={t('invoices.provisionalRate')}>{money(inv.provisional_rate_per_g)}</Row>}
+                {inv.margin_pct != null && <Row label={t('invoices.margin')}>{Number(inv.margin_pct)}%</Row>}
+                {inv.provisional_amount != null && <Row label={t('invoices.provisionalAmount')}>{money(inv.provisional_amount, c)}</Row>}
+                {inv.margin_amount != null && <Row label={t('invoices.marginAmount')}>{money(inv.margin_amount, c)}</Row>}
+                {inv.swap_amount != null && Number(inv.swap_amount) !== 0 && <Row label={t('invoices.swap')}>{money(inv.swap_amount, c)}</Row>}
+                {fees.length > 0 && <Row label={t('invoices.fees')}>{money(fees.reduce((x, l) => x + Number(l.amount ?? 0), 0), c)}</Row>}
+                {inv.payment_limit_amount != null && (
+                  <p className="flex justify-between gap-3 rounded-lg border bg-info/5 px-3 py-2.5 font-semibold">
+                    <span>{t('invoices.paymentLimit')}</span>
+                    <span className="tabular-nums">{money(inv.payment_limit_amount, c)}</span>
+                  </p>
+                )}
+              </dl>
+            </Card>
+          )}
+          <Card title={t('invoices.paymentSummary')}>
+            <dl className="space-y-2 border-t p-5 text-sm">
               {Number(inv.discount_amount ?? 0) > 0 && <Row label={t('invoices.discount')}>−{money(inv.discount_amount, c)}</Row>}
               {Number(inv.other_charges ?? 0) !== 0 && <Row label={t('invoices.otherCharges')}>{money(inv.other_charges, c)}</Row>}
-              {inv.commission_amount != null && <Row label={t('invoices.commission')}>{money(inv.commission_amount, c)}</Row>}
               <Row label={t('invoices.total')} strong>{inv.total_amount == null ? t('invoices.afterFixing') : money(inv.total_amount, c)}</Row>
               <Row label={t('invoices.paid')}>{money(inv.paid_amount ?? 0, c)}</Row>
-              {remaining != null && <Row label={t('invoices.remaining')}>{money(remaining, c)}</Row>}
+              {remaining != null && <Row label={t(sale ? 'invoices.remaining' : 'invoices.canStillPay')}><span className="font-semibold">{money(remaining, c)}</span></Row>}
+              {inv.commission_amount != null && <Row label={`${t('invoices.commission')}${inv.agent ? ` (${inv.agent.name})` : ''}`}>{money(inv.commission_amount, c)}</Row>}
             </dl>
-          </section>
+          </Card>
           <Settlement inv={inv} canSettle={manage} />
         </aside>
       </div>

@@ -80,7 +80,7 @@ describe('bullion price fixing', () => {
     expect(screen.getByLabelText(/Rate\/g/)).toHaveValue('');
     await userEvent.click(await screen.findByRole('button', { name: 'Use the PM rate' }));
     expect(screen.getByLabelText(/Rate\/g/)).toHaveValue('51000');
-    expect(screen.getByText('XOF 76,500,000.00')).toBeInTheDocument();
+    expect(screen.getByLabelText('Amount')).toHaveValue('XOF 76,500,000.00');
     // The invoice it came from first.
     expect(await screen.findByLabelText('Grams for BKO-PI-2026-00011')).toHaveValue('500');
     expect(screen.getByLabelText('Grams for BKO-PI-2026-00010')).toHaveValue('1000');

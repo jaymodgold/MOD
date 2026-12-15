@@ -2,45 +2,51 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { ArrowLeft, Pencil, Printer, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DateRange } from '@/components/filters';
+import { Tone } from '@/components/tone';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PartySwap } from '../swap/settings';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { grams, money } from '@/lib/format';
+import { grams, money, shortDate } from '@/lib/format';
+import { InvoiceStatus } from '../invoices/parts';
 import { cn } from '@/lib/utils';
 import { usePhone } from '@/lib/use-media';
 import { ApprovalBadge, Signed } from './parts';
 import { entries, LEDGER_PERM } from './helpers';
+import { Table } from '../setup/common';
 
 // Supplier/customer profile from the Stitch design ("MOD Gold — Supplier profile"): balance cards,
-// Details and Ledger. Invoices, Payments and Swap settings tabs arrive with those screens.
+// Unfixed grams (bullion), Edit and Print statement; tabs Details, Ledger, Invoices, Payments, Swap settings.
 
-const fmtDate = (v) => new Date(v).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+// The Stitch ledger shows dates as 2024-10-28.
+const fmtDate = (v) => {
+  const d = new Date(v);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 const num = (v) => (v == null || Number(v) === 0 ? '' : Number(v));
 
 function Card({ label, children, note }) {
   return (
-    <div className="space-y-1 rounded-xl border bg-card p-4 shadow-xs">
+    <div className="space-y-1 rounded-lg border bg-card p-4 shadow-xs">
       <p className="text-sm text-muted-foreground">{label}</p>
-      <div className="text-xl font-semibold">{children}</div>
+      <div className="text-xl font-semibold whitespace-nowrap">{children}</div>
       {note && <p className="text-xs text-muted-foreground">{note}</p>}
     </div>
   );
 }
 
-export function Balances({ closing }) {
+export function Balances({ closing, unfixed }) {
   const { t } = useTranslation();
   const m = entries(closing?.money);
   const metal = closing?.metal ?? {};
   const owe = (v) => (v > 0 ? t('parties.theyOwe') : v < 0 ? t('parties.weOwe') : t('parties.settled'));
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className={cn('grid gap-4 sm:grid-cols-2', unfixed !== undefined ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
       <Card label={t('parties.moneyBalance')} note={m.length === 1 ? owe(m[0][1]) : undefined}>
         {m.length ? m.map(([c, v]) => <Signed key={c} value={v}><span className="block">{money(Math.abs(v), c)}</span></Signed>) : money(0)}
       </Card>
@@ -49,6 +55,14 @@ export function Balances({ closing }) {
           <Signed value={Number(metal[k] ?? 0)}>{grams(Math.abs(Number(metal[k] ?? 0)))} g</Signed>
         </Card>
       ))}
+      {unfixed !== undefined && (
+        <Card label={t('parties.unfixedGrams')}>
+          <span className="inline-flex items-center gap-2">
+            {grams(Math.abs(unfixed ?? 0))} g
+            {!!unfixed && <Tone tone="blue">{t(unfixed > 0 ? 'dashboard.long' : 'dashboard.short')}</Tone>}
+          </span>
+        </Card>
+      )}
     </div>
   );
 }
@@ -67,7 +81,7 @@ function Details({ p }) {
     ['parties.agent', p.agent?.name ?? t('parties.direct')],
   ];
   return (
-    <dl className="grid gap-x-8 gap-y-4 rounded-xl border bg-card p-5 sm:grid-cols-2">
+    <dl className="grid gap-x-8 gap-y-4 rounded-lg border bg-card p-5 sm:grid-cols-2">
       {rows.map(([k, v]) => (
         <div key={k}>
           <dt className="text-sm text-muted-foreground">{t(k)}</dt>
@@ -146,25 +160,18 @@ export function Ledger({ rows, loading, from, to, setFrom, setTo, noMetal = fals
   const cols = ['date', 'source', 'reference', 'moneyDebit', 'moneyCredit', ...(noMetal ? [] : ['goldDebit', 'goldCredit']), 'runningMoney', ...(noMetal ? [] : ['runningGold'])];
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
-        <label className="space-y-1 text-sm">
-          <span className="block font-medium">{t('parties.from')}</span>
-          <Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label className="space-y-1 text-sm">
-          <span className="block font-medium">{t('parties.to')}</span>
-          <Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
-        </label>
-        <p className="pb-2 text-xs text-muted-foreground">{t('parties.ledgerSides')}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <DateRange from={from} to={to} onChange={(r) => (setFrom(r.from), setTo(r.to))} />
+        <p className="text-xs text-muted-foreground">{t('parties.ledgerSides')}</p>
       </div>
       {phone && !loading && rows.length > 0 ? (
-        <ul className="divide-y rounded-xl border bg-card">
+        <ul className="divide-y rounded-lg border bg-card">
           {rows.map((r) => (
             <EntryCard key={r.id} r={r} />
           ))}
         </ul>
       ) : (
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
@@ -220,6 +227,39 @@ export function Ledger({ rows, loading, from, to, setFrom, setTo, noMetal = fals
 
 const day = (d) => d.toISOString().slice(0, 10);
 
+/** The party's bullion invoices (newest first), opening each one. */
+function PartyInvoices({ partyId }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const q = useQuery({ queryKey: ['parties', 'invoices', partyId], queryFn: async () => (await api(`/bullion/invoices?party_id=${partyId}&page_size=50`)).data });
+  const columns = [
+    { key: 'no', label: t('invoices.number'), title: true, render: (i) => <span className="font-medium">{i.invoice_no}</span> },
+    { key: 'date', label: t('invoices.date'), render: (i) => shortDate(i.invoice_date) },
+    { key: 'type', label: t('invoices.typeCol'), render: (i) => t(`invoices.type.${i.invoice_type}`) },
+    { key: 'pricing', label: t('invoices.pricing'), render: (i) => <Tone tone={i.pricing_type === 'fixed' ? 'blue' : 'amber'}>{t(`invoices.pricingType.${i.pricing_type}`)}</Tone> },
+    { key: 'total', label: t('invoices.total'), className: 'text-right tabular-nums', render: (i) => (i.total_amount != null ? money(i.total_amount, i.currency_code) : '—') },
+    { key: 'paid', label: t('invoices.paid'), className: 'text-right tabular-nums', render: (i) => money(i.paid_amount, i.currency_code) },
+    { key: 'status', label: t('setup.status'), render: (i) => <InvoiceStatus status={i.status} /> },
+  ];
+  return <Table columns={columns} rows={q.data ?? []} loading={q.isPending} empty={t('invoices.empty')} onRowClick={(i) => navigate(`/bullion/invoices/${i.id}`)} rowLabel={(i) => i.invoice_no} />;
+}
+
+/** The party's bullion payments (newest first), opening each one. */
+function PartyPayments({ partyId }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const q = useQuery({ queryKey: ['parties', 'payments', partyId], queryFn: async () => (await api(`/bullion/payments?party_id=${partyId}&page_size=50`)).data });
+  const columns = [
+    { key: 'no', label: t('payments.number'), title: true, render: (p) => <span className="font-medium">{p.payment_no}</span> },
+    { key: 'date', label: t('payments.date'), render: (p) => shortDate(p.paid_at) },
+    { key: 'dir', label: t('payments.direction'), render: (p) => t(`payments.dir.${p.direction}`) },
+    { key: 'method', label: t('payments.method'), render: (p) => t(`payments.methods.${p.method}`) },
+    { key: 'amount', label: t('payments.amount'), className: 'text-right tabular-nums', render: (p) => (p.amount != null ? money(p.amount, p.currency_code) : p.metal_fine_weight_g != null ? `${grams(p.metal_fine_weight_g)} g` : '—') },
+    { key: 'status', label: t('setup.status'), render: (p) => <Tone tone={{ approved: 'green', pending: 'amber', rejected: 'red', cancelled: 'grey' }[p.status]}>{t(`payments.status.${p.status}`)}</Tone> },
+  ];
+  return <Table columns={columns} rows={q.data ?? []} loading={q.isPending} empty={t('payments.empty')} onRowClick={(p) => navigate(`/bullion/payments/${p.id}`)} rowLabel={(p) => p.payment_no} />;
+}
+
 export default function PartyProfile() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -229,6 +269,16 @@ export default function PartyProfile() {
   const [to, setTo] = useState(() => day(new Date()));
   const ledger = can(user, module, LEDGER_PERM[module]);
   const swap = module === 'bullion' && can(user, 'bullion', 'bullion.swap.view');
+  const docs = module === 'bullion' && can(user, 'bullion', 'bullion.invoice.view');
+  const pays = module === 'bullion' && can(user, 'bullion', 'bullion.payment.view');
+  const unfixedQ = useQuery({
+    queryKey: ['parties', 'unfixed', id],
+    queryFn: async () => {
+      const r = await api(`/bullion/reports/unfixed?party_id=${id}&metal=gold`);
+      return (r.rows ?? r.data?.rows ?? []).reduce((a, x) => a + Number(x.net_g ?? 0), 0);
+    },
+    enabled: module === 'bullion' && docs,
+  });
   const p = useQuery({ queryKey: ['parties', 'one', id], queryFn: async () => (await api(`/parties/${id}`)).data });
   const now = useQuery({
     queryKey: ['parties', 'statement', module, id, 'now'],
@@ -261,29 +311,48 @@ export default function PartyProfile() {
       <Link to={`/${module}/parties`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
         <ArrowLeft className="size-4" /> {t('nav.parties')}
       </Link>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{party.name}</h1>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="font-mono text-muted-foreground">{party.party_code}</span>
-            <Badge variant="secondary">{t(`parties.type.${party.party_type}`)}</Badge>
-            <Badge variant="secondary">{t(`parties.entity.${party.entity_type}`)}</Badge>
-            <ApprovalBadge party={party} />
-          </div>
+          <span className="text-sm text-muted-foreground">{party.party_code}</span>
+          <Tone tone={{ supplier: 'blue', customer: 'violet', both: 'amber' }[party.party_type]}>{t(`parties.type.${party.party_type}`)}</Tone>
+          <Tone>{t(`parties.entity.${party.entity_type}`)}</Tone>
+          {party.approval_status !== 'approved' && <ApprovalBadge party={party} />}
         </div>
-        {can(user, module, 'parties.manage') && (
-          <Button variant="outline" onClick={() => navigate('edit')}>
-            <Pencil /> {t('parties.editShort')}
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {can(user, module, 'parties.manage') && (
+            <Button variant="outline" onClick={() => navigate('edit')}>
+              <Pencil /> {t('parties.editShort')}
+            </Button>
+          )}
+          {ledger && module === 'bullion' && (
+            <Button asChild>
+              <Link to={`/print/bullion/ledger/party/${party.id}?from=${from}&to=${to}`} target="_blank">
+                <Printer /> {t('parties.printStatement')}
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
-      {ledger && <Balances closing={now.data?.closing} />}
+      {ledger && <Balances closing={now.data?.closing} unfixed={module === 'bullion' && unfixedQ.data !== undefined ? unfixedQ.data : undefined} />}
       <Tabs defaultValue={ledger ? 'ledger' : 'details'}>
         <TabsList>
           <TabsTrigger value="details">{t('parties.details')}</TabsTrigger>
           {ledger && <TabsTrigger value="ledger">{t('parties.ledger')}</TabsTrigger>}
-          {swap && <TabsTrigger value="swap">{t('nav.swap')}</TabsTrigger>}
+          {docs && <TabsTrigger value="invoices">{t('nav.invoices')}</TabsTrigger>}
+          {pays && <TabsTrigger value="payments">{t('nav.payments')}</TabsTrigger>}
+          {swap && <TabsTrigger value="swap">{t('parties.swapSettings')}</TabsTrigger>}
         </TabsList>
+        {docs && (
+          <TabsContent value="invoices" className="pt-4">
+            <PartyInvoices partyId={party.id} />
+          </TabsContent>
+        )}
+        {pays && (
+          <TabsContent value="payments" className="pt-4">
+            <PartyPayments partyId={party.id} />
+          </TabsContent>
+        )}
         {swap && (
           <TabsContent value="swap" className="pt-4">
             <PartySwap party={party} />

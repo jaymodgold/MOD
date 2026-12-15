@@ -176,7 +176,7 @@ export default function Agents() {
   const { module } = useParams();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState(ALL);
+  const status = ALL;
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(null);
   const filter = (set) => (v) => (set(v), setPage(1));
@@ -206,13 +206,12 @@ export default function Agents() {
   const num = (v) => (v == null ? <span className="text-muted-foreground">—</span> : <span className="tabular-nums">{Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</span>);
 
   const columns = [
-    { key: 'code', label: t('agents.code'), tablet: false, render: (a) => <span className="font-medium">{a.agent_code}</span> },
-    { key: 'name', label: t('agents.name'), title: true, render: (a) => a.name },
+    { key: 'code', label: t('agents.code'), tablet: false, render: (a) => <span className="text-muted-foreground">{a.agent_code}</span> },
+    { key: 'name', label: t('agents.name'), title: true, render: (a) => <span className="font-medium">{a.name}</span> },
     { key: 'phone', label: t('offices.phone'), tablet: false, render: (a) => a.phone ?? '—' },
     { key: 'gram', label: t('agents.perGram'), className: 'text-right', render: (a) => num(a.commission_per_gram) },
     { key: 'invoice', label: t('agents.perInvoice'), className: 'text-right', tablet: false, render: (a) => num(a.commission_per_invoice) },
     { key: 'currency', label: t('agents.currency'), render: (a) => a.commission_currency ?? '—' },
-    { key: 'linked', label: t('agents.linked'), className: 'text-right', tablet: false, render: (a) => <span className="tabular-nums">{a.party_count}</span> },
     ...(showBalances ? [{ key: 'unpaid', label: t('agents.unpaid'), className: 'text-right', render: (a) => <Unpaid money={bal.data?.[a.id]?.money} /> }] : []),
     { key: 'status', label: t('setup.status'), render: (a) => <ActiveBadge active={a.is_active} /> },
   ];
@@ -230,21 +229,7 @@ export default function Agents() {
           )
         }
       />
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <SearchBox value={search} onChange={filter(setSearch)} placeholder={t('agents.search')} />
-        <Select value={status} onValueChange={filter(setStatus)}>
-          <SelectTrigger className="w-full sm:w-48" aria-label={t('setup.status')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {[ALL, 'active', 'inactive'].map((v) => (
-              <SelectItem key={v} value={v}>
-                {v === ALL ? t('setup.allStatuses') : t(`setup.${v}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <SearchBox value={search} onChange={filter(setSearch)} placeholder={t('agents.search')} />
       <Table columns={columns} rows={rows} loading={q.isPending} empty={t('agents.empty')} onRowClick={(a) => navigate(`/${module}/agents/${a.id}`)} rowLabel={(a) => a.name} />
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">

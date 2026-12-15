@@ -124,6 +124,7 @@ export default function Departments() {
     { key: 'code', label: t('departments.code'), render: (d) => <span className="font-medium">{d.code}</span> },
     { key: 'name', label: t('departments.name'), title: true, render: (d) => d.name },
     { key: 'office', label: t('departments.office'), render: (d) => d.location?.name ?? officeName(d.location_id) },
+    { key: 'users', label: t('offices.users'), className: 'text-right', render: (d) => d.user_count ?? 0 },
     { key: 'status', label: t('setup.status'), render: (d) => <ActiveBadge active={d.is_active} /> },
   ];
   return (

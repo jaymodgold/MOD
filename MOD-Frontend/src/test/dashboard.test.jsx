@@ -17,7 +17,7 @@ const user = {
 };
 const approvals = {
   total: 7,
-  rows: [{ id: 41, module: 'bullion', table_name: 'bullion_fixing', record_id: 9, action: 'create', requested_at: '2026-12-10T09:00:00Z', office: 'Bamako', requested_by: 'Awa Diallo', summary: null }],
+  rows: [{ id: 41, module: 'bullion', table_name: 'bullion_fixing', record_id: 9, action: 'create', requested_at: '2026-12-10T09:00:00Z', office: 'Bamako', requested_by: 'Awa Diallo', summary: null, subject: { number: 'BKO-FX-2026-00001', weight_g: '1250' } }],
 };
 const bullion = {
   date: '2026-12-10', module: 'bullion',
@@ -66,8 +66,12 @@ describe('dashboard', () => {
     expect(screen.getByText('To pay: USD 2,000.00')).toBeInTheDocument();
     expect(screen.getByText('USD 512,900.00')).toBeInTheDocument();
     expect(screen.getByText('XOF 750,000.00')).toBeInTheDocument();
-    expect(screen.getByText('Price fixing', { selector: 'td' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/bullion/approvals?id=41');
+    expect(screen.getByRole('link', { name: 'Price fixing' })).toHaveAttribute('href', '/bullion/approvals?id=41');
+    expect(screen.getByText('BKO-FX-2026-00001')).toBeInTheDocument();
+    expect(screen.getByText('1,250.000 g')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
+    expect(screen.getByText('1 of 7 shown')).toBeInTheDocument();
     expect(screen.getByText('21,370.500')).toBeInTheDocument();
   });
 

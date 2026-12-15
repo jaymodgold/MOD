@@ -12,7 +12,8 @@ import { useAuth } from '@/auth/use-auth';
 import { useOffice } from '@/layout/use-office';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { dateTime } from '@/lib/format';
+import i18n from 'i18next';
+import { dateTime, relativeDateTime, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { usePhone } from '@/lib/use-media';
 import { Table } from '../setup/common';
@@ -100,14 +101,16 @@ function AddPurity({ open, onClose, onAdd, taken }) {
   );
 }
 
-function RateSheet({ scope, setScope, offices, seesAll, manage }) {
+function RateSheet({ scope, setScope, offices, seesAll, manage, currencies, companyCurrency }) {
   const { t } = useTranslation();
   const phone = usePhone();
   const qc = useQueryClient();
   const office = offices.find((o) => String(o.id) === scope);
+  const [picked, setPicked] = useState(null);
+  const companyCur = picked ?? companyCurrency;
   const cur = useQuery({
-    queryKey: ['jewellery-rates', 'current', scope],
-    queryFn: async () => (await api(`/jewellery/rates/current${office ? `?location_id=${office.id}` : ''}`)).data,
+    queryKey: ['jewellery-rates', 'current', scope, office ? null : companyCur],
+    queryFn: async () => (await api(`/jewellery/rates/current${office ? `?location_id=${office.id}` : companyCur ? `?currency_code=${companyCur}` : ''}`)).data,
   });
   const [extra, setExtra] = useState([]);
   const [edits, setEdits] = useState({}); // only what the user typed; the rest shows the active sheet
@@ -133,6 +136,7 @@ function RateSheet({ scope, setScope, offices, seesAll, manage }) {
             purity_name: k.purity_name,
             purity_pct: String(Number(k.purity_pct)),
             location_id: office ? office.id : null,
+            ...(!office && companyCur && { currency_code: companyCur }),
             ...Object.fromEntries(FIELDS.map((f) => [f, val(k, f) || null])),
           })),
         },
@@ -148,15 +152,15 @@ function RateSheet({ scope, setScope, offices, seesAll, manage }) {
   const currency = cur.data?.currency_code ?? office?.currency_code ?? '';
 
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <section className="overflow-hidden rounded-lg border bg-card shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
         <div>
-          <h2 className="text-lg font-semibold">{t('metal.todaySheetGram')}</h2>
+          <h2 className="text-base font-semibold">{t('metal.todaySheetGram')}</h2>
           <p className="text-sm text-muted-foreground">{t('metal.jewelSheetHint')}</p>
         </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1">
-            <p className="text-sm font-medium" id="j-scope">{t('metal.scope')}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground" id="j-scope">{t('metal.scope')}</span>
             <Select
               value={scope}
               onValueChange={(v) => {
@@ -165,7 +169,7 @@ function RateSheet({ scope, setScope, offices, seesAll, manage }) {
                 setExtra([]);
               }}
             >
-              <SelectTrigger className="w-full sm:w-60" aria-labelledby="j-scope">
+              <SelectTrigger className="w-56" aria-labelledby="j-scope">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -178,16 +182,31 @@ function RateSheet({ scope, setScope, offices, seesAll, manage }) {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1">
-            <p className="text-sm font-medium">{t('rates.currency')}</p>
-            <p className="flex h-9 items-center rounded-md border bg-muted/40 px-3 text-sm" aria-label={t('rates.currency')}>
-              {currency || '—'}
-            </p>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground" id="j-currency">{t('rates.currency')}</span>
+            <Select value={currency || ''} onValueChange={(v) => (setPicked(v), setEdits({}))} disabled={!!office}>
+              <SelectTrigger className="w-24" aria-labelledby="j-currency">
+                <SelectValue placeholder="—" />
+              </SelectTrigger>
+              <SelectContent>
+                {currencies.map((c) => (
+                  <SelectItem key={c.code} value={c.code}>
+                    {c.code}
+                  </SelectItem>
+                ))}
+                {currency && !currencies.some((c) => c.code === currency) && <SelectItem value={currency}>{currency}</SelectItem>}
+              </SelectContent>
+            </Select>
           </div>
           {manage && (
-            <Button variant="outline" onClick={() => setAdding(true)}>
-              <Plus /> {t('metal.addPurity')}
-            </Button>
+            <>
+              <Button variant="outline" onClick={() => setAdding(true)}>
+                <Plus /> {t('metal.addPurity')}
+              </Button>
+              <Button disabled={!changed.length || invalid || save.isPending} onClick={() => save.mutate()}>
+                {t('metal.saveRates')}
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -209,7 +228,7 @@ function RateSheet({ scope, setScope, offices, seesAll, manage }) {
         const updated = (c) =>
           c ? (
             <>
-              {dateTime(c.effective_at)}
+              {relativeDateTime(c.effective_at)}
               {office && c.scope === 'company' && <span className="block">{t('metal.fromCompany')}</span>}
             </>
           ) : (
@@ -218,7 +237,7 @@ function RateSheet({ scope, setScope, offices, seesAll, manage }) {
         // Phone: one card per karat, four labelled rates in two columns ("Jewellery metal rates (phone)").
         if (phone) {
           return (
-            <div className="space-y-3">
+            <div className="space-y-3 p-4">
               {karats.map((k) => {
                 const name = `${k.purity_name} ${t(`metal.${k.metal}`)}`;
                 return (
@@ -247,14 +266,14 @@ function RateSheet({ scope, setScope, offices, seesAll, manage }) {
           );
         }
         return (
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-muted/50 text-left text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-medium">{t('metal.col.karat')}</th>
                   <th className="px-4 py-3 font-medium">{t('metal.col.purity')}</th>
                   {FIELDS.map((f) => (
-                    <th key={f} className="px-4 py-3 font-medium">
+                    <th key={f} className="px-4 py-3 font-medium whitespace-nowrap">
                       {t(`metal.col.${f}`, { currency })}
                     </th>
                   ))}
@@ -266,14 +285,14 @@ function RateSheet({ scope, setScope, offices, seesAll, manage }) {
                   const name = `${k.purity_name} ${t(`metal.${k.metal}`)}`;
                   return (
                     <tr key={key(k)}>
-                      <td className="px-4 py-3 font-medium">{name}</td>
+                      <td className="px-4 py-3 font-medium whitespace-nowrap">{name}</td>
                       <td className="px-4 py-3 tabular-nums">{Number(k.purity_pct).toFixed(2)}%</td>
                       {FIELDS.map((f) => (
                         <td key={f} className="px-4 py-3">
                           {input(k, name, f, false)}
                         </td>
                       ))}
-                      <td className="hidden px-4 py-3 text-xs text-muted-foreground lg:table-cell">{updated(current[key(k)])}</td>
+                      <td className="hidden px-4 py-3 text-xs whitespace-nowrap text-muted-foreground lg:table-cell">{updated(current[key(k)])}</td>
                     </tr>
                   );
                 })}
@@ -283,12 +302,7 @@ function RateSheet({ scope, setScope, offices, seesAll, manage }) {
         );
       })()}
       {manage && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">{invalid ? t('metal.jewelRule') : t('metal.changedCount', { count: changed.length })}</p>
-          <Button disabled={!changed.length || invalid || save.isPending} onClick={() => save.mutate()}>
-            {t('metal.saveRates')}
-          </Button>
-        </div>
+        <p className={cn('border-t px-5 py-3 text-sm', invalid ? 'text-destructive' : 'text-muted-foreground')}>{invalid ? t('metal.jewelRule') : t('metal.changedCount', { count: changed.length })}</p>
       )}
       <AddPurity
         open={adding}
@@ -305,6 +319,7 @@ function RateSheet({ scope, setScope, offices, seesAll, manage }) {
 
 function History({ scope, offices }) {
   const { t } = useTranslation();
+  const [all, setAll] = useState(false);
   const [days, setDays] = useState(30);
   const office = offices.find((o) => String(o.id) === scope);
   const q = useQuery({
@@ -334,22 +349,27 @@ function History({ scope, offices }) {
     };
   }, [data, office, t]);
   const columns = [
-    { key: 'date', label: t('metal.col.dateTime'), className: 'tabular-nums', render: (r) => dateTime(r.effective_at) },
+    { key: 'date', label: t('metal.col.dateTime'), className: 'tabular-nums', render: (r) => `${shortDate(r.effective_at)} • ${new Date(r.effective_at).toLocaleTimeString(i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US', { hour: '2-digit', minute: '2-digit' })}` },
     { key: 'karat', label: t('metal.col.karat'), render: (r) => `${r.purity_name} ${t(`metal.${r.metal}`)}` },
     ...FIELDS.map((f) => ({ key: f, label: t(`metal.short.${f}`), className: 'text-right tabular-nums', render: (r) => fmt(r[f]) })),
     { key: 'by', label: t('rates.enteredBy'), tablet: false, render: (r) => (r.created_by ? `${r.created_by.first_name} ${r.created_by.last_name}` : '—') },
   ];
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
+    <section className="space-y-4 rounded-lg border bg-card p-5 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">{t('metal.history')}</h2>
+          <h2 className="text-base font-semibold">{t('metal.history')}</h2>
           <p className="text-sm text-muted-foreground">{t('metal.jewelHistoryHint', { currency })}</p>
         </div>
         <RangePicker value={days} onChange={setDays} />
       </div>
       <RateChart title={t('metal.jewelChartTitle', { currency, days })} series={series} rows={points} empty={t('metal.noHistory')} />
-      <Table columns={columns} rows={data} loading={q.isPending} empty={t('metal.noHistory')} />
+      <Table columns={columns} rows={all ? data : data.slice(0, 10)} loading={q.isPending} empty={t('metal.noHistory')} />
+      {data.length > 10 && (
+        <Button variant="ghost" size="sm" onClick={() => setAll(!all)}>
+          {all ? t('metal.showLess') : t('metal.showAll', { count: data.length })}
+        </Button>
+      )}
     </section>
   );
 }
@@ -361,6 +381,8 @@ export default function JewelleryRates() {
   const offices = useQuery({ queryKey: ['locations', 'active'], queryFn: async () => (await api('/locations?status=active')).data, enabled: seesAll, staleTime: 5 * 60_000 });
   const base = useQuery({ queryKey: ['currencies'], queryFn: async () => (await api('/currencies')).data });
   const list = seesAll ? (offices.data ?? []) : user.location ? [user.location] : [];
+  // company rates default to the currency the latest one was entered in (else the base currency)
+  const latest = useQuery({ queryKey: ['jewellery-rates', 'company-latest'], queryFn: async () => (await api('/jewellery/rates?location_id=company&page_size=1')).data?.[0] ?? null, enabled: seesAll });
   const [scope, setScope] = useState(() => (seesAll ? COMPANY : String(user.location?.id ?? COMPANY)));
   const manage = can(user, 'jewellery', 'jewellery.rates.manage');
   if (base.isPending) return null;
@@ -373,7 +395,7 @@ export default function JewelleryRates() {
       </div>
       {hasBase ? (
         <>
-          <RateSheet scope={scope} setScope={setScope} offices={list} seesAll={seesAll} manage={manage} />
+          <RateSheet scope={scope} setScope={setScope} offices={list} seesAll={seesAll} manage={manage} currencies={(base.data ?? []).filter((c) => c.is_active)} companyCurrency={latest.data?.currency_code ?? (base.data ?? []).find((c) => c.is_base)?.code} />
           <History scope={scope} offices={list} />
         </>
       ) : (

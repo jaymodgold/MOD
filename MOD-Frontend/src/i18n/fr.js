@@ -1,4 +1,6 @@
 export default {
+  time: { today: "Aujourd'hui", yesterday: 'Hier' },
+  filters: { all: 'Tous', from: 'Du', until: 'Au', anyDate: 'Toutes dates', period: 'Période', clear: 'Effacer les dates' },
   app: { name: 'MOD Gold' },
   language: { label: 'Langue', en: 'English', fr: 'Français' },
   signIn: {

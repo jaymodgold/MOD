@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 const TONE = {
-  received: 'bg-primary/10 text-primary',
+  received: 'bg-info/12 text-info',
   in_lab: 'bg-warning/15 text-warning',
   tested: 'bg-success/15 text-success',
   in_stock: 'bg-success/15 text-success',

@@ -50,7 +50,8 @@ const listQuery = z.object({
   to: z.coerce.date().optional(),
   ...paging,
 });
-const currentQuery = z.object({ location_id: id.optional(), metal: z.enum(['gold', 'silver']).optional(), at: z.coerce.date().optional() }); // at: the sheet in force then (tag price date)
+// at: the sheet in force then (tag price date); currency_code: a company sheet in another currency than the base
+const currentQuery = z.object({ location_id: id.optional(), metal: z.enum(['gold', 'silver']).optional(), at: z.coerce.date().optional(), currency_code: currencyCode.optional() });
 
 // ---------------------------------------------------------------------------------------------
 // Service
@@ -130,14 +131,14 @@ export async function list(user, { metal, purity_name, location_id, from, to, pa
  * The active rate sheet at `at`: one row per metal and karat (office row first, then the company
  * row in the office's currency). No office: the company sheet in the base currency.
  */
-export async function current({ location_id, metal, at = new Date() }, db = prisma) {
+export async function current({ location_id, metal, at = new Date(), currency_code }, db = prisma) {
   let currency;
   if (location_id) {
     const office = await db.location.findUnique({ where: { id: location_id }, select: { currency_code: true } });
     if (!office) throw badRequest('BAD_REFERENCE', 'Office not found.');
     currency = office.currency_code;
   } else {
-    currency = await baseCurrency(db);
+    currency = currency_code ?? (await baseCurrency(db));
   }
   const rows = await db.jewellery_metal_rate.findMany({
     where: {

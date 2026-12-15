@@ -60,4 +60,11 @@ export default {
     stock: 'Stock',
     'stock-counts': 'Stock counts',
   },
+  search: {
+    label: 'Search',
+    placeholder: 'Search...',
+    searching: 'Searching…',
+    none: 'Nothing found.',
+    groups: { parties: 'Party', receptions: 'Reception', invoices: 'Invoice', payments: 'Payment', fixings: 'Fixing', stock: 'Stock' },
+  },
 };

@@ -4,6 +4,7 @@ export default {
     tabs: { waiting: 'En attente', history: 'Historique', mine: 'Mes demandes' },
     filters: { all: 'Tous', type: 'Type', office: 'Agence', requestedBy: 'Demandé par', status: 'Statut', from: 'Du', to: 'Au' },
     columns: {
+      reason: 'Motif',
       type: 'Type', number: 'Numéro', action: 'Action', office: 'Agence', requestedBy: 'Demandé par', requestedAt: 'Demandé le',
       decidedBy: 'Décidé par', decidedAt: 'Décidé le', amount: 'Montant ou poids', status: 'Statut', actions: 'Actions',
     },

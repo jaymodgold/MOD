@@ -1,7 +1,7 @@
 // Agents : liste, formulaire et fiche (B1.11).
 export default {
   agents: {
-    subtitle: 'Agents commissionnés, leurs taux et les commissions dues.',
+    subtitle: 'Gérer les agents commissionnés, leurs taux et les commissions dues.',
     new: 'Nouvel agent',
     edit: "Modifier l'agent",
     search: 'Rechercher code, nom, téléphone ou e-mail',

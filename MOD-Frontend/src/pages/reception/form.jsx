@@ -9,10 +9,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/auth/use-auth';
+import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
 import { toLocalInput } from '@/lib/format';
-import { Field, FormPage } from '../setup/common';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, Printer } from 'lucide-react';
+import { Link } from 'react-router';
+import { Field } from '../setup/common';
+import { PickFiles } from './pick-files';
 import { Segmented } from '../rates/chart';
 import { BarsEditor } from './bars';
 import { checkBars, newBar, toPiece } from './bar-rows';
@@ -62,6 +67,7 @@ export default function ReceptionFormPage() {
   const allOffices = user?.access?.bullion?.scope?.type === 'all';
   const [bars, setBars] = useState(() => [newBar()]);
   const [barErrors, setBarErrors] = useState({});
+  const [files, setFiles] = useState([]);
 
   const existing = useQuery({ queryKey: ['receptions', 'one', id], queryFn: async () => (await api(`/bullion/receptions/${id}`)).data, enabled: !isNew });
   const offices = useQuery({ queryKey: ['locations', 'active'], queryFn: async () => (await api('/locations?status=active')).data, enabled: isNew && allOffices });
@@ -100,6 +106,15 @@ export default function ReceptionFormPage() {
       return api('/bullion/receptions', {
         method: 'POST',
         body: { ...header, metal: v.metal, entry_type: v.entry_type, ...(allOffices && { location_id: Number(v.location_id) }), items: bars.map(toPiece) },
+      }).then(async (res) => {
+        for (const f of files) {
+          const body = new FormData();
+          body.append('table_name', 'bullion_reception');
+          body.append('record_id', String(res.data.id));
+          body.append('file', f);
+          await api('/attachments', { method: 'POST', body }).catch(() => toast.error(t('reception.fileFailed', { name: f.name })));
+        }
+        return res;
       });
     },
     onSuccess: (res) => {
@@ -122,106 +137,144 @@ export default function ReceptionFormPage() {
   }
   const agentOptions = [{ value: NONE, label: t('parties.direct') }, ...(agents.data ?? []).map((a) => ({ value: String(a.id), label: `${a.name} (${a.agent_code})` }))];
 
-  return (
-    <>
-      <FormPage
-        title={isNew ? t('reception.new') : t('reception.editDetails', { no: existing.data?.reception_no })}
-        back={back}
-        backLabel={isNew ? t('nav.reception') : existing.data?.reception_no}
-        onClose={() => navigate(back)}
-        onSubmit={handleSubmit((v) => {
-          if (isNew) {
-            if (!bars.length) return toast.error(t('reception.needPiece'));
-            const errs = checkBars(bars, t);
-            setBarErrors(errs);
-            if (Object.keys(errs).length) return toast.error(t('bars.fix'));
-          }
-          save.mutate(v);
-        })}
-        saving={save.isPending}
-        saveLabel={isNew ? t('reception.save') : t('setup.save')}
-      >
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field id="metal" label={t('reception.metal')} hint={isNew ? undefined : t('reception.fixed')}>
-            <Controller
-              name="metal"
-              control={control}
-              render={({ field }) => (
-                <Segmented label={t('reception.metal')} value={field.value} onChange={isNew ? field.onChange : () => {}} options={['gold', 'silver'].map((v) => ({ value: v, label: t(`metal.${v}`) }))} />
-              )}
-            />
-          </Field>
-          <Field id="entry_type" label={t('reception.entryType')} error={errors.entry_type?.message} hint={inventoryOnly ? t('reception.inventoryOnlyOffice') : isNew ? undefined : t('reception.fixed')}>
-            <Controller
-              name="entry_type"
-              control={control}
-              render={({ field }) => (
-                <Segmented
-                  label={t('reception.entryType')}
-                  value={field.value}
-                  onChange={isNew && !inventoryOnly ? field.onChange : () => {}}
-                  options={['purchase', 'inventory_only'].map((v) => ({ value: v, label: t(`reception.entry.${v}`) }))}
-                />
-              )}
-            />
-          </Field>
-          <Field id="party_id" label={t('reception.supplier')} error={errors.party_id?.message}>
-            <Choice name="party_id" control={control} label={t('reception.supplier')} options={partyOptions} rules={req} error={errors.party_id} placeholder={t('reception.pickSupplier')} />
-          </Field>
-          <Field id="agent_id" label={t('parties.agent')} error={errors.agent_id?.message}>
-            <Choice name="agent_id" control={control} label={t('parties.agent')} options={agentOptions} placeholder={t('parties.direct')} />
-          </Field>
-          {allOffices && (
-            <Field id="location_id" label={t('reception.office')} error={errors.location_id?.message} hint={isNew ? undefined : t('reception.fixed')}>
-              {isNew ? (
-                <Choice
-                  name="location_id"
-                  control={control}
-                  label={t('reception.office')}
-                  options={(offices.data ?? []).map((o) => ({ value: String(o.id), label: `${o.name} (${o.code})` }))}
-                  rules={req}
-                  error={errors.location_id}
-                  placeholder={t('departments.pickOffice')}
-                />
-              ) : (
-                <Input id="location_id" value={existing.data?.location.name ?? ''} disabled readOnly />
-              )}
-            </Field>
-          )}
-          <Field id="agreed_karat" label={t('bars.agreed')} error={errors.agreed_karat?.message} hint={t('bars.agreedHint')}>
-            <Input
-              id="agreed_karat"
-              inputMode="decimal"
-              placeholder="22"
-              {...register('agreed_karat', {
-                pattern: { value: /^\d+(\.\d{1,3})?$/, message: t('bars.badKarat') },
-                validate: (x) => !x || (Number(x) > 0 && Number(x) <= 24) || t('bars.badKarat'),
-                // New bars start with it; unsaved bars that are empty or still carry the old agreed
-                // carat follow it. Saved bars and carats typed by hand keep their value.
-                onChange: (e) => setBars((rows) => rows.map((r) => (!r.id && (!r.karat || r.karat === (agreedKarat ?? '')) ? { ...r, karat: e.target.value } : r))),
-              })}
-            />
-          </Field>
-          <Field id="received_at" label={t('reception.receivedAt')} error={errors.received_at?.message}>
-            <Input id="received_at" type="datetime-local" {...register('received_at', req)} />
-          </Field>
-          <Field id="delivered_by_name" label={t('reception.deliveredBy')}>
-            <Input id="delivered_by_name" {...register('delivered_by_name')} />
-          </Field>
-          <Field id="delivered_by_phone" label={t('reception.deliveredPhone')}>
-            <Input id="delivered_by_phone" type="tel" {...register('delivered_by_phone')} />
-          </Field>
-        </div>
-        <Field id="remarks" label={t('reception.remarks')}>
-          <Textarea id="remarks" rows={2} {...register('remarks')} />
-        </Field>
-        {isNew && (
-          <div className="space-y-3 border-t pt-5">
-            <h2 className="text-lg font-semibold">{t('bars.title')}</h2>
-            <BarsEditor rows={bars} onChange={setBars} defaultKarat={agreedKarat} errors={barErrors} />
-          </div>
+  const submit = handleSubmit((v) => {
+    if (isNew) {
+      if (!bars.length) return toast.error(t('reception.needPiece'));
+      const errs = checkBars(bars, t);
+      setBarErrors(errs);
+      if (Object.keys(errs).length) return toast.error(t('bars.fix'));
+    }
+    save.mutate(v);
+  });
+  const toggles = (
+    <div className="flex flex-wrap items-center gap-3">
+      <Controller
+        name="metal"
+        control={control}
+        render={({ field }) => (
+          <Segmented label={t('reception.metal')} value={field.value} onChange={isNew ? field.onChange : () => {}} options={['gold', 'silver'].map((v) => ({ value: v, label: t(`metal.${v}`) }))} />
         )}
-      </FormPage>
-    </>
+      />
+      <Controller
+        name="entry_type"
+        control={control}
+        render={({ field }) => (
+          <Segmented label={t('reception.entryType')} value={field.value} onChange={isNew && !inventoryOnly ? field.onChange : () => {}} options={['purchase', 'inventory_only'].map((v) => ({ value: v, label: t(`reception.entry.${v}`) }))} />
+        )}
+      />
+    </div>
+  );
+  return (
+    <form noValidate onSubmit={submit} className="space-y-6">
+      <div className="space-y-2">
+        <Link to={back} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
+          <ArrowLeft className="size-4" /> {isNew ? t('nav.reception') : existing.data?.reception_no}
+        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{isNew ? t('reception.new') : t('reception.editDetails', { no: existing.data?.reception_no })}</h1>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => navigate(back)}>
+              {t('setup.cancel')}
+            </Button>
+            {isNew ? (
+              <Button type="button" variant="outline" disabled title={t('reception.printAfterSave')}>
+                <Printer /> {t('reception.printSlip')}
+              </Button>
+            ) : (
+              <Button type="button" variant="outline" asChild>
+                <a href={`/print/bullion/reception/${id}`} target="_blank" rel="noreferrer">
+                  <Printer /> {t('reception.printSlip')}
+                </a>
+              </Button>
+            )}
+            <Button type="submit" disabled={save.isPending}>
+              {isNew ? t('reception.save') : t('setup.save')}
+            </Button>
+          </div>
+        </div>
+      </div>
+      <section className="overflow-hidden rounded-lg border bg-card shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+          <h2 className="text-base font-semibold">{t('reception.details')}</h2>
+          {toggles}
+        </div>
+        <div className="grid gap-x-4 gap-y-5 p-5 sm:grid-cols-6">
+          <div className="sm:col-span-3">
+            <Field id="party_id" label={t('reception.supplier')} error={errors.party_id?.message}>
+              <div className="flex gap-2">
+                <div className="min-w-0 flex-1">
+                  <Choice name="party_id" control={control} label={t('reception.supplier')} options={partyOptions} rules={req} error={errors.party_id} placeholder={t('reception.pickSupplier')} />
+                </div>
+                {can(user, 'bullion', 'parties.manage') && (
+                  <Button type="button" variant="outline" asChild>
+                    <Link to="/bullion/parties/new">+ {t('reception.newSupplier')}</Link>
+                  </Button>
+                )}
+              </div>
+            </Field>
+          </div>
+          <div className="sm:col-span-3">
+            <Field id="agent_id" label={t('parties.agent')} error={errors.agent_id?.message}>
+              <Choice name="agent_id" control={control} label={t('parties.agent')} options={agentOptions} placeholder={t('parties.direct')} />
+            </Field>
+          </div>
+          {allOffices && (
+            <div className="sm:col-span-2">
+              <Field id="location_id" label={t('reception.office')} error={errors.location_id?.message} hint={isNew ? undefined : t('reception.fixed')}>
+                {isNew ? (
+                  <Choice name="location_id" control={control} label={t('reception.office')} options={(offices.data ?? []).map((o) => ({ value: String(o.id), label: `${o.name} (${o.code})` }))} rules={req} error={errors.location_id} placeholder={t('departments.pickOffice')} />
+                ) : (
+                  <Input id="location_id" value={existing.data?.location.name ?? ''} disabled readOnly />
+                )}
+              </Field>
+            </div>
+          )}
+          <div className={allOffices ? 'sm:col-span-2' : 'sm:col-span-3'}>
+            <Field id="received_at" label={t('reception.receivedAt')} error={errors.received_at?.message}>
+              <Input id="received_at" type="datetime-local" {...register('received_at', req)} />
+            </Field>
+          </div>
+          <div className={allOffices ? 'sm:col-span-2' : 'sm:col-span-3'}>
+            <Field id="delivered_by_name" label={t('reception.deliveredBy')}>
+              <Input id="delivered_by_name" {...register('delivered_by_name')} />
+            </Field>
+          </div>
+          <div className="sm:col-span-2">
+            <Field id="delivered_by_phone" label={t('reception.deliveredPhone')}>
+              <Input id="delivered_by_phone" type="tel" {...register('delivered_by_phone')} />
+            </Field>
+          </div>
+          <div className="sm:col-span-2">
+            <Field id="agreed_karat" label={t('bars.agreed')} error={errors.agreed_karat?.message} hint={t('bars.agreedHint')}>
+              <Input
+                id="agreed_karat"
+                inputMode="decimal"
+                placeholder="22"
+                {...register('agreed_karat', {
+                  pattern: { value: /^\d+(\.\d{1,3})?$/, message: t('bars.badKarat') },
+                  validate: (x) => !x || (Number(x) > 0 && Number(x) <= 24) || t('bars.badKarat'),
+                  // New bars start with it; unsaved bars that are empty or still carry the old agreed
+                  // carat follow it. Saved bars and carats typed by hand keep their value.
+                  onChange: (e) => setBars((rows) => rows.map((r) => (!r.id && (!r.karat || r.karat === (agreedKarat ?? '')) ? { ...r, karat: e.target.value } : r))),
+                })}
+              />
+            </Field>
+          </div>
+          {isNew && (
+            <div className="sm:col-span-2">
+              <Field id="files" label={t('reception.photosDocs')}>
+                <PickFiles files={files} onChange={setFiles} />
+              </Field>
+            </div>
+          )}
+          <div className="sm:col-span-6">
+            <Field id="remarks" label={t('reception.remarks')}>
+              <Textarea id="remarks" rows={2} {...register('remarks')} />
+            </Field>
+          </div>
+        </div>
+      </section>
+      {isNew && <BarsEditor title={t('bars.title')} rows={bars} onChange={setBars} defaultKarat={agreedKarat} errors={barErrors} />}
+    </form>
   );
 }

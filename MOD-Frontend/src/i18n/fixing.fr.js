@@ -3,6 +3,10 @@ export default {
   fixing: {
     subtitle: "Cours fixés sur le métal non fixé d’un tiers, et les factures qu’ils fixent.",
     new: "Nouvelle fixation",
+    details: "Fixing",
+    allocateTitle: "Affecter aux factures",
+    unfixedFor: "{{count}} factures non fixées pour {{party}}",
+    needsApproval: "Nécessite l’approbation de la Finance",
     newTitle: "Nouvelle fixation du prix",
     number: "Numéro",
     date: "Date",

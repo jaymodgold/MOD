@@ -124,7 +124,7 @@ describe('bullion swap', () => {
   it('a party profile has a Swap tab with its terms', async () => {
     setup(accounts, { 'GET /parties/5': () => [200, { data: { ...party, phone: null, email: null } }] });
     renderApp('/bullion/parties/5');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Swap' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Swap settings' }));
     expect(await screen.findByText('Per invoice')).toBeInTheDocument();
     expect(screen.getByText('+24%')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Set swap terms/ })).toBeInTheDocument();

@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Plus } from 'lucide-react';
+import { Plus, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DateRange, FilterSelect } from '@/components/filters';
+import { Tone } from '@/components/tone';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { grams } from '@/lib/format';
+import { grams, shortDate } from '@/lib/format';
 import { PageHeader, SearchBox, Table } from '../setup/common';
 import { StatusBadge } from './parts';
 
@@ -18,24 +18,6 @@ import { StatusBadge } from './parts';
 const ALL = 'all';
 const PAGE = 50;
 const STATUSES = ['received', 'in_lab', 'tested', 'invoiced', 'closed', 'cancelled', 'returned'];
-const fmtDate = (v) => new Date(v).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
-
-function Filter({ label, value, onChange, options }) {
-  return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-full sm:w-44" aria-label={label}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((o) => (
-          <SelectItem key={o.value} value={o.value}>
-            {o.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
 
 export default function Receptions() {
   const { t } = useTranslation();
@@ -69,21 +51,33 @@ export default function Receptions() {
 
   const columns = [
     { key: 'no', label: t('reception.number'), title: true, render: (r) => <span className="font-medium">{r.reception_no}</span> },
-    { key: 'date', label: t('reception.date'), render: (r) => fmtDate(r.received_at) },
+    { key: 'date', label: t('reception.date'), render: (r) => shortDate(r.received_at) },
     { key: 'party', label: t('reception.supplier'), render: (r) => r.party.name },
     { key: 'metal', label: t('reception.metal'), tablet: false, render: (r) => t(`metal.${r.metal}`) },
-    { key: 'entry', label: t('reception.entryType'), tablet: false, render: (r) => t(`reception.entry.${r.entry_type}`) },
+    { key: 'entry', label: t('reception.entryType'), tablet: false, render: (r) => <Tone tone={r.entry_type === 'purchase' ? 'blue' : 'grey'}>{t(`reception.entry.${r.entry_type}`)}</Tone> },
     { key: 'pieces', label: t('reception.pieces'), className: 'text-right', render: (r) => <span className="tabular-nums">{r.piece_count}</span> },
     { key: 'gross', label: t('reception.grossG'), className: 'text-right', render: (r) => <span className="tabular-nums">{r.gross_weight_g == null ? '—' : grams(r.gross_weight_g)}</span> },
     { key: 'status', label: t('setup.status'), render: (r) => <StatusBadge status={r.status} /> },
     { key: 'by', label: t('reception.receivedBy'), tablet: false, phone: false, render: (r) => (r.received_by ? `${r.received_by.first_name} ${r.received_by.last_name}` : '—') },
+    {
+      key: 'print',
+      label: t('reception.actions'),
+      phone: false,
+      className: 'text-right',
+      render: (r) => (
+        <Button variant="ghost" size="icon-sm" asChild aria-label={t('reception.printSlipOf', { no: r.reception_no })} onClick={(e) => e.stopPropagation()}>
+          <a href={`/print/bullion/reception/${r.id}`} target="_blank" rel="noreferrer">
+            <Printer />
+          </a>
+        </Button>
+      ),
+    },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t('nav.reception')}
-        subtitle={t('reception.subtitle')}
         action={
           can(user, 'bullion', 'bullion.reception.manage') && (
             <Button onClick={() => navigate('new')}>
@@ -92,15 +86,12 @@ export default function Receptions() {
           )
         }
       />
-      <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-end">
+      <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center">
         <SearchBox value={search} onChange={filter(setSearch)} placeholder={t('reception.search')} />
-        <Filter label={t('reception.metal')} value={metal} onChange={filter(setMetal)} options={[ALL, 'gold', 'silver'].map((v) => ({ value: v, label: v === ALL ? t('reception.allMetals') : t(`metal.${v}`) }))} />
-        <Filter label={t('reception.entryType')} value={entry} onChange={filter(setEntry)} options={[ALL, 'purchase', 'inventory_only'].map((v) => ({ value: v, label: v === ALL ? t('reception.allEntries') : t(`reception.entry.${v}`) }))} />
-        <Filter label={t('setup.status')} value={status} onChange={filter(setStatus)} options={[ALL, ...STATUSES].map((v) => ({ value: v, label: v === ALL ? t('setup.allStatuses') : t(`reception.status.${v}`) }))} />
-        <div className="grid grid-cols-2 gap-3 sm:flex">
-          <Input type="date" aria-label={t('parties.from')} value={from} max={to || undefined} onChange={(e) => filter(setFrom)(e.target.value)} className="sm:w-40" />
-          <Input type="date" aria-label={t('parties.to')} value={to} min={from || undefined} onChange={(e) => filter(setTo)(e.target.value)} className="sm:w-40" />
-        </div>
+        <FilterSelect label={t('reception.metal')} value={metal === ALL ? '' : metal} onChange={(v) => filter(setMetal)(v || ALL)} options={['gold', 'silver'].map((v) => [v, t(`metal.${v}`)])} />
+        <FilterSelect label={t('reception.entryType')} value={entry === ALL ? '' : entry} onChange={(v) => filter(setEntry)(v || ALL)} options={['purchase', 'inventory_only'].map((v) => [v, t(`reception.entry.${v}`)])} />
+        <FilterSelect label={t('setup.status')} value={status === ALL ? '' : status} onChange={(v) => filter(setStatus)(v || ALL)} options={STATUSES.map((v) => [v, t(`reception.status.${v}`)])} />
+        <DateRange from={from} to={to} onChange={(r) => (filter(setFrom)(r.from), setTo(r.to))} />
       </div>
       <Table columns={columns} rows={rows} loading={q.isPending} empty={t('reception.empty')} onRowClick={(r) => navigate(`/bullion/reception/${r.id}`)} rowLabel={(r) => r.reception_no} />
       {pages > 1 && (

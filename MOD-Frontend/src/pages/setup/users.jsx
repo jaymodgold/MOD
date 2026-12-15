@@ -4,7 +4,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Copy, KeyRound, Plus, RefreshCw } from 'lucide-react';
+import { Copy, KeyRound, MoreHorizontal, Plus, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
 import { generatePassword } from '@/lib/password';
-import { shortDateTime } from '@/lib/format';
+import { relativeDateTime } from '@/lib/format';
+import { FilterSelect } from '@/components/filters';
 import { ActiveBadge, Field, FormPage, PageHeader, SearchBox, Table } from './common';
 
 // Users from the Stitch design ("MOD Gold — Users + new user panel"). Needs users.manage.
@@ -313,8 +314,10 @@ export default function Users() {
   const [search, setSearch] = useState('');
   const [office, setOffice] = useState(ALL);
   const [status, setStatus] = useState(ALL);
+  const [role, setRole] = useState(ALL);
   const navigate = useNavigate();
   const offices = useQuery({ queryKey: ['locations', 'all', ''], queryFn: async () => (await api('/locations?status=all')).data });
+  const roles = useQuery({ queryKey: ['roles'], queryFn: async () => (await api('/roles')).data });
   const q = useQuery({
     queryKey: ['users', search, office, status],
     queryFn: async ({ signal }) => {
@@ -325,25 +328,21 @@ export default function Users() {
     },
     placeholderData: (p) => p,
   });
+  // Stitch shows one role badge per module ("Admin · Bullion", "Admin · Jewellery").
+  const roleBadges = (u) => u.roles.flatMap((r) => (r.module === 'all' ? ['bullion', 'jewellery'] : [r.module]).map((m) => ({ key: `${r.role_code}-${m}`, text: `${r.role_name} · ${t(`modules.${m}`)}` })));
+  const rows = (q.data ?? []).filter((u) => role === ALL || u.roles.some((r) => r.role_code === role));
   const columns = [
-    {
-      key: 'name',
-      label: t('users.name'),
-      render: (u) => (
-        <div>
-          <p className="font-medium">{`${u.first_name} ${u.last_name}`}</p>
-          <p className="text-xs text-muted-foreground">@{u.username}</p>
-        </div>
-      ),
-    },
+    { key: 'name', label: t('users.name'), title: true, render: (u) => <span className="font-medium">{`${u.first_name} ${u.last_name}`}</span> },
+    { key: 'username', label: t('users.username'), render: (u) => <span className="text-muted-foreground">{u.username}</span> },
     {
       key: 'roles',
       label: t('users.roles'),
+      wrap: true,
       render: (u) => (
         <div className="flex flex-wrap gap-1">
-          {u.roles.map((r) => (
-            <Badge key={r.id ?? `${r.role_code}-${r.module}`} variant="secondary" className="font-normal">
-              {r.role_name} · {r.module === 'all' ? t('users.bothModules') : t(`modules.${r.module}`)}
+          {roleBadges(u).map((b) => (
+            <Badge key={b.key} variant="outline" className="border-transparent bg-info/10 font-normal text-info">
+              {b.text}
             </Badge>
           ))}
         </div>
@@ -352,7 +351,18 @@ export default function Users() {
     { key: 'office', label: t('users.office'), render: (u) => u.location?.name ?? '—' },
     { key: 'dept', label: t('users.department'), tablet: false, render: (u) => u.department?.name ?? '—' },
     { key: 'status', label: t('setup.status'), render: (u) => <ActiveBadge active={u.is_active} /> },
-    { key: 'last', label: t('users.lastSignIn'), tablet: false, render: (u) => (u.last_login_at ? shortDateTime(u.last_login_at) : t('users.never')) },
+    { key: 'last', label: t('users.lastSignIn'), tablet: false, render: (u) => (u.last_login_at ? relativeDateTime(u.last_login_at) : t('users.never')) },
+    {
+      key: 'more',
+      label: '',
+      phone: false,
+      className: 'w-10 text-right',
+      render: (u) => (
+        <Button variant="ghost" size="icon-sm" aria-label={t('users.open', { name: `${u.first_name} ${u.last_name}` })} onClick={(e) => (e.stopPropagation(), navigate(String(u.id)))}>
+          <MoreHorizontal />
+        </Button>
+      ),
+    },
   ];
   return (
     <div className="space-y-6">
@@ -364,33 +374,13 @@ export default function Users() {
           </Button>
         }
       />
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <SearchBox value={search} onChange={setSearch} placeholder={t('users.search')} />
-        <Select value={office} onValueChange={setOffice}>
-          <SelectTrigger className="w-full sm:w-52" aria-label={t('users.office')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('shell.allOffices')}</SelectItem>
-            {(offices.data ?? []).map((o) => (
-              <SelectItem key={o.id} value={String(o.id)}>
-                {o.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="w-full sm:w-40" aria-label={t('setup.status')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('setup.allStatuses')}</SelectItem>
-            <SelectItem value="active">{t('setup.active')}</SelectItem>
-            <SelectItem value="inactive">{t('setup.inactive')}</SelectItem>
-          </SelectContent>
-        </Select>
+        <FilterSelect label={t('users.office')} value={office === ALL ? '' : office} onChange={(v) => setOffice(v || ALL)} options={(offices.data ?? []).map((o) => [o.id, o.name])} />
+        <FilterSelect label={t('users.role')} value={role === ALL ? '' : role} onChange={(v) => setRole(v || ALL)} options={(roles.data ?? []).map((r) => [r.code, r.name])} />
+        <FilterSelect label={t('setup.status')} value={status === ALL ? '' : status} onChange={(v) => setStatus(v || ALL)} options={[['active', t('setup.active')], ['inactive', t('setup.inactive')]]} />
       </div>
-      <Table columns={columns} rows={q.data ?? []} loading={q.isPending} empty={t('users.empty')} onRowClick={(u) => navigate(String(u.id))} rowLabel={(u) => `${u.first_name} ${u.last_name}`} />
+      <Table columns={columns} rows={rows} loading={q.isPending} empty={t('users.empty')} onRowClick={(u) => navigate(String(u.id))} rowLabel={(u) => `${u.first_name} ${u.last_name}`} />
     </div>
   );
 }
