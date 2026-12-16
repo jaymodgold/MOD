@@ -9,6 +9,7 @@
     "create-admin": "node --env-file-if-exists=../.env scripts/create-admin.js",
     "seed:demo": "node --env-file-if-exists=../.env scripts/seed-demo.js",
     "seed:sample": "node --env-file-if-exists=../.env scripts/seed-sample.js",
+    "seed:sample-more": "node --env-file-if-exists=../.env scripts/seed-sample-more.js",
     "memory-db": "node scripts/memory-db.js",
     "db:pull": "prisma db pull",
     "db:generate": "prisma generate",
