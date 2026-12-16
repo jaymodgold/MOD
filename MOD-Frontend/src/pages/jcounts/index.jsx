@@ -103,7 +103,7 @@ export default function StockCounts() {
   const columns = [
     { key: 'no', title: true, label: t('jcount.number'), render: (c) => <span className="font-medium">{c.count_no}</span> },
     { key: 'office', label: t('jstock.office'), render: (c) => c.location.code },
-    { key: 'by', label: t('jcount.countedBy'), tablet: false, render: (c) => c.counted_by_user?.name ?? '—' },
+    { key: 'by', label: t('jcount.countedBy'), tablet: false, wide: false, render: (c) => c.counted_by_user?.name ?? '—' },
     { key: 'date', label: t('jcount.date'), render: (c) => longDate(c.counted_at ?? c.created_at) },
     { key: 'expected', label: t('jcount.expected'), className: 'text-right tabular-nums', render: (c) => fmtCount(c.totals.expected_pieces) },
     { key: 'counted', label: t('jcount.counted'), className: 'text-right tabular-nums', render: (c) => fmtCount(c.totals.counted_pieces) },

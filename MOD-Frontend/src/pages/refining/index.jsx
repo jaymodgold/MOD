@@ -60,12 +60,12 @@ export default function Refining() {
     { key: 'no', title: true, label: t('refining.col.no'), render: (r) => <span className="font-medium">{r.process_no}</span> },
     { key: 'type', label: t('refining.col.type'), render: (r) => t(`refining.types.${r.process_type}`) },
     { key: 'office', label: t('refining.col.office'), render: (r) => r.location.code },
-    { key: 'refinery', label: t('refining.col.refinery'), tablet: false, render: (r) => r.refinery?.name ?? t('refining.inHouse') },
-    { key: 'started', label: t('refining.col.started'), tablet: false, render: (r) => longDate(r.started_at) },
+    { key: 'refinery', label: t('refining.col.refinery'), tablet: false, wide: false, render: (r) => r.refinery?.name ?? t('refining.inHouse') },
+    { key: 'started', label: t('refining.col.started'), tablet: false, wide: false, render: (r) => longDate(r.started_at) },
     { key: 'input', label: t('refining.col.input'), className: 'text-right tabular-nums', render: (r) => g(r.input_fine_weight_g) },
     { key: 'output', label: t('refining.col.output'), className: 'text-right tabular-nums', render: (r) => g(r.output_fine_weight_g) },
     { key: 'loss', label: t('refining.col.loss'), className: 'text-right tabular-nums', render: (r) => g(r.loss_fine_weight_g) },
-    { key: 'silver', label: t('refining.col.silver'), tablet: false, className: 'text-right tabular-nums', render: (r) => g(r.silver_output_fine_g) },
+    { key: 'silver', label: t('refining.col.silver'), tablet: false, wide: false, className: 'text-right tabular-nums', render: (r) => g(r.silver_output_fine_g) },
     { key: 'status', label: t('refining.col.status'), render: (r) => <JobStatus status={r.status} /> },
   ];
   return (

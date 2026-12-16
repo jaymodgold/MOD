@@ -110,9 +110,9 @@ export function Table({ columns, rows, loading, empty, onRowClick, rowLabel }) {
     );
   }
   if (phone && rows.length) return <Cards columns={columns} rows={rows} onRowClick={onRowClick} rowLabel={rowLabel} />;
-  // tablet: false hides a column below lg; wide: false hides it below xl. Tables of more than 8 columns
+  // tablet: false hides a column below lg; wide: false hides it below 2xl (1536px). Tables of more than 8 columns
   // use tighter cells (as the Stitch invoice and payment lists do), so they fit without scrolling sideways.
-  const hide = (c) => (c.tablet === false ? 'hidden lg:table-cell' : c.wide === false ? 'hidden xl:table-cell' : '');
+  const hide = (c) => (c.wide === false ? 'hidden 2xl:table-cell' : c.tablet === false ? 'hidden lg:table-cell' : '');
   const dense = columns.length > 8;
   const th = dense ? 'px-2.5 py-2.5' : 'px-4 py-3';
   // Stitch rows stay on one line; a column can allow wrapping with `wrap: true`.

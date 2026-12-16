@@ -151,13 +151,13 @@ function StockTab() {
       : []),
     { key: 'code', title: true, label: t('stock.col.code'), render: (r) => <span className="font-medium">{r.stock_code}</span> },
     { key: 'metal', label: t('stock.col.metal'), render: (r) => `${t(`stock.metals.${r.metal}`)} · ${t(`stock.types.${r.item_type}`)}` },
-    { key: 'serial', label: t('stock.col.serial'), tablet: false, render: (r) => r.serial_no ?? '—' },
+    { key: 'serial', label: t('stock.col.serial'), tablet: false, wide: false, render: (r) => r.serial_no ?? '—' },
     { key: 'office', label: t('stock.col.office'), render: (r) => r.location.code },
     { key: 'owner', label: t('stock.col.owner'), render: (r) => r.owner?.name ?? t('stock.company') },
-    { key: 'gross', label: t('stock.col.gross'), tablet: false, className: 'text-right tabular-nums', render: (r) => grams(r.gross_weight_g) },
+    { key: 'gross', label: t('stock.col.gross'), tablet: false, wide: false, className: 'text-right tabular-nums', render: (r) => grams(r.gross_weight_g) },
     { key: 'purity', label: t('stock.col.purity'), className: 'text-right tabular-nums', render: (r) => r.purity_pct ?? '—' },
     { key: 'fine', label: t('stock.col.fine'), className: 'text-right tabular-nums', render: (r) => grams(r.fine_weight_g) },
-    { key: 'cost', label: t('stock.col.cost'), tablet: false, className: 'text-right tabular-nums', render: (r) => (r.cost_amount != null ? money(r.cost_amount, r.cost_currency_code) : '—') },
+    { key: 'cost', label: t('stock.col.cost'), tablet: false, wide: false, className: 'text-right tabular-nums', render: (r) => (r.cost_amount != null ? money(r.cost_amount, r.cost_currency_code) : '—') },
     { key: 'status', label: t('stock.col.status'), render: (r) => <StockStatus status={r.status} /> },
   ];
   return (
