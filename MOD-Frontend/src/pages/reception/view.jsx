@@ -30,7 +30,7 @@ import { api } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 import { Attachments } from "@/components/attachments";
 import { BarsEditor, BarsTable } from "./bars";
-import { checkBars, diffBars, toPiece, toRow } from "./bar-rows";
+import { checkBars, diffBars, toPiece, toRow, withKarat } from "./bar-rows";
 import { StatusBadge } from "./parts";
 import { NewLotDialog } from "../lab/new-lot";
 
@@ -166,11 +166,13 @@ export default function ReceptionView() {
   const allTested = picked.length > 0 && picked.every((i) => i.lab_reports?.length);
   const testedBy = [...new Set(picked.flatMap((i) => (i.lab_reports ?? []).map((x) => x.lab?.id).filter(Boolean)))];
   const saveEdit = () => {
-    const errs = checkBars(rows, t);
+    // One purity per reception: with an agreed carat every bar takes it.
+    const fixedRows = withKarat(rows, r.agreed_karat == null ? "" : Number(r.agreed_karat));
+    const errs = checkBars(fixedRows, t);
     setBarErrors(errs);
     if (!rows.length) return toast.error(t("bars.none"));
     if (Object.keys(errs).length) return toast.error(t("bars.fix"));
-    saveBars.mutate(rows);
+    saveBars.mutate(fixedRows);
   };
   const details = [
     [

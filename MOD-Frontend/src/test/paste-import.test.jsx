@@ -20,6 +20,14 @@ describe('parseSlip', () => {
     ]);
   });
 
+  it('with one carat for the reception, a carat on the line is ignored', () => {
+    const { rows } = parseSlip('1000,5\t21.6\n500', '22', true);
+    expect(rows).toEqual([
+      { line: 1, weight: '1000.5', karat: '22' },
+      { line: 2, weight: '500', karat: '22' },
+    ]);
+  });
+
   it('flags bad weights and carats, and a missing carat without an agreed one', () => {
     const { rows } = parseSlip('12.3456\t22\n500\t25\n500');
     expect(rows.map((r) => r.error)).toEqual(['weight', 'karat', 'karat']);
@@ -62,13 +70,13 @@ describe('weigh-slip paste', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('button', { name: 'Add 0 bars' })).toBeDisabled();
     await userEvent.click(within(dialog).getByLabelText('Rows'));
-    await userEvent.paste('1000,5\t21.6\n500\n500\t30');
+    // The reception has one carat (22 K): a carat on a line is ignored, only the weight is read.
+    await userEvent.paste('1000,5\t21.6\n500\n12.3456');
     expect(within(dialog).getByText('3 lines read')).toBeInTheDocument();
     expect(within(dialog).getByText(/1 with a problem/)).toBeInTheDocument();
-    expect(within(dialog).getByText('Bad or missing carat')).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add 2 bars' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.getByTestId('rows')).toHaveTextContent('[["1000.5","21.6"],["500","22"]]');
+    expect(screen.getByTestId('rows')).toHaveTextContent('[["1000.5","22"],["500","22"]]');
   });
 });
 

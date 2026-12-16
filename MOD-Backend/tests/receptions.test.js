@@ -121,6 +121,23 @@ describe('reception by the Inventory Manager', () => {
     assert.equal((await manager.post('/api/bullion/receptions').send(reception({ agreed_karat: '25' }))).status, 400);
   });
 
+  test('the agent comes from the supplier/customer; a changed agreed carat reaches every bar', async () => {
+    const agent = (await admin.post('/api/agents').send({ name: 'Broker', commission_per_gram: '1', commission_currency: 'XOF' })).body.data;
+    const withAgent = (await admin.post('/api/parties').send({ party_type: 'supplier', entity_type: 'company', name: 'Broker Gold', agent_id: agent.id })).body.data;
+    // An agent sent by the caller is ignored: the party's own agent is used.
+    const r = (await manager.post('/api/bullion/receptions').send(reception({ party_id: withAgent.id, agent_id: null, agreed_karat: '22', items: [bar({ declared_karat: '22', declared_purity_pct: undefined }), bar({ declared_karat: '22', declared_purity_pct: undefined })] }))).body.data;
+    assert.equal(r.agent.id, agent.id);
+    const plain = (await manager.post('/api/bullion/receptions').send(reception({ agent_id: agent.id }))).body.data;
+    assert.equal(plain.agent, null);
+    // A new party brings its own agent; the same party keeps it.
+    const moved = (await manager.patch(`/api/bullion/receptions/${plain.id}`).send({ party_id: withAgent.id })).body.data;
+    assert.equal(moved.agent.id, agent.id);
+    // One purity: changing the agreed carat changes every bar.
+    const changed = (await manager.patch(`/api/bullion/receptions/${r.id}`).send({ agreed_karat: '21' })).body.data;
+    assert.deepEqual(changed.items.map((i) => i.declared_karat), ['21', '21']);
+    assert.equal(changed.items[0].declared_fine_weight_g, '875');
+  });
+
   test('pieces can be added and removed, but never the last one', async () => {
     const r = (await manager.post('/api/bullion/receptions').send(reception())).body.data;
     const added = (await manager.post(`/api/bullion/receptions/${r.id}/items`).send(bar({ item_type: 'scrap' }))).body.data;

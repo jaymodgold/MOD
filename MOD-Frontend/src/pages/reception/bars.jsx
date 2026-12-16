@@ -17,7 +17,7 @@ import { StatusBadge } from './parts';
 // agreed carat; purity = carat ÷ 24 and pure weight = weight × purity are worked out. Lab results
 // come later from the lab. (Office test, sampling and density fields stay unused.)
 
-function Totals({ rows, colSpan = 1 }) {
+function Totals({ rows, colSpan = 1, karatCol = true }) {
   const { t } = useTranslation();
   const w = rows.reduce((a, r) => a + (n(r.weight) ?? 0), 0);
   const p = rows.reduce((a, r) => a + (pure(r.weight, r.karat) ?? 0), 0);
@@ -27,7 +27,7 @@ function Totals({ rows, colSpan = 1 }) {
         {t('bars.total', { count: rows.length })}
       </td>
       <td className="px-3 py-2 text-right tabular-nums">{grams(w)}</td>
-      <td />
+      {karatCol && <td />}
       <td className="px-3 py-2 text-right tabular-nums">{grams(p)}</td>
     </tr>
   );
@@ -35,8 +35,10 @@ function Totals({ rows, colSpan = 1 }) {
 
 /** Editable bars: type weight and carat row by row; Enter on the last carat adds a bar. */
 /** With `title` the editor is a card as in Stitch ("Pieces"): title and the Add / Paste buttons in its header. */
-export function BarsEditor({ rows, onChange, defaultKarat, errors = {}, title }) {
+export function BarsEditor({ rows, onChange, defaultKarat, errors = {}, title, fixed: fixedProp }) {
   const { t } = useTranslation();
+  // With an agreed carat on the reception every bar has it: no carat is typed per bar.
+  const fixed = fixedProp ?? !!defaultKarat;
   const set = (key, field, value) => onChange(rows.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
   const add = () => onChange([...rows, newBar(defaultKarat)]);
   const remove = (key) => onChange(rows.filter((r) => r.key !== key));
@@ -56,7 +58,7 @@ export function BarsEditor({ rows, onChange, defaultKarat, errors = {}, title })
           aria-invalid={!!err}
           onChange={(e) => set(r.key, field, e.target.value.replace(',', '.'))}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && field === 'karat' && i === rows.length - 1) {
+            if (e.key === 'Enter' && field === (fixed ? 'weight' : 'karat') && i === rows.length - 1) {
               e.preventDefault();
               add();
             }
@@ -90,19 +92,19 @@ export function BarsEditor({ rows, onChange, defaultKarat, errors = {}, title })
             <tr>
               <th className="px-3 py-2 font-medium">{t('bars.refCol')}</th>
               <th className="px-3 py-2 text-right font-medium">{t('bars.weight')}</th>
-              <th className="px-3 py-2 text-right font-medium">{t('bars.karat')}</th>
+              {!fixed && <th className="px-3 py-2 text-right font-medium">{t('bars.karat')}</th>}
               <th className="px-3 py-2 text-right font-medium">{t('bars.pure')}</th>
               <th className="w-10" />
             </tr>
           </thead>
           <tbody className="divide-y">
             {rows.map((r, i) => {
-              const p = pure(r.weight, r.karat);
+              const p = pure(r.weight, fixed ? defaultKarat : r.karat);
               return (
                 <tr key={r.key} className="align-top">
                   <td className="px-3 py-2.5 whitespace-nowrap">{t('bars.ref', { n: i + 1 })}</td>
                   <td className="w-36 px-2 py-1.5">{cell(r, 'weight', i)}</td>
-                  <td className="w-28 px-2 py-1.5">{cell(r, 'karat', i)}</td>
+                  {!fixed && <td className="w-28 px-2 py-1.5">{cell(r, 'karat', i)}</td>}
                   <td className="px-3 py-2.5 text-right whitespace-nowrap text-muted-foreground tabular-nums">{p == null ? '—' : grams(p)}</td>
                   <td className="px-1 py-1 text-right">
                     {!r.locked && !r.tested && (
@@ -116,7 +118,7 @@ export function BarsEditor({ rows, onChange, defaultKarat, errors = {}, title })
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">
+                <td colSpan={fixed ? 4 : 5} className="px-3 py-6 text-center text-muted-foreground">
                   {t('bars.none')}
                 </td>
               </tr>
@@ -124,7 +126,7 @@ export function BarsEditor({ rows, onChange, defaultKarat, errors = {}, title })
           </tbody>
           {rows.length > 0 && (
             <tfoot>
-              <Totals rows={rows} />
+              <Totals rows={fixed ? rows.map((r) => ({ ...r, karat: defaultKarat })) : rows} karatCol={!fixed} />
             </tfoot>
           )}
         </table>

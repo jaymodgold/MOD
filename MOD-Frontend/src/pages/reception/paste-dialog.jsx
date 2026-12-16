@@ -12,7 +12,8 @@ import { parseSlip } from './paste';
 export function PasteBarsDialog({ defaultKarat, onAdd, onClose }) {
   const { t } = useTranslation();
   const [text, setText] = useState('');
-  const { rows } = parseSlip(text, defaultKarat);
+  const fixed = !!defaultKarat; // one purity for the whole reception: no carat per line
+  const { rows } = parseSlip(text, defaultKarat, fixed);
   const good = rows.filter((r) => !r.error);
   const bad = rows.length - good.length;
   const submit = (e) => {
@@ -23,7 +24,7 @@ export function PasteBarsDialog({ defaultKarat, onAdd, onClose }) {
   };
   return (
     <FormDialog open wide title={t('bars.pasteTitle')} description={t('bars.pasteText')} onClose={onClose} saving={!good.length} saveLabel={t('bars.pasteAdd', { count: good.length })} onSubmit={submit}>
-      <Field id="slip" label={t('bars.pasteLabel')} hint={defaultKarat ? t('bars.pasteKarat', { k: Number(defaultKarat) }) : undefined}>
+      <Field id="slip" label={t('bars.pasteLabel')} hint={defaultKarat ? t('bars.pasteFixed', { k: Number(defaultKarat) }) : undefined}>
         <Textarea id="slip" rows={8} className="font-mono text-sm" placeholder={'1000,50\t22\n999.8\t21.6\n1001,2'} value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
       {rows.length > 0 && (
@@ -38,7 +39,7 @@ export function PasteBarsDialog({ defaultKarat, onAdd, onClose }) {
                 <tr>
                   <th className="px-3 py-1.5 font-medium">{t('bars.pasteLine')}</th>
                   <th className="px-3 py-1.5 text-right font-medium">{t('bars.weight')}</th>
-                  <th className="px-3 py-1.5 text-right font-medium">{t('bars.karat')}</th>
+                  {!fixed && <th className="px-3 py-1.5 text-right font-medium">{t('bars.karat')}</th>}
                   <th className="px-3 py-1.5 text-right font-medium">{t('bars.pure')}</th>
                 </tr>
               </thead>
@@ -47,7 +48,7 @@ export function PasteBarsDialog({ defaultKarat, onAdd, onClose }) {
                   <tr key={r.line} className={r.error ? 'text-destructive' : ''}>
                     <td className="px-3 py-1.5">{r.line}</td>
                     <td className="px-3 py-1.5 text-right tabular-nums">{r.weight}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{r.karat || '—'}</td>
+                    {!fixed && <td className="px-3 py-1.5 text-right tabular-nums">{r.karat || '—'}</td>}
                     <td className="px-3 py-1.5 text-right tabular-nums">{r.error ? t(`bars.pasteErr.${r.error}`) : grams(pure(r.weight, r.karat))}</td>
                   </tr>
                 ))}

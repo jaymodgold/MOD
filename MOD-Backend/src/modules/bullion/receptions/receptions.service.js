@@ -31,11 +31,9 @@ async function checkParty(db, partyId) {
   if (!p.is_active || p.approval_status === 'rejected') throw badRequest('PARTY_INACTIVE', 'This supplier/customer is not active.');
 }
 
-async function checkAgent(db, agentId) {
-  if (!agentId) return;
-  const a = await db.agent.findUnique({ where: { id: agentId }, select: { is_active: true } });
-  if (!a) throw badRequest('BAD_REFERENCE', 'Agent not found.');
-  if (!a.is_active) throw badRequest('AGENT_INACTIVE', 'This agent is not active.');
+async function agentOfParty(db, partyId) {
+  const p = await db.party.findUnique({ where: { id: partyId }, select: { agent_id: true } });
+  return p?.agent_id ?? null;
 }
 
 /**
@@ -392,7 +390,8 @@ export async function create(user, body) {
       throw badRequest('INVENTORY_ONLY_OFFICE', `Office ${office.code} makes inventory-only receptions.`);
     }
     await checkParty(tx, header.party_id);
-    await checkAgent(tx, header.agent_id);
+    // The agent comes from the supplier/customer's own agent (decided 2026-12-16), not from the form.
+    header.agent_id = await agentOfParty(tx, header.party_id);
 
     const received_at = header.received_at ?? new Date();
     const reception = await tx.bullion_reception.create({
@@ -463,7 +462,9 @@ export async function update(user, id, data) {
   await prisma.$transaction(async (tx) => {
     const before = await editable(tx, user, id);
     if (data.party_id && data.party_id !== before.party_id) await checkParty(tx, data.party_id);
-    if (data.agent_id && data.agent_id !== before.agent_id) await checkAgent(tx, data.agent_id);
+    // A new supplier/customer brings its own agent along.
+    if (data.party_id && data.party_id !== before.party_id) data.agent_id = await agentOfParty(tx, data.party_id);
+    else delete data.agent_id;
     const changes = diff(before, data);
     if (!Object.keys(changes).length) return;
     await tx.bullion_reception.update({ where: { id }, data: { ...data, updated_at: new Date(), updated_by: user.id } });
@@ -472,6 +473,14 @@ export async function update(user, id, data) {
     }
     await writeAudit(tx, { userId: user.id, action: 'update', tableName: TABLE, recordId: id, changes });
   });
+  // One purity for the whole reception: a changed agreed carat goes to every bar not yet invoiced.
+  if (data.agreed_karat != null) {
+    const bars = await prisma.bullion_reception_item.findMany({ where: { reception_id: id, status: { not: 'invoiced' } }, orderBy: { line_no: 'asc' } });
+    for (const b of bars) {
+      if (b.declared_gross_weight_g == null || Number(b.declared_karat) === Number(data.agreed_karat)) continue;
+      await updateItem(user, id, b.id, { item_type: b.item_type, declared_gross_weight_g: b.declared_gross_weight_g, declared_karat: data.agreed_karat });
+    }
+  }
   return get(user, id);
 }
 

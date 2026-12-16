@@ -79,32 +79,35 @@ describe('receptions', () => {
     expect(calls).toHaveLength(0);
     expect(screen.getAllByText('Required').length).toBeGreaterThan(0);
     await userEvent.type(screen.getByLabelText('Weight (g) Barre 1'), '500');
-    expect(screen.getByLabelText('Carat Barre 1')).toHaveValue('22');
+    // One purity for the whole reception: no carat per bar, and no agent field (it comes from the supplier).
+    expect(screen.queryByLabelText('Carat Barre 1')).toBeNull();
+    expect(screen.queryByLabelText('Agent')).toBeNull();
     expect(screen.getAllByText('458.335').length).toBeGreaterThan(0);
-    await userEvent.type(screen.getByLabelText('Carat Barre 1'), '{Enter}');
+    await userEvent.type(screen.getByLabelText('Weight (g) Barre 1'), '{Enter}');
     await userEvent.type(screen.getByLabelText('Weight (g) Barre 2'), '250.5');
-    await userEvent.clear(screen.getByLabelText('Carat Barre 2'));
-    await userEvent.type(screen.getByLabelText('Carat Barre 2'), '21.5');
     expect(screen.getByText('Total · 2 bars')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save reception' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     const body = calls[0][1];
-    expect(body).toMatchObject({ metal: 'gold', entry_type: 'purchase', party_id: 5, agent_id: null, agreed_karat: '22' });
+    expect(body).toMatchObject({ metal: 'gold', entry_type: 'purchase', party_id: 5, agreed_karat: '22' });
+    expect(body.agent_id).toBeUndefined();
     expect(body.location_id).toBeUndefined();
     expect(body.items).toEqual([
       { item_type: 'bar', declared_gross_weight_g: '500', declared_karat: '22' },
-      { item_type: 'bar', declared_gross_weight_g: '250.5', declared_karat: '21.5' },
+      { item_type: 'bar', declared_gross_weight_g: '250.5', declared_karat: '22' },
     ]);
     expect(await screen.findByRole('heading', { name: 'BKO-RC-2026-00001' })).toBeInTheDocument();
   });
 
-  it('refuses a carat above 24', async () => {
+  it('needs the reception carat, and refuses one above 24', async () => {
     const calls = setup();
     renderApp('/bullion/reception/new');
     await userEvent.type(await screen.findByLabelText('Weight (g) Barre 1'), '100');
-    await userEvent.type(screen.getByLabelText('Carat Barre 1'), '25');
     await userEvent.click(screen.getByLabelText('Supplier/customer'));
     await userEvent.click(await screen.findByRole('option', { name: /Emirates Bullion/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save reception' }));
+    expect(await screen.findByText('Required')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Agreed carat'), '25');
     await userEvent.click(screen.getByRole('button', { name: 'Save reception' }));
     expect(await screen.findByText('A carat above 0 and up to 24, up to 3 decimals.')).toBeInTheDocument();
     expect(calls).toHaveLength(0);

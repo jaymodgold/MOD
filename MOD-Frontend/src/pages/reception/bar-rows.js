@@ -22,6 +22,8 @@ export function diffBars(items, rows) {
     remove: items.filter((i) => !kept.has(i.id)),
   };
 }
+/** One purity for the whole reception: with an agreed carat every bar takes it. */
+export const withKarat = (rows, k) => (k ? rows.map((r) => ({ ...r, karat: String(k) })) : rows);
 /** Row → API piece. */
 export const toPiece = (r) => ({ item_type: 'bar', declared_gross_weight_g: r.weight, declared_karat: r.karat });
 

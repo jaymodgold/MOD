@@ -20,17 +20,17 @@ import { Field } from '../setup/common';
 import { PickFiles } from './pick-files';
 import { Segmented } from '../rates/chart';
 import { BarsEditor } from './bars';
-import { checkBars, newBar, toPiece } from './bar-rows';
+import { checkBars, newBar, toPiece, withKarat } from './bar-rows';
 
 // New reception (Stitch "MOD Gold — New reception"), a full page. Bars follow the Gold Settlement
 // Ledger: Barre 1, 2… with weight and agreed carat, typed in rows and saved with the reception; on edit only the details change (pieces are changed on the
 // reception's own page). Metal, entry type and office are fixed once saved.
 
 const NONE = '__none';
-const blank = { metal: 'gold', entry_type: 'purchase', location_id: '', party_id: '', agent_id: '', received_at: '', agreed_karat: '', delivered_by_name: '', delivered_by_phone: '', remarks: '' };
+const blank = { metal: 'gold', entry_type: 'purchase', location_id: '', party_id: '', received_at: '', agreed_karat: '', delivered_by_name: '', delivered_by_phone: '', remarks: '' };
 const orNull = (v) => (v === '' || v == null ? null : v);
 // Server rule codes → the field they belong to.
-const FIELD_OF = { PARTY_INACTIVE: 'party_id', AGENT_INACTIVE: 'agent_id', OFFICE_INACTIVE: 'location_id', OFFICE_REQUIRED: 'location_id', INVENTORY_ONLY_OFFICE: 'entry_type' };
+const FIELD_OF = { PARTY_INACTIVE: 'party_id', OFFICE_INACTIVE: 'location_id', OFFICE_REQUIRED: 'location_id', INVENTORY_ONLY_OFFICE: 'entry_type' };
 
 function Choice({ name, control, label, options, disabled, rules, error, placeholder }) {
   return (
@@ -72,7 +72,6 @@ export default function ReceptionFormPage() {
   const existing = useQuery({ queryKey: ['receptions', 'one', id], queryFn: async () => (await api(`/bullion/receptions/${id}`)).data, enabled: !isNew });
   const offices = useQuery({ queryKey: ['locations', 'active'], queryFn: async () => (await api('/locations?status=active')).data, enabled: isNew && allOffices });
   const parties = useQuery({ queryKey: ['parties', 'pick'], queryFn: async () => (await api('/parties?status=active&page_size=200')).data });
-  const agents = useQuery({ queryKey: ['agents', 'active'], queryFn: async () => (await api('/agents?status=active&page_size=200')).data });
 
   const { register, control, handleSubmit, reset, setValue, setError, formState: { errors } } = useForm({ defaultValues: { ...blank, received_at: toLocalInput() } });
   const [locationId, agreedKarat] = useWatch({ control, name: ['location_id', 'agreed_karat'] });
@@ -80,7 +79,7 @@ export default function ReceptionFormPage() {
     const r = existing.data;
     if (r) {
       reset({
-        metal: r.metal, entry_type: r.entry_type, location_id: String(r.location.id), party_id: String(r.party.id), agent_id: r.agent ? String(r.agent.id) : '',
+        metal: r.metal, entry_type: r.entry_type, location_id: String(r.location.id), party_id: String(r.party.id),
         received_at: toLocalInput(r.received_at), agreed_karat: r.agreed_karat == null ? '' : String(Number(r.agreed_karat)), delivered_by_name: r.delivered_by_name ?? '', delivered_by_phone: r.delivered_by_phone ?? '', remarks: r.remarks ?? '',
       });
     }
@@ -97,7 +96,7 @@ export default function ReceptionFormPage() {
     meta: { silent: true },
     mutationFn: (v) => {
       const header = {
-        party_id: Number(v.party_id), agent_id: v.agent_id ? Number(v.agent_id) : null,
+        party_id: Number(v.party_id), // the agent comes from the supplier/customer, on the server
         received_at: v.received_at ? new Date(v.received_at).toISOString() : undefined,
         agreed_karat: orNull(v.agreed_karat),
         delivered_by_name: orNull(v.delivered_by_name), delivered_by_phone: orNull(v.delivered_by_phone), remarks: orNull(v.remarks),
@@ -105,7 +104,7 @@ export default function ReceptionFormPage() {
       if (!isNew) return api(`/bullion/receptions/${id}`, { method: 'PATCH', body: header });
       return api('/bullion/receptions', {
         method: 'POST',
-        body: { ...header, metal: v.metal, entry_type: v.entry_type, ...(allOffices && { location_id: Number(v.location_id) }), items: bars.map(toPiece) },
+        body: { ...header, metal: v.metal, entry_type: v.entry_type, ...(allOffices && { location_id: Number(v.location_id) }), items: withKarat(bars, v.agreed_karat).map(toPiece) },
       }).then(async (res) => {
         for (const f of files) {
           const body = new FormData();
@@ -135,12 +134,11 @@ export default function ReceptionFormPage() {
   if (existing.data && !partyOptions.some((o) => o.value === String(existing.data.party.id))) {
     partyOptions.push({ value: String(existing.data.party.id), label: existing.data.party.name });
   }
-  const agentOptions = [{ value: NONE, label: t('parties.direct') }, ...(agents.data ?? []).map((a) => ({ value: String(a.id), label: `${a.name} (${a.agent_code})` }))];
 
   const submit = handleSubmit((v) => {
     if (isNew) {
       if (!bars.length) return toast.error(t('reception.needPiece'));
-      const errs = checkBars(bars, t);
+      const errs = checkBars(withKarat(bars, v.agreed_karat), t);
       setBarErrors(errs);
       if (Object.keys(errs).length) return toast.error(t('bars.fix'));
     }
@@ -214,8 +212,17 @@ export default function ReceptionFormPage() {
             </Field>
           </div>
           <div className="sm:col-span-3">
-            <Field id="agent_id" label={t('parties.agent')} error={errors.agent_id?.message}>
-              <Choice name="agent_id" control={control} label={t('parties.agent')} options={agentOptions} placeholder={t('parties.direct')} />
+            <Field id="agreed_karat" label={t('bars.agreed')} error={errors.agreed_karat?.message} hint={t('bars.agreedHint')}>
+              <Input
+                id="agreed_karat"
+                inputMode="decimal"
+                placeholder="22"
+                {...register('agreed_karat', {
+                  required: isNew ? t('signIn.required') : false,
+                  pattern: { value: /^\d+(\.\d{1,3})?$/, message: t('bars.badKarat') },
+                  validate: (x) => !x || (Number(x) > 0 && Number(x) <= 24) || t('bars.badKarat'),
+                })}
+              />
             </Field>
           </div>
           {allOffices && (
@@ -244,22 +251,6 @@ export default function ReceptionFormPage() {
               <Input id="delivered_by_phone" type="tel" {...register('delivered_by_phone')} />
             </Field>
           </div>
-          <div className="sm:col-span-2">
-            <Field id="agreed_karat" label={t('bars.agreed')} error={errors.agreed_karat?.message} hint={t('bars.agreedHint')}>
-              <Input
-                id="agreed_karat"
-                inputMode="decimal"
-                placeholder="22"
-                {...register('agreed_karat', {
-                  pattern: { value: /^\d+(\.\d{1,3})?$/, message: t('bars.badKarat') },
-                  validate: (x) => !x || (Number(x) > 0 && Number(x) <= 24) || t('bars.badKarat'),
-                  // New bars start with it; unsaved bars that are empty or still carry the old agreed
-                  // carat follow it. Saved bars and carats typed by hand keep their value.
-                  onChange: (e) => setBars((rows) => rows.map((r) => (!r.id && (!r.karat || r.karat === (agreedKarat ?? '')) ? { ...r, karat: e.target.value } : r))),
-                })}
-              />
-            </Field>
-          </div>
           {isNew && (
             <div className="sm:col-span-2">
               <Field id="files" label={t('reception.photosDocs')}>
@@ -274,7 +265,7 @@ export default function ReceptionFormPage() {
           </div>
         </div>
       </section>
-      {isNew && <BarsEditor title={t('bars.title')} rows={bars} onChange={setBars} defaultKarat={agreedKarat} errors={barErrors} />}
+      {isNew && <BarsEditor title={t('bars.title')} rows={bars} onChange={setBars} defaultKarat={agreedKarat} fixed errors={barErrors} />}
     </form>
   );
 }
