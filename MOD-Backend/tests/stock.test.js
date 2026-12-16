@@ -135,5 +135,7 @@ describe('bullion stock adjustments', () => {
     const sum = (await accounts.get('/api/bullion/stock/summary')).body.data;
     const kysGold = sum.find((x) => x.location.code === 'KYS' && x.metal === 'gold');
     assert.ok(Number(kysGold.held_fine_weight_g) >= 99.5);
+    assert.equal(typeof kysGold.by_type, 'object'); // company fine grams per bar / scrap / sample
+    assert.equal(typeof kysGold.in_transit_pieces, 'number');
   });
 });

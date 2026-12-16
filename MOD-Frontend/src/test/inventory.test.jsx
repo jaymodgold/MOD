@@ -20,7 +20,7 @@ const bar = {
   cost_amount: '50000000', cost_currency_code: 'XOF', status: 'in_stock', created_at: '2026-12-01T10:00:00Z', location: office, owner: null, held_for_party: false, reception: { id: 7, reception_no: 'BKO-RC-2026-00007', line_no: 1 },
 };
 const held = { ...bar, id: 12, stock_code: 'BKO-AU-0002', serial_no: null, cost_amount: null, owner: { id: 5, party_code: 'P-00005', name: 'Held Owner' }, held_for_party: true, reception: null };
-const summary = [{ location: office, metal: 'gold', pieces: 2, net_weight_g: '2000', fine_weight_g: '999.5', held_fine_weight_g: '999.5', in_transit_fine_weight_g: '0', cost_amount: '50000000' }];
+const summary = [{ location: office, metal: 'gold', pieces: 2, net_weight_g: '2000', fine_weight_g: '999.5', held_fine_weight_g: '999.5', in_transit_fine_weight_g: '0', in_transit_pieces: 0, by_type: { bar: '999.5' }, cost_amount: '50000000' }];
 
 function setup(u = manager, over = {}) {
   const calls = [];
@@ -59,8 +59,9 @@ describe('inventory', () => {
   it('shows tiles and the pieces list; in-stock pieces can be ticked; only held ones returned', async () => {
     setup();
     renderApp('/bullion/inventory');
-    const tile = await screen.findByRole('region', { name: 'BKO Gold' });
-    expect(within(tile).getByText('2 pieces')).toBeInTheDocument();
+    expect(await screen.findByText('Gold fine g')).toBeInTheDocument(); // the four totals cards
+    const matrix = await screen.findByRole('region', { name: 'Totals by office × type' });
+    expect(within(matrix).getByRole('button', { name: 'BKO Gold Bar' })).toHaveTextContent('999.50');
     expect(await screen.findByRole('row', { name: 'BKO-AU-0001' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Select BKO-AU-0002' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select BKO-AU-0001' }));

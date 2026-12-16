@@ -21,6 +21,7 @@ export default {
       transit: 'En transit',
       cost: 'Coût',
     },
+    sum: { gold: 'Or fin g', silver: 'Argent fin g', pieces: 'Pièces', cost: 'Coût du stock', held: '{{g}} g détenus pour des tiers', inStock: '{{n}} en stock', inTransit: '{{n}} en transit', costNote: 'Stock de la société au coût', matrix: 'Totaux par bureau × type', matrixHint: 'Cliquez une case pour filtrer les pièces ci-dessous', clear: 'Effacer le filtre' },
     noSummary: 'Aucun stock dans vos bureaux.',
     col: { code: 'Code stock', metal: 'Métal', type: 'Type', serial: 'N° de série', office: 'Bureau', owner: 'Propriétaire', gross: 'Brut g', net: 'Net g', purity: 'Titre %', fine: 'Fin g', cost: 'Coût', status: 'Statut' },
     company: 'MOD Gold',

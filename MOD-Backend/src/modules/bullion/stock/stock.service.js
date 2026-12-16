@@ -312,24 +312,28 @@ export async function list(user, { search, metal, status, item_type, ownership, 
 export async function summary(user) {
   const rows = await prisma.bullion_inventory.findMany({
     where: { ...officeWhere(user, MODULE), status: { in: ['in_stock', 'in_transit'] } },
-    select: { metal: true, status: true, owner_party_id: true, net_weight_g: true, fine_weight_g: true, cost_amount: true, location: { select: { id: true, code: true } } },
+    select: { metal: true, status: true, item_type: true, owner_party_id: true, net_weight_g: true, fine_weight_g: true, cost_amount: true, location: { select: { id: true, code: true } } },
   });
   const map = new Map();
   for (const r of rows) {
     const key = `${r.location.id}|${r.metal}`;
-    const e = map.get(key) ?? { location: r.location, metal: r.metal, pieces: 0, net_weight_g: D(0), fine_weight_g: D(0), held_fine_weight_g: D(0), in_transit_fine_weight_g: D(0), cost_amount: D(0) };
+    const e = map.get(key) ?? { location: r.location, metal: r.metal, pieces: 0, net_weight_g: D(0), fine_weight_g: D(0), held_fine_weight_g: D(0), in_transit_fine_weight_g: D(0), cost_amount: D(0), in_transit_pieces: 0, by_type: {} };
     e.pieces += 1;
     e.net_weight_g = e.net_weight_g.plus(r.net_weight_g ?? 0);
     if (r.owner_party_id) e.held_fine_weight_g = e.held_fine_weight_g.plus(r.fine_weight_g ?? 0);
     else {
       e.fine_weight_g = e.fine_weight_g.plus(r.fine_weight_g ?? 0);
+      e.by_type[r.item_type] = (e.by_type[r.item_type] ?? D(0)).plus(r.fine_weight_g ?? 0); // company fine grams per bar / scrap / sample
       e.cost_amount = e.cost_amount.plus(r.cost_amount ?? 0); // held stock has no cost
     }
-    if (r.status === 'in_transit') e.in_transit_fine_weight_g = e.in_transit_fine_weight_g.plus(r.fine_weight_g ?? 0);
+    if (r.status === 'in_transit') {
+      e.in_transit_fine_weight_g = e.in_transit_fine_weight_g.plus(r.fine_weight_g ?? 0);
+      e.in_transit_pieces += 1;
+    }
     map.set(key, e);
   }
   const WEIGHTS = ['net_weight_g', 'fine_weight_g', 'held_fine_weight_g', 'in_transit_fine_weight_g', 'cost_amount'];
-  return [...map.values()].map((e) => ({ ...e, ...Object.fromEntries(WEIGHTS.map((k) => [k, e[k].toString()])) }));
+  return [...map.values()].map((e) => ({ ...e, ...Object.fromEntries(WEIGHTS.map((k) => [k, e[k].toString()])), by_type: Object.fromEntries(Object.entries(e.by_type).map(([k, v]) => [k, v.toString()])) }));
 }
 
 export async function get(user, id) {

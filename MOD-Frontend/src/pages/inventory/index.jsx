@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Download, Flame, PackageCheck, Plus, Truck, Undo2 } from 'lucide-react';
+import { Coins, Download, Flame, Package, PackageCheck, Plus, Truck, Undo2, Wallet } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
+import { cn } from '@/lib/utils';
 import { grams, money } from '@/lib/format';
 import { PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
 import { download } from '../ledger/csv';
@@ -43,38 +44,98 @@ function Filter({ label, value, onChange, options }) {
   );
 }
 
-function Tile({ label, value, sub }) {
-  return (
-    <div className="space-y-1">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-semibold tabular-nums">{value}</p>
-      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-    </div>
-  );
-}
+const TYPES_SHOWN = ['bar', 'scrap', 'sample'];
 
-function Summary({ rows, loading }) {
+/**
+ * Stitch summary: four totals cards and the office x metal x type table. Clicking a cell filters the
+ * pieces list below to that office, metal and type; clicking it again clears the filter.
+ */
+function Summary({ rows, loading, f, onPick }) {
   const { t } = useTranslation();
   if (loading) return null;
   if (!rows.length) return <p className="rounded-lg border bg-card px-5 py-6 text-sm text-muted-foreground">{t('stock.noSummary')}</p>;
+  const sum = (list, k) => list.reduce((a, r) => a + Number(r[k] ?? 0), 0);
+  const metal = (m) => rows.filter((r) => r.metal === m);
+  const pieces = sum(rows, 'pieces');
+  const transit = sum(rows, 'in_transit_pieces');
+  const cards = [
+    [t('stock.sum.gold'), Coins, `${grams(sum(metal('gold'), 'fine_weight_g'), 2)} g`, t('stock.sum.held', { g: grams(sum(metal('gold'), 'held_fine_weight_g'), 2) })],
+    [t('stock.sum.silver'), Coins, `${grams(sum(metal('silver'), 'fine_weight_g'), 2)} g`, t('stock.sum.held', { g: grams(sum(metal('silver'), 'held_fine_weight_g'), 2) })],
+    [t('stock.sum.pieces'), Package, String(pieces), `${t('stock.sum.inStock', { n: pieces - transit })} · ${t('stock.sum.inTransit', { n: transit })}`],
+    [t('stock.sum.cost'), Wallet, grams(sum(rows, 'cost_amount'), 2), t('stock.sum.costNote')],
+  ];
+  const offices = [...new Map(rows.map((r) => [r.location.id, r.location])).values()];
+  const cell = (loc, m, type) => rows.find((r) => r.location.id === loc.id && r.metal === m)?.by_type?.[type];
+  const active = (loc, m, type) => f.location_id === String(loc.id) && f.metal === m && f.item_type === type;
+  const filtering = f.location_id !== ALL || f.metal !== ALL || f.item_type !== ALL;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {rows.map((r) => (
-        <section key={`${r.location.id}-${r.metal}`} aria-label={`${r.location.code} ${t(`stock.metals.${r.metal}`)}`} className="space-y-3 rounded-lg border bg-card p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold">
-              {r.location.code} · {t(`stock.metals.${r.metal}`)}
-            </h2>
-            <span className="text-xs text-muted-foreground">{t('stock.tile.pieces', { count: r.pieces })}</span>
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map(([label, Icon, value, note]) => (
+          <div key={label} className="rounded-lg border bg-card p-4 shadow-sm">
+            <p className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+              {label} <Icon className="size-[18px]" />
+            </p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{note}</p>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Tile label={t('stock.tile.fine')} value={`${grams(r.fine_weight_g)} g`} />
-            <Tile label={t('stock.tile.held')} value={`${grams(r.held_fine_weight_g)} g`} />
-            <Tile label={t('stock.tile.transit')} value={`${grams(r.in_transit_fine_weight_g)} g`} />
-            <Tile label={t('stock.tile.cost')} value={grams(r.cost_amount, 2)} />
+        ))}
+      </div>
+      <section className="overflow-hidden rounded-lg border bg-card shadow-sm" aria-label={t('stock.sum.matrix')}>
+        <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+          <div>
+            <h2 className="text-base font-semibold">{t('stock.sum.matrix')}</h2>
+            <p className="text-xs text-muted-foreground">{t('stock.sum.matrixHint')}</p>
           </div>
-        </section>
-      ))}
+          {filtering && (
+            <button type="button" className="text-xs font-medium text-muted-foreground underline hover:text-foreground" onClick={() => onPick({ location_id: ALL, metal: ALL, item_type: ALL })}>
+              {t('stock.sum.clear')}
+            </button>
+          )}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-muted text-left text-xs text-muted-foreground">
+              <tr>
+                <th className="px-4 py-2 font-medium">{t('stock.col.office')}</th>
+                {['gold', 'silver'].flatMap((m) =>
+                  TYPES_SHOWN.map((type) => (
+                    <th key={`${m}${type}`} className="px-3 py-2 text-right font-medium whitespace-nowrap">
+                      {t(`stock.metals.${m}`)} · {t(`stock.types.${type}`)} (g)
+                    </th>
+                  )),
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {offices.map((loc) => (
+                <tr key={loc.id}>
+                  <td className="px-4 py-2 font-medium">{loc.code}</td>
+                  {['gold', 'silver'].flatMap((m) =>
+                    TYPES_SHOWN.map((type) => {
+                      const v = Number(cell(loc, m, type) ?? 0);
+                      const on = active(loc, m, type);
+                      return (
+                        <td key={`${m}${type}`} className="p-1 text-right">
+                          <button
+                            type="button"
+                            aria-pressed={on}
+                            aria-label={`${loc.code} ${t(`stock.metals.${m}`)} ${t(`stock.types.${type}`)}`}
+                            className={cn('w-full rounded px-2 py-1.5 text-right tabular-nums transition-colors hover:bg-secondary', on && 'bg-success-soft font-semibold')}
+                            onClick={() => onPick(on ? { location_id: ALL, metal: ALL, item_type: ALL } : { location_id: String(loc.id), metal: m, item_type: type })}
+                          >
+                            {v ? grams(v, 2) : '—'}
+                          </button>
+                        </td>
+                      );
+                    }),
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }
@@ -106,6 +167,11 @@ function StockTab() {
   const total = list.data?.total ?? 0;
   const set = (k) => (v) => {
     setF((o) => ({ ...o, [k]: v }));
+    setPage(1);
+    setTicked(new Map());
+  };
+  const pick = (x) => {
+    setF((o) => ({ ...o, ...x }));
     setPage(1);
     setTicked(new Map());
   };
@@ -167,7 +233,7 @@ function StockTab() {
           <Download /> {t('stock.exportCsv')}
         </Button>
       </div>
-      <Summary rows={summary.data ?? []} loading={summary.isPending} />
+      <Summary rows={summary.data ?? []} loading={summary.isPending} f={f} onPick={pick} />
       <FilterBar>
         <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={f.search} onChange={set('search')} placeholder={t('stock.search')} />
         <Filter label={t('stock.metal')} value={f.metal} onChange={set('metal')} options={opts(METALS, 'metals')} />
