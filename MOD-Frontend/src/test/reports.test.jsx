@@ -57,8 +57,8 @@ describe('reports', () => {
   it('the centre shows only the reports the user may see', async () => {
     setup(stockOnly);
     renderApp('/bullion/reports');
-    expect(await screen.findByRole('link', { name: /Stock valuation/ })).toHaveAttribute('href', '/bullion/reports/stock');
-    expect(screen.queryByRole('link', { name: /Bullion positions/ })).toBeNull();
+    expect(await screen.findByRole('link', { name: /Stock and valuation/ })).toHaveAttribute('href', '/bullion/reports/stock');
+    expect(screen.queryByRole('link', { name: /Positions/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /Party balances/ })).toBeNull();
   });
 
@@ -102,14 +102,14 @@ describe('reports', () => {
   it('a report the user may not see goes back to the centre', async () => {
     setup(stockOnly);
     renderApp('/bullion/reports/positions');
-    expect(await screen.findByRole('link', { name: /Stock valuation/ })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Stock and valuation/ })).toBeInTheDocument();
   });
 
   it('prints a report', async () => {
     setup();
     window.print = () => {};
     renderApp('/print/bullion/report/positions');
-    expect(await screen.findByRole('heading', { name: 'Bullion positions' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Positions' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'Gold Supplier' })).toBeInTheDocument();
   });
 });

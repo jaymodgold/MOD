@@ -3,6 +3,7 @@ export default {
   reports: {
     title: 'Rapports',
     subtitle: 'Rapports lingots de vos bureaux. Téléchargez vers Excel (CSV) ou imprimez.',
+    sections: { bullion: 'Or et argent', money: 'Argent' },
     names: {
       'profit-loss': 'Pertes et profits',
       'daily-closing': 'Clôture journalière',

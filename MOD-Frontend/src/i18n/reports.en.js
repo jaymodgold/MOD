@@ -3,13 +3,14 @@ export default {
   reports: {
     title: 'Reports',
     subtitle: 'Bullion reports for your offices. Download to Excel (CSV) or print.',
+    sections: { bullion: 'Bullion', money: 'Money' },
     names: {
       'profit-loss': 'Profit and losses',
       'daily-closing': 'Daily closing',
       'audit-log': 'Audit log',
-      positions: 'Bullion positions',
+      positions: 'Positions',
       'purchases-sales': 'Purchases and sales',
-      stock: 'Stock valuation',
+      stock: 'Stock and valuation',
       'cash-book': 'Cash and bank book',
       balances: 'Party balances',
     },
