@@ -666,7 +666,7 @@ model bullion_reception {
   created_by                               Int?
   updated_by                               Int?
   agreed_karat                             Decimal?                 @db.Decimal(6, 3)
-  agreed_purity_pct                        Decimal?                 @db.Decimal(6, 3)
+  agreed_purity_ppt                        Decimal?                 @db.Decimal(7, 3)
   ledger_ref                               String?                  @unique(map: "uq_bullion_reception_ledger_ref", where: raw("(ledger_ref IS NOT NULL)"))
   bullion_invoice                          bullion_invoice[]
   agent                                    agent?                   @relation(fields: [agent_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_reception_agent_id")

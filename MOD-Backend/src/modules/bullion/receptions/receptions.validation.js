@@ -12,6 +12,9 @@ const weight = decimal({ places: 3 }).nullish(); // grams
 const pct = decimal({ places: 3 })
   .refine((v) => Number(v) <= 100, 'At most 100.')
   .nullish();
+const ppt = decimal({ places: 3 })
+  .refine((v) => Number(v) <= 1000, 'At most 1000.')
+  .nullish();
 const karat = decimal({ places: 3 })
   .refine((v) => Number(v) <= 24, 'At most 24.')
   .nullish();
@@ -50,7 +53,7 @@ const header = {
   agent_id: z.coerce.number().int().positive().nullish(),
   received_at: z.coerce.date().optional(),
   agreed_karat: karat.refine((v) => v == null || Number(v) > 0, 'More than 0.'), // optional; new bars start with it
-  agreed_purity_pct: pct.refine((v) => v == null || Number(v) > 0, 'More than 0.'), // optional; stored and shown only
+  agreed_purity_ppt: ppt.refine((v) => v == null || Number(v) > 0, 'More than 0.'), // per mille (995); optional; stored and shown only
   delivered_by_name: optionalText(200),
   delivered_by_phone: optionalText(50),
   remarks: optionalText(1000),

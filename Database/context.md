@@ -800,8 +800,8 @@ time. Production hosting (shared host with Node.js and PostgreSQL) is still open
 **B2.6 (2026-12-16, committed and pushed to `origin/main`):** reception changes asked by the owner.
 (1) The reception form has no agent field: the server takes the agent from the supplier/customer
 (`party.agent_id`) on create and when the supplier is changed; a sent `agent_id` is ignored.
-(2) New optional `bullion_reception.agreed_purity_pct` (percent, above 0 and up to 100; migration
-`Database/migrations/2026-12-16_b2.6_reception_agreed_purity.sql`, also in schema.sql and Prisma). It is
+(2) New optional `bullion_reception.agreed_purity_ppt` (per mille, e.g. 995, above 0 and up to 1000; B2.7 renamed it from a percent column; migrations
+`2026-12-16_b2.6_...sql` and `2026-12-16_b2.7_reception_agreed_purity_ppt.sql`, also in schema.sql and Prisma). It is
 stored and shown only (form, reception page, slip); no calculation uses it. **Carat and purity are different
 things:** the agreed carat and the carat on each bar stay exactly as before (a first attempt that merged them
 was undone the same day). Applied to the local Docker database and to the TiDB cloud database; the local

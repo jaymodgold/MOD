@@ -74,7 +74,7 @@ describe('receptions', () => {
     await screen.findByRole('heading', { name: 'New reception' });
     await userEvent.click(screen.getByLabelText('Supplier/customer'));
     await userEvent.click(await screen.findByRole('option', { name: /Emirates Bullion/ }));
-    await userEvent.type(screen.getByLabelText('Agreed purity (%)'), '99.5');
+    await userEvent.type(screen.getByLabelText('Agreed purity (‰)'), '995');
     await userEvent.type(screen.getByLabelText('Agreed carat'), '22');
     await userEvent.click(screen.getByRole('button', { name: 'Save reception' }));
     expect(calls).toHaveLength(0);
@@ -90,7 +90,7 @@ describe('receptions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save reception' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     const body = calls[0][1];
-    expect(body).toMatchObject({ metal: 'gold', entry_type: 'purchase', party_id: 5, agreed_karat: '22', agreed_purity_pct: '99.5' });
+    expect(body).toMatchObject({ metal: 'gold', entry_type: 'purchase', party_id: 5, agreed_karat: '22', agreed_purity_ppt: '995' });
     expect(body.agent_id).toBeUndefined(); // the agent comes from the supplier
     expect(body.location_id).toBeUndefined();
     expect(body.items).toEqual([

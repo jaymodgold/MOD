@@ -285,7 +285,7 @@ const select = {
   status: true,
   received_at: true,
   agreed_karat: true,
-  agreed_purity_pct: true,
+  agreed_purity_ppt: true,
   delivered_by_name: true,
   delivered_by_phone: true,
   remarks: true,

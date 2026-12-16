@@ -92,10 +92,10 @@ export default function ReceptionSlip() {
             <dt className="text-paper-muted">{t('parties.agent')}</dt>
             <dd className="font-medium">{r.agent ? `${r.agent.name} (${r.agent.agent_code})` : t('parties.direct')}</dd>
           </div>
-          {r.agreed_purity_pct != null && (
+          {r.agreed_purity_ppt != null && (
             <div>
               <dt className="text-paper-muted">{t('bars.agreedPurity')}</dt>
-              <dd className="font-medium">{Number(r.agreed_purity_pct)} %</dd>
+              <dd className="font-medium">{Number(r.agreed_purity_ppt)} ‰</dd>
             </div>
           )}
         </dl>

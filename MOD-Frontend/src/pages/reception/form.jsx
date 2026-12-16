@@ -27,7 +27,7 @@ import { checkBars, newBar, toPiece } from './bar-rows';
 // reception's own page). Metal, entry type and office are fixed once saved.
 
 const NONE = '__none';
-const blank = { metal: 'gold', entry_type: 'purchase', location_id: '', party_id: '', received_at: '', agreed_purity_pct: '', agreed_karat: '', delivered_by_name: '', delivered_by_phone: '', remarks: '' };
+const blank = { metal: 'gold', entry_type: 'purchase', location_id: '', party_id: '', received_at: '', agreed_purity_ppt: '', agreed_karat: '', delivered_by_name: '', delivered_by_phone: '', remarks: '' };
 const orNull = (v) => (v === '' || v == null ? null : v);
 // Server rule codes → the field they belong to.
 const FIELD_OF = { PARTY_INACTIVE: 'party_id',OFFICE_INACTIVE: 'location_id', OFFICE_REQUIRED: 'location_id', INVENTORY_ONLY_OFFICE: 'entry_type' };
@@ -80,7 +80,7 @@ export default function ReceptionFormPage() {
     if (r) {
       reset({
         metal: r.metal, entry_type: r.entry_type, location_id: String(r.location.id), party_id: String(r.party.id),
-        received_at: toLocalInput(r.received_at), agreed_purity_pct: r.agreed_purity_pct == null ? '' : String(Number(r.agreed_purity_pct)), agreed_karat: r.agreed_karat == null ? '' : String(Number(r.agreed_karat)), delivered_by_name: r.delivered_by_name ?? '', delivered_by_phone: r.delivered_by_phone ?? '', remarks: r.remarks ?? '',
+        received_at: toLocalInput(r.received_at), agreed_purity_ppt: r.agreed_purity_ppt == null ? '' : String(Number(r.agreed_purity_ppt)), agreed_karat: r.agreed_karat == null ? '' : String(Number(r.agreed_karat)), delivered_by_name: r.delivered_by_name ?? '', delivered_by_phone: r.delivered_by_phone ?? '', remarks: r.remarks ?? '',
       });
     }
   }, [existing.data, reset]);
@@ -98,7 +98,7 @@ export default function ReceptionFormPage() {
       const header = {
         party_id: Number(v.party_id), // the agent comes from the supplier/customer, on the server
         received_at: v.received_at ? new Date(v.received_at).toISOString() : undefined,
-        agreed_purity_pct: orNull(v.agreed_purity_pct),
+        agreed_purity_ppt: orNull(v.agreed_purity_ppt),
         agreed_karat: orNull(v.agreed_karat),
         delivered_by_name: orNull(v.delivered_by_name), delivered_by_phone: orNull(v.delivered_by_phone), remarks: orNull(v.remarks),
       };
@@ -239,14 +239,14 @@ export default function ReceptionFormPage() {
             </Field>
           </div>
           <div className="sm:col-span-2">
-            <Field id="agreed_purity_pct" label={t('bars.agreedPurity')} error={errors.agreed_purity_pct?.message} hint={t('bars.agreedPurityHint')}>
+            <Field id="agreed_purity_ppt" label={t('bars.agreedPurity')} error={errors.agreed_purity_ppt?.message} hint={t('bars.agreedPurityHint')}>
               <Input
-                id="agreed_purity_pct"
+                id="agreed_purity_ppt"
                 inputMode="decimal"
-                placeholder="99.5"
-                {...register('agreed_purity_pct', {
+                placeholder="995"
+                {...register('agreed_purity_ppt', {
                   pattern: { value: /^\d+(\.\d{1,3})?$/, message: t('bars.badPurity') },
-                  validate: (x) => !x || (Number(x) > 0 && Number(x) <= 100) || t('bars.badPurity'),
+                  validate: (x) => !x || (Number(x) > 0 && Number(x) <= 1000) || t('bars.badPurity'),
                 })}
               />
             </Field>

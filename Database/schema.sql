@@ -2051,9 +2051,9 @@ ALTER TABLE bullion_reception_item ADD CONSTRAINT fk_bullion_reception_item_coun
 ALTER TABLE bullion_reception ADD COLUMN agreed_karat numeric(6,3);
 ALTER TABLE bullion_reception ADD CONSTRAINT ck_bullion_reception_agreed_karat CHECK (agreed_karat IS NULL OR (agreed_karat > 0 AND agreed_karat <= 24));
 
--- B2.6 (2026-12-16): optional agreed purity (%) on a reception (stored and shown only)
-ALTER TABLE bullion_reception ADD COLUMN agreed_purity_pct numeric(6,3);
-ALTER TABLE bullion_reception ADD CONSTRAINT ck_bullion_reception_agreed_purity CHECK (agreed_purity_pct IS NULL OR (agreed_purity_pct > 0 AND agreed_purity_pct <= 100));
+-- B2.6 / B2.7 (2026-12-16): optional agreed purity on a reception, in parts per thousand (e.g. 995); stored and shown only
+ALTER TABLE bullion_reception ADD COLUMN agreed_purity_ppt numeric(7,3);
+ALTER TABLE bullion_reception ADD CONSTRAINT ck_bullion_reception_agreed_purity CHECK (agreed_purity_ppt IS NULL OR (agreed_purity_ppt > 0 AND agreed_purity_ppt <= 1000));
 
 -- B3.1 (2026-12-11): ledger engagement on an invoice (true = settle on the lab result)
 ALTER TABLE bullion_invoice ADD COLUMN lab_engagement boolean NOT NULL DEFAULT true;

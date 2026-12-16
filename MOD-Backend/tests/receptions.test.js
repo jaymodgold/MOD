@@ -122,14 +122,14 @@ describe('reception by the Inventory Manager', () => {
   });
 
   test('a reception keeps an optional agreed purity (%), separate from the carat', async () => {
-    const r = (await manager.post('/api/bullion/receptions').send(reception({ agreed_purity_pct: '99.5', agreed_karat: '22' }))).body.data;
-    assert.equal(r.agreed_purity_pct, '99.5');
+    const r = (await manager.post('/api/bullion/receptions').send(reception({ agreed_purity_ppt: '995', agreed_karat: '22' }))).body.data;
+    assert.equal(r.agreed_purity_ppt, '995');
     assert.equal(r.agreed_karat, '22');
     assert.equal(r.items[0].declared_purity_pct, '99'); // bars are not changed by it
-    assert.equal((await manager.patch(`/api/bullion/receptions/${r.id}`).send({ agreed_purity_pct: '98' })).body.data.agreed_purity_pct, '98');
-    assert.equal((await manager.post('/api/bullion/receptions').send(reception({ agreed_purity_pct: '101' }))).status, 400);
-    assert.equal((await manager.post('/api/bullion/receptions').send(reception({ agreed_purity_pct: '0' }))).status, 400);
-    assert.equal((await manager.post('/api/bullion/receptions').send(reception())).body.data.agreed_purity_pct, null);
+    assert.equal((await manager.patch(`/api/bullion/receptions/${r.id}`).send({ agreed_purity_ppt: '980' })).body.data.agreed_purity_ppt, '980');
+    assert.equal((await manager.post('/api/bullion/receptions').send(reception({ agreed_purity_ppt: '1001' }))).status, 400);
+    assert.equal((await manager.post('/api/bullion/receptions').send(reception({ agreed_purity_ppt: '0' }))).status, 400);
+    assert.equal((await manager.post('/api/bullion/receptions').send(reception())).body.data.agreed_purity_ppt, null);
   });
 
   test('the agent comes from the supplier/customer', async () => {
