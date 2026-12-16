@@ -22,16 +22,14 @@ const cells = (line) => (line.includes('\t') ? line.split('\t') : line.includes(
  * Text → { rows: [{ line, weight, karat, error? }] }. `defaultKarat` fills a missing carat.
  * error: 'weight' (not a weight in grams, up to 3 decimals) or 'karat' (not 0–24).
  */
-export function parseSlip(text, defaultKarat = '', fixed = false) {
+export function parseSlip(text, defaultKarat = '') {
   const rows = [];
   text.split(/\r?\n/).forEach((raw, i) => {
     if (!raw.trim()) return;
     const parts = cells(raw).map(number);
     const nums = parts.filter((x) => x != null);
     if (!nums.length) return; // header or note
-    const [weight, typed] = nums;
-    // With one purity for the reception, a second number on the line is ignored.
-    const karat = fixed && defaultKarat ? String(defaultKarat) : (typed ?? (defaultKarat ? String(defaultKarat) : ''));
+    const [weight, karat = defaultKarat ? String(defaultKarat) : ''] = nums;
     let error;
     if (!NUM.test(weight) || Number(weight) <= 0) error = 'weight';
     else if (!karat || !NUM.test(karat) || Number(karat) <= 0 || Number(karat) > 24) error = 'karat';

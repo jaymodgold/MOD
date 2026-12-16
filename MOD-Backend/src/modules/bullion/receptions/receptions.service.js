@@ -473,14 +473,6 @@ export async function update(user, id, data) {
     }
     await writeAudit(tx, { userId: user.id, action: 'update', tableName: TABLE, recordId: id, changes });
   });
-  // One purity for the whole reception: a changed agreed carat goes to every bar not yet invoiced.
-  if (data.agreed_karat != null) {
-    const bars = await prisma.bullion_reception_item.findMany({ where: { reception_id: id, status: { not: 'invoiced' } }, orderBy: { line_no: 'asc' } });
-    for (const b of bars) {
-      if (b.declared_gross_weight_g == null || Number(b.declared_karat) === Number(data.agreed_karat)) continue;
-      await updateItem(user, id, b.id, { item_type: b.item_type, declared_gross_weight_g: b.declared_gross_weight_g, declared_karat: data.agreed_karat });
-    }
-  }
   return get(user, id);
 }
 
