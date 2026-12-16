@@ -8,11 +8,22 @@ import { ALL } from './defs';
 
 // The filters a report asks for. Each writes its value through `set(name, value)`.
 
+// A filter with its label above, as in the Stitch report filter card.
+function Lab({ label, children }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      {children}
+    </div>
+  );
+}
+
 function Pick({ label, value, onChange, options, all = true, placeholder }) {
   const { t } = useTranslation();
   return (
+    <Lab label={label}>
     <Select value={value || undefined} onValueChange={(v) => v && onChange(v)}>
-      <SelectTrigger className="w-full sm:w-48" aria-label={label}>
+      <SelectTrigger className="w-full" aria-label={label}>
         <SelectValue placeholder={placeholder ?? label} />
       </SelectTrigger>
       <SelectContent position="popper">
@@ -24,6 +35,7 @@ function Pick({ label, value, onChange, options, all = true, placeholder }) {
         ))}
       </SelectContent>
     </Select>
+    </Lab>
   );
 }
 
@@ -39,17 +51,25 @@ export function Filters({ def, v, set }) {
   const facets = useQuery({ queryKey: ['reports', 'audit-facets'], queryFn: async () => (await api('/bullion/reports/audit-log/facets')).data, enabled: has('user') });
   const accounts = useQuery({ queryKey: ['cash', 'accounts', false], queryFn: async () => (await api('/bullion/accounts?page_size=200&status=active')).data, enabled: has('account') });
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid gap-4 rounded-lg border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4 [&_[data-slot=input]]:h-10 [&_[data-slot=select-trigger]]:h-10!">
       {has('account') && (
         <Pick label={t('reports.account')} all={false} placeholder={t('reports.pickAccount')} value={v.account} onChange={(x) => set('account', x)} options={(accounts.data ?? []).map((a) => [String(a.id), `${a.name} (${a.currency_code})`])} />
       )}
       {has('period') && (
         <>
-          <Input type="date" aria-label={t('reports.from')} className="w-full sm:w-40" value={v.from} onChange={(e) => set('from', e.target.value)} />
-          <Input type="date" aria-label={t('reports.to')} className="w-full sm:w-40" value={v.to} onChange={(e) => set('to', e.target.value)} />
+          <Lab label={t('reports.from')}>
+            <Input type="date" aria-label={t('reports.from')} className="w-full" value={v.from} onChange={(e) => set('from', e.target.value)} />
+          </Lab>
+          <Lab label={t('reports.to')}>
+            <Input type="date" aria-label={t('reports.to')} className="w-full" value={v.to} onChange={(e) => set('to', e.target.value)} />
+          </Lab>
         </>
       )}
-      {has('date') && <Input type="date" aria-label={t('reports.date')} className="w-full sm:w-40" value={v.date} onChange={(e) => set('date', e.target.value)} />}
+      {has('date') && (
+        <Lab label={t('reports.date')}>
+          <Input type="date" aria-label={t('reports.date')} className="w-full" value={v.date} onChange={(e) => set('date', e.target.value)} />
+        </Lab>
+      )}
       {has('user') && <Pick label={t('reports.audit.user')} value={v.user} onChange={(x) => set('user', x)} options={(facets.data?.users ?? []).map((u) => [String(u.id), u.name])} />}
       {has('table') && <Pick label={t('reports.audit.record')} value={v.table} onChange={(x) => set('table', x)} options={(facets.data?.tables ?? []).map((x) => [x, t(`reports.audit.tables.${x}`, { defaultValue: x.replaceAll('_', ' ') })])} />}
       {has('action') && <Pick label={t('reports.audit.action')} value={v.action} onChange={(x) => set('action', x)} options={(facets.data?.actions ?? []).map((x) => [x, t(`reports.audit.actions.${x}`, { defaultValue: x.replaceAll('_', ' ') })])} />}

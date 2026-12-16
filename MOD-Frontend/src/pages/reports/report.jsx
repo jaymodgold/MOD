@@ -46,18 +46,18 @@ export default function Report() {
         action={
           ready && (
             <div className="flex gap-2">
-              {!def.noCsv && (
-                <Button variant="outline" asChild>
-                  <a href={`/api/bullion/reports/${def.api}?${apiQuery(def, v, { format: 'csv' })}`} download={`${def.key}.csv`}>
-                    <Download /> {t('reports.csv')}
-                  </a>
-                </Button>
-              )}
               <Button variant="outline" asChild>
                 <Link to={`/print/bullion/report/${def.key}?${printQuery}`} target="_blank" rel="noreferrer">
                   <Printer /> {t('reports.print')}
                 </Link>
               </Button>
+              {!def.noCsv && (
+                <Button asChild>
+                  <a href={`/api/bullion/reports/${def.api}?${apiQuery(def, v, { format: 'csv' })}`} download={`${def.key}.csv`}>
+                    <Download /> {t('reports.csv')}
+                  </a>
+                </Button>
+              )}
             </div>
           )
         }
