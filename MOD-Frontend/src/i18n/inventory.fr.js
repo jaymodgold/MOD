@@ -60,6 +60,7 @@ export default {
     moveStatus: { pending: 'En attente', completed: 'Fait', cancelled: 'Annulé', rejected: 'Rejeté' },
     from: 'De',
     to: 'Vers',
+    linked: 'Documents et références liés',
     waiting: 'Un transfert, ajustement ou retour est en attente sur cette pièce.',
     adjust: 'Ajuster',
     adjustStock: 'Ajuster le stock',

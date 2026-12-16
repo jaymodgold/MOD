@@ -60,6 +60,7 @@ export default {
     moveStatus: { pending: 'Waiting', completed: 'Done', cancelled: 'Cancelled', rejected: 'Rejected' },
     from: 'From',
     to: 'To',
+    linked: 'Linked documents & references',
     waiting: 'A transfer, adjustment or return is waiting on this piece.',
     adjust: 'Adjust',
     adjustStock: 'Adjust stock',
