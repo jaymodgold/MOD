@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Download, Flame, PackageCheck, Truck, Undo2 } from 'lucide-react';
+import { Download, Flame, PackageCheck, Plus, Truck, Undo2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -222,11 +222,24 @@ function StockTab() {
 
 export default function Inventory() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'deliveries' ? 'deliveries' : 'stock';
   return (
     <div className="space-y-6">
-      <PageHeader title={t('stock.title')} subtitle={t('stock.subtitle')} />
+      <PageHeader
+        title={t('stock.title')}
+        subtitle={t('stock.subtitle')}
+        action={
+          can(user, 'bullion', 'bullion.stock.manage') && (
+            <Button asChild>
+              <Link to="/bullion/transfers/new">
+                <Plus /> {t('transfer.new')}
+              </Link>
+            </Button>
+          )
+        }
+      />
       <Tabs value={tab} onValueChange={(v) => setParams(v === 'stock' ? {} : { tab: v })}>
         <TabsList>
           <TabsTrigger value="stock">{t('delivery.stockTab')}</TabsTrigger>

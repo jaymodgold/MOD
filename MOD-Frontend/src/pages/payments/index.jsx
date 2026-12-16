@@ -63,17 +63,17 @@ export default function Payments() {
   const total = (p) => (p.method === 'metal' ? p.metal_fine_weight_g : p.amount);
   const left = (p) => (p.method === 'metal' ? p.unallocated_weight_g : p.unallocated_amount);
   const fmt = (p, v) => (p.method === 'metal' ? `${grams(v)} g` : money(v));
+  // Date under the number, account under the method and currency under the amount, so the list has
+  // 8 columns and does not scroll sideways.
+  const sub = (x) => <span className="block text-[11px] font-normal text-muted-foreground">{x}</span>;
   const columns = [
-    { key: 'no', label: t('payments.number'), title: true, render: (p) => <span className="font-medium text-primary">{p.payment_no}</span> },
-    { key: 'date', label: t('payments.date'), render: (p) => shortDate(p.paid_at) },
-    { key: 'who', label: t('payments.who'), render: (p) => p.party?.name ?? `${p.agent?.name} (${t('payments.agentTag')})` },
+    { key: 'no', label: t('payments.number'), title: true, render: (p) => (<><span className="font-medium text-primary">{p.payment_no}</span>{sub(shortDate(p.paid_at))}</>) },
+    { key: 'who', label: t('payments.who'), wrap: true, className: 'max-w-56', render: (p) => p.party?.name ?? `${p.agent?.name} (${t('payments.agentTag')})` },
     { key: 'dir', label: t('payments.direction'), render: (p) => <Direction direction={p.direction} /> },
-    { key: 'method', label: t('payments.method'), tablet: false, render: (p) => t(`payments.methods.${p.method}`) },
-    { key: 'account', label: t('payments.account'), tablet: false, phone: false, render: (p) => p.account?.name ?? (p.metal ? t(`metal.${p.metal}`) : '—') },
-    { key: 'amount', label: t('payments.amount'), className: 'text-right', render: (p) => <span className="font-medium tabular-nums">{p.method === 'metal' ? `${grams(p.metal_fine_weight_g)} g` : money(p.amount)}</span> },
-    { key: 'ccy', label: t('invoices.currency'), tablet: false, phone: false, render: (p) => (p.method === 'metal' ? '—' : p.currency_code) },
-    { key: 'alloc', label: t('payments.allocatedSum'), tablet: false, phone: false, className: 'text-right', render: (p) => <span className="tabular-nums">{left(p) == null ? '—' : fmt(p, Number(total(p)) - Number(left(p)))}</span> },
-    { key: 'adv', label: t('payments.advance'), tablet: false, phone: false, className: 'text-right', render: (p) => <span className={Number(left(p)) > 0 ? 'font-medium tabular-nums text-warning' : 'tabular-nums text-muted-foreground'}>{left(p) == null ? '—' : fmt(p, left(p))}</span> },
+    { key: 'method', label: t('payments.method'), tablet: false, wrap: true, render: (p) => (<>{t(`payments.methods.${p.method}`)}{sub(p.account?.name ?? (p.metal ? t(`metal.${p.metal}`) : '—'))}</>) },
+    { key: 'amount', label: t('payments.amount'), className: 'text-right', render: (p) => (<><span className="font-medium tabular-nums">{p.method === 'metal' ? `${grams(p.metal_fine_weight_g)} g` : money(p.amount)}</span>{sub(p.method === 'metal' ? t(`metal.${p.metal}`) : p.currency_code)}</>) },
+    { key: 'alloc', label: t('payments.allocatedSum'), tablet: false, className: 'text-right', render: (p) => <span className="tabular-nums">{left(p) == null ? '—' : fmt(p, Number(total(p)) - Number(left(p)))}</span> },
+    { key: 'adv', label: t('payments.advance'), tablet: false, className: 'text-right', render: (p) => <span className={Number(left(p)) > 0 ? 'font-medium tabular-nums text-warning' : 'tabular-nums text-muted-foreground'}>{left(p) == null ? '—' : fmt(p, left(p))}</span> },
     { key: 'status', label: t('setup.status'), render: (p) => <PayStatus status={p.status} /> },
   ];
   return (

@@ -110,7 +110,11 @@ export function Table({ columns, rows, loading, empty, onRowClick, rowLabel }) {
     );
   }
   if (phone && rows.length) return <Cards columns={columns} rows={rows} onRowClick={onRowClick} rowLabel={rowLabel} />;
-  const hide = (c) => (c.tablet === false ? 'hidden lg:table-cell' : '');
+  // tablet: false hides a column below lg; wide: false hides it below xl. Tables of more than 8 columns
+  // use tighter cells (as the Stitch invoice and payment lists do), so they fit without scrolling sideways.
+  const hide = (c) => (c.tablet === false ? 'hidden lg:table-cell' : c.wide === false ? 'hidden xl:table-cell' : '');
+  const dense = columns.length > 8;
+  const th = dense ? 'px-2.5 py-2.5' : 'px-4 py-3';
   // Stitch rows stay on one line; a column can allow wrapping with `wrap: true`.
   const nowrap = (c) => (c.wrap ? '' : 'whitespace-nowrap');
   return (
@@ -123,7 +127,7 @@ export function Table({ columns, rows, loading, empty, onRowClick, rowLabel }) {
             <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr>
                 {columns.map((c) => (
-                  <th key={c.key} className={cn('px-4 py-3 font-medium', hide(c), c.className)}>
+                  <th key={c.key} className={cn(th, 'font-medium', hide(c), c.className)}>
                     {c.label}
                   </th>
                 ))}
@@ -140,7 +144,7 @@ export function Table({ columns, rows, loading, empty, onRowClick, rowLabel }) {
                   onKeyDown={onRowClick && ((e) => e.key === 'Enter' && onRowClick(r))}
                 >
                   {columns.map((c) => (
-                    <td key={c.key} className={cn('px-4 py-3', nowrap(c), hide(c), c.className)}>
+                    <td key={c.key} className={cn(th, nowrap(c), hide(c), c.className)}>
                       {c.render(r)}
                     </td>
                   ))}

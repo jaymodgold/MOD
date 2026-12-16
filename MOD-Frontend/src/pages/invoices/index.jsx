@@ -44,17 +44,15 @@ export default function Invoices() {
   const set = (k) => (v) => (setF({ ...f, [k]: v }), setPage(1));
   const pages = Math.max(1, Math.ceil((q.data?.total ?? 0) / PAGE));
   const unfixed = (i) => (i.pricing_type === 'unfixed' ? Number(i.total_fine_weight_g ?? 0) - Number(i.fixed_weight_g ?? 0) - Number(i.metal_settled_weight_g ?? 0) : null);
+  // Stacked cells keep the list to 7 columns, so it never scrolls sideways: date under the number,
+  // type and metal under the party, unfixed grams under fine grams, paid under the total.
+  const sub = (x) => <span className="block text-[11px] font-normal text-muted-foreground">{x}</span>;
   const columns = [
-    { key: 'no', label: t('invoices.number'), title: true, render: (i) => <span className="font-medium">{i.invoice_no}</span> },
-    { key: 'date', label: t('invoices.date'), render: (i) => shortDate(i.invoice_date) },
-    { key: 'party', label: t('invoices.party'), render: (i) => i.party.name },
-    { key: 'type', label: t('invoices.typeCol'), tablet: false, render: (i) => t(`invoices.type.${i.invoice_type}`) },
-    { key: 'metal', label: t('reception.metal'), tablet: false, render: (i) => (i.metal ? t(`metal.${i.metal}`) : '—') },
-    { key: 'pricing', label: t('invoices.pricing'), tablet: false, render: (i) => <Tone tone={i.pricing_type === 'fixed' ? 'blue' : 'amber'}>{t(`invoices.pricingType.${i.pricing_type}`)}</Tone> },
-    { key: 'fine', label: t('invoices.fineG'), className: 'text-right', render: (i) => <span className="tabular-nums">{i.total_fine_weight_g == null ? '—' : grams(i.total_fine_weight_g)}</span> },
-    { key: 'unfixed', label: t('invoices.unfixedG'), className: 'text-right', tablet: false, phone: false, render: (i) => <span className="tabular-nums">{unfixed(i) == null ? '—' : grams(unfixed(i))}</span> },
-    { key: 'total', label: t('invoices.total'), className: 'text-right', render: (i) => <span className="tabular-nums">{i.total_amount == null ? '—' : money(i.total_amount, i.currency_code)}</span> },
-    { key: 'paid', label: t('invoices.paid'), className: 'text-right', tablet: false, render: (i) => <span className="tabular-nums">{money(i.paid_amount ?? 0, i.currency_code)}</span> },
+    { key: 'no', label: t('invoices.number'), title: true, render: (i) => (<><span className="font-medium">{i.invoice_no}</span>{sub(shortDate(i.invoice_date))}</>) },
+    { key: 'party', label: t('invoices.party'), wrap: true, className: 'max-w-56', render: (i) => (<>{i.party.name}{sub(`${t(`invoices.type.${i.invoice_type}`)} · ${i.metal ? t(`metal.${i.metal}`) : '—'}`)}</>) },
+    { key: 'pricing', label: t('invoices.pricing'), render: (i) => <Tone tone={i.pricing_type === 'fixed' ? 'blue' : 'amber'}>{t(`invoices.pricingType.${i.pricing_type}`)}</Tone> },
+    { key: 'fine', label: t('invoices.fineG'), className: 'text-right', render: (i) => (<><span className="tabular-nums">{i.total_fine_weight_g == null ? '—' : `${grams(i.total_fine_weight_g)} g`}</span>{unfixed(i) != null && sub(`${t('invoices.unfixedG')}: ${grams(unfixed(i))} g`)}</>) },
+    { key: 'total', label: t('invoices.total'), className: 'text-right', render: (i) => (<><span className="tabular-nums">{i.total_amount == null ? '—' : money(i.total_amount, i.currency_code)}</span>{sub(`${t('invoices.paid')}: ${money(i.paid_amount ?? 0, i.currency_code)}`)}</>) },
     { key: 'pay', label: t('invoices.paymentCol'), render: (i) => <PaymentStatus status={i.payment_status} /> },
     { key: 'status', label: t('setup.status'), render: (i) => <InvoiceStatus status={i.status} /> },
   ];
