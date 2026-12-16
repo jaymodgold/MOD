@@ -3,14 +3,14 @@ import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Download, Plus, Printer } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { grams, money } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { PageHeader, SearchBox } from '../setup/common';
+import { FilterBar, PageHeader, SearchBox } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { thisMonth } from '../cash-bank/book';
 import { Balances, Ledger } from '../parties/profile';
@@ -113,20 +113,20 @@ export default function PartyLedger() {
         subtitle={t('ledger.subtitle')}
         action={
           can(user, 'bullion', 'bullion.ledger.manage') && (
-            <Button onClick={() => setOpening(true)}>
-              <Plus /> {t('ledger.opening')}
+            <Button variant="outline" onClick={() => setOpening(true)}>
+              {t('ledger.opening')}
             </Button>
           )
         }
       />
-      <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center">
+      <FilterBar>
         <Segmented label={t('ledger.who')} value={kind} onChange={(k) => (setKind(k), setPage(1), setSelected(null))} options={['party', 'agent'].map((k) => ({ value: k, label: t(`ledger.kindsPlural.${k}`) }))} />
-        <SearchBox value={search} onChange={(v) => (setSearch(v), setPage(1))} placeholder={t('ledger.search')} />
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={search} onChange={(v) => (setSearch(v), setPage(1))} placeholder={t('ledger.search')} />
         <Button variant="outline" className="sm:ml-auto" onClick={exportCsv}>
           <Download /> {t('ledger.exportCsv')}
         </Button>
-      </div>
-      <div className="overflow-x-auto rounded-lg border bg-card">
+      </FilterBar>
+      <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
         <table className="w-full text-sm">
           <thead className="bg-muted text-left text-xs text-muted-foreground">
             <tr>
