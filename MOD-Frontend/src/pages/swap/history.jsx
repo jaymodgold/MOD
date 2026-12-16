@@ -72,7 +72,7 @@ export default function History() {
           {pages > 1 && <span className="text-muted-foreground"> ({t('swap.thisPage')})</span>}
         </p>
       )}
-      <div className="overflow-x-auto rounded-lg border bg-card">
+      <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
         {rows.length ? <ChargeRows rows={rows} showStatus /> : <p className="px-3 py-8 text-center text-muted-foreground">{q.isPending ? '…' : t('swap.noCharges')}</p>}
       </div>
       {pages > 1 && (

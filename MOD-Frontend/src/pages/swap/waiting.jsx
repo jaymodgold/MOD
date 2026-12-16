@@ -134,7 +134,7 @@ export default function Waiting() {
       {list.map((g) => {
         const shown = open[g.key];
         return (
-          <section key={g.key} className="rounded-lg border bg-card">
+          <section key={g.key} className="rounded-lg border bg-card shadow-sm">
             <div className="flex flex-wrap items-center gap-3 p-4">
               <Button variant="ghost" size="icon-sm" aria-expanded={!!shown} aria-label={t('swap.showDays', { name: g.party.name })} onClick={() => setOpen({ ...open, [g.key]: !shown })}>
                 {shown ? <ChevronDown /> : <ChevronRight />}
@@ -167,7 +167,7 @@ export default function Waiting() {
           </section>
         );
       })}
-      {!list.length && <p className="rounded-lg border bg-card px-3 py-8 text-center text-muted-foreground">{q.isPending ? '…' : t('swap.noneWaiting')}</p>}
+      {!list.length && <p className="rounded-lg border bg-card shadow-sm px-3 py-8 text-center text-muted-foreground">{q.isPending ? '…' : t('swap.noneWaiting')}</p>}
       {rejecting && <RejectDialog count={rejecting.rows.length} onClose={() => setRejecting(null)} onConfirm={(note) => reject.mutate({ rows: rejecting.rows, note })} saving={reject.isPending} />}
     </div>
   );

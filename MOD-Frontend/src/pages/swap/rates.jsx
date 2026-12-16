@@ -114,7 +114,7 @@ export default function Rates() {
             </Button>
           )}
         </div>
-        <div className="overflow-x-auto rounded-lg border bg-card">
+        <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
           <table className="w-full text-sm">
             <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr>
@@ -134,7 +134,7 @@ export default function Rates() {
                   <td className="px-3 py-2 text-right tabular-nums">{pct(r.short_pct)}</td>
                   <td className="px-3 py-2">
                     {longDate(r.effective_at)}
-                    {inForce.has(r.id) && <span className="ml-2 rounded bg-success/15 px-1.5 py-0.5 text-xs text-success">{t('swap.inForce')}</span>}
+                    {inForce.has(r.id) && <span className="ml-2 rounded bg-success-soft px-1.5 py-0.5 text-[11px] font-medium text-success">{t('swap.inForce')}</span>}
                   </td>
                 </tr>
               ))}

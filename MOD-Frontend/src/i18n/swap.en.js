@@ -51,6 +51,8 @@ export default {
     approvedSoFar: "Swap approved",
     waitingSoFar: "Swap waiting",
     noPositions: "No net-position parties with metal open.",
+    showing: "Showing {{n}} positions",
+    searchParty: "Search party...",
     positionsNote: "Positions are for parties on the net-position basis. Per-invoice swap shows on each invoice.",
     approvedTotal: "Approved total",
     thisPage: "this page",

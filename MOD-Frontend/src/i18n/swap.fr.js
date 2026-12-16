@@ -51,6 +51,8 @@ export default {
     approvedSoFar: "Swap approuvé",
     waitingSoFar: "Swap en attente",
     noPositions: "Aucun tiers en position nette avec du métal ouvert.",
+    showing: "{{n}} positions",
+    searchParty: "Rechercher un tiers...",
     positionsNote: "Les positions concernent les tiers en base position nette. Le swap par facture figure sur chaque facture.",
     approvedTotal: "Total approuvé",
     thisPage: "cette page",
