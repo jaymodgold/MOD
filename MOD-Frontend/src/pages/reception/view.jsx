@@ -185,6 +185,7 @@ export default function ReceptionView() {
     ],
     ["parties.agent", r.agent?.name ?? t("parties.direct")],
     ["reception.office", r.location.name],
+    ["bars.agreedPurity", r.agreed_purity_pct == null ? null : `${Number(r.agreed_purity_pct)} %`],
     ["bars.agreed", r.agreed_karat == null ? null : `${Number(r.agreed_karat)} K`],
     ["reception.receivedAt", dateTime(r.received_at)],
     [

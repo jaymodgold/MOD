@@ -121,6 +121,17 @@ describe('reception by the Inventory Manager', () => {
     assert.equal((await manager.post('/api/bullion/receptions').send(reception({ agreed_karat: '25' }))).status, 400);
   });
 
+  test('a reception keeps an optional agreed purity (%), separate from the carat', async () => {
+    const r = (await manager.post('/api/bullion/receptions').send(reception({ agreed_purity_pct: '99.5', agreed_karat: '22' }))).body.data;
+    assert.equal(r.agreed_purity_pct, '99.5');
+    assert.equal(r.agreed_karat, '22');
+    assert.equal(r.items[0].declared_purity_pct, '99'); // bars are not changed by it
+    assert.equal((await manager.patch(`/api/bullion/receptions/${r.id}`).send({ agreed_purity_pct: '98' })).body.data.agreed_purity_pct, '98');
+    assert.equal((await manager.post('/api/bullion/receptions').send(reception({ agreed_purity_pct: '101' }))).status, 400);
+    assert.equal((await manager.post('/api/bullion/receptions').send(reception({ agreed_purity_pct: '0' }))).status, 400);
+    assert.equal((await manager.post('/api/bullion/receptions').send(reception())).body.data.agreed_purity_pct, null);
+  });
+
   test('the agent comes from the supplier/customer', async () => {
     const agent = (await admin.post('/api/agents').send({ name: 'Broker', commission_per_gram: '1', commission_currency: 'XOF' })).body.data;
     const withAgent = (await admin.post('/api/parties').send({ party_type: 'supplier', entity_type: 'company', name: 'Broker Gold', agent_id: agent.id })).body.data;

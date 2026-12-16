@@ -50,6 +50,7 @@ const header = {
   agent_id: z.coerce.number().int().positive().nullish(),
   received_at: z.coerce.date().optional(),
   agreed_karat: karat.refine((v) => v == null || Number(v) > 0, 'More than 0.'), // optional; new bars start with it
+  agreed_purity_pct: pct.refine((v) => v == null || Number(v) > 0, 'More than 0.'), // optional; stored and shown only
   delivered_by_name: optionalText(200),
   delivered_by_phone: optionalText(50),
   remarks: optionalText(1000),
