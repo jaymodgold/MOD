@@ -8,7 +8,7 @@ export function ApprovalBadge({ party }) {
   const { t } = useTranslation();
   if (party.approval_status === 'approved') return <ActiveBadge active={party.is_active} />;
   return (
-    <Badge variant="outline" className={cn('border-transparent', party.approval_status === 'pending' ? 'bg-warning/15 text-warning' : 'bg-destructive/15 text-destructive')}>
+    <Badge variant="outline" className={cn('border-transparent', party.approval_status === 'pending' ? 'bg-warning-soft text-warning' : 'bg-destructive-soft text-destructive-soft-foreground')}>
       {t(`parties.approval.${party.approval_status}`)}
     </Badge>
   );

@@ -4,12 +4,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { grams, longDate, money } from '@/lib/format';
-import { PageHeader, SearchBox, Table } from '../setup/common';
+import { grams, money, shortDate } from '@/lib/format';
+import { PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
 import { Direction, PayStatus } from './parts';
 import { METHODS } from './alloc';
 
@@ -58,15 +59,21 @@ export default function Payments() {
   });
   const set = (k) => (v) => (setF({ ...f, [k]: v }), setPage(1));
   const pages = Math.max(1, Math.ceil((q.data?.total ?? 0) / PAGE));
-  const amount = (p) => (p.method === 'metal' ? `${grams(p.metal_fine_weight_g)} g` : money(p.amount, p.currency_code));
+  // Allocated and advance per payment (Stitch): the part matched to invoices, and what is left over.
+  const total = (p) => (p.method === 'metal' ? p.metal_fine_weight_g : p.amount);
+  const left = (p) => (p.method === 'metal' ? p.unallocated_weight_g : p.unallocated_amount);
+  const fmt = (p, v) => (p.method === 'metal' ? `${grams(v)} g` : money(v));
   const columns = [
-    { key: 'no', label: t('payments.number'), title: true, render: (p) => <span className="font-medium">{p.payment_no}</span> },
-    { key: 'date', label: t('payments.date'), render: (p) => longDate(p.paid_at) },
+    { key: 'no', label: t('payments.number'), title: true, render: (p) => <span className="font-medium text-primary">{p.payment_no}</span> },
+    { key: 'date', label: t('payments.date'), render: (p) => shortDate(p.paid_at) },
     { key: 'who', label: t('payments.who'), render: (p) => p.party?.name ?? `${p.agent?.name} (${t('payments.agentTag')})` },
     { key: 'dir', label: t('payments.direction'), render: (p) => <Direction direction={p.direction} /> },
     { key: 'method', label: t('payments.method'), tablet: false, render: (p) => t(`payments.methods.${p.method}`) },
     { key: 'account', label: t('payments.account'), tablet: false, phone: false, render: (p) => p.account?.name ?? (p.metal ? t(`metal.${p.metal}`) : '—') },
-    { key: 'amount', label: t('payments.amount'), className: 'text-right', render: (p) => <span className="tabular-nums">{amount(p)}</span> },
+    { key: 'amount', label: t('payments.amount'), className: 'text-right', render: (p) => <span className="font-medium tabular-nums">{p.method === 'metal' ? `${grams(p.metal_fine_weight_g)} g` : money(p.amount)}</span> },
+    { key: 'ccy', label: t('invoices.currency'), tablet: false, phone: false, render: (p) => (p.method === 'metal' ? '—' : p.currency_code) },
+    { key: 'alloc', label: t('payments.allocatedSum'), tablet: false, phone: false, className: 'text-right', render: (p) => <span className="tabular-nums">{left(p) == null ? '—' : fmt(p, Number(total(p)) - Number(left(p)))}</span> },
+    { key: 'adv', label: t('payments.advance'), tablet: false, phone: false, className: 'text-right', render: (p) => <span className={Number(left(p)) > 0 ? 'font-medium tabular-nums text-warning' : 'tabular-nums text-muted-foreground'}>{left(p) == null ? '—' : fmt(p, left(p))}</span> },
     { key: 'status', label: t('setup.status'), render: (p) => <PayStatus status={p.status} /> },
   ];
   return (
@@ -82,12 +89,19 @@ export default function Payments() {
           )
         }
       />
-      <div className="flex flex-col flex-wrap gap-3 sm:flex-row">
-        <SearchBox value={search} onChange={(v) => (setSearch(v), setPage(1))} placeholder={t('payments.search')} />
-        <Filter label={t('payments.direction')} value={f.direction} onChange={set('direction')} options={['in', 'out'].map((v) => [v, t(`payments.dir.${v}`)])} />
+      <Tabs value={f.direction} onValueChange={set('direction')}>
+        <TabsList>
+          <TabsTrigger value={ALL}>{t('invoices.tabAll')}</TabsTrigger>
+          <TabsTrigger value="in">{t('payments.dir.in')}</TabsTrigger>
+          <TabsTrigger value="out">{t('payments.dir.out')}</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={search} onChange={(v) => (setSearch(v), setPage(1))} placeholder={t('payments.search')} />
         <Filter label={t('payments.method')} value={f.method} onChange={set('method')} options={METHODS.map((v) => [v, t(`payments.methods.${v}`)])} />
         <Filter label={t('setup.status')} value={f.status} onChange={set('status')} options={['pending', 'approved', 'rejected', 'cancelled'].map((v) => [v, t(`payments.status.${v}`)])} />
-      </div>
+        {q.data && <span className="text-xs text-muted-foreground sm:ml-auto">{t('payments.showing', { n: q.data.data.length, total: q.data.total })}</span>}
+      </FilterBar>
       <Table columns={columns} rows={q.data?.data ?? []} loading={q.isPending} empty={t('payments.empty')} onRowClick={(p) => navigate(`/bullion/payments/${p.id}`)} rowLabel={(p) => p.payment_no} />
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">

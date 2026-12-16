@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
@@ -11,7 +11,8 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { grams, money } from '@/lib/format';
-import { PageHeader, SearchBox, Table } from '../setup/common';
+import { FilterBar, PageHeader, SearchBox, Table } from '../setup/common';
+import { NewPartyPanel } from './form';
 import { ApprovalBadge, Signed } from './parts';
 import { entries, LEDGER_PERM, seesSuppliers } from './helpers';
 
@@ -26,6 +27,12 @@ export default function Parties() {
   const { user } = useAuth();
   const { module } = useParams();
   const navigate = useNavigate();
+  // /parties/new shows the list with the New panel over it; the panel stays mounted while it closes.
+  const isNewRoute = useLocation().pathname.endsWith('/parties/new');
+  const opens = useRef(0);
+  const wasOpen = useRef(false);
+  if (isNewRoute && !wasOpen.current) opens.current += 1;
+  wasOpen.current = isNewRoute;
   const suppliers = seesSuppliers(user);
   const [type, setType] = useState(ALL);
   const [search, setSearch] = useState('');
@@ -100,7 +107,7 @@ export default function Parties() {
         title={t('nav.parties')}
         action={
           can(user, module, 'parties.manage') && (
-            <Button onClick={() => navigate('new')}>
+            <Button onClick={() => navigate(`/${module}/parties/new`)}>
               <Plus /> {t('parties.newShort')}
             </Button>
           )
@@ -117,12 +124,12 @@ export default function Parties() {
           </TabsList>
         </Tabs>
       )}
-      <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center">
-        <SearchBox value={search} onChange={filter(setSearch)} placeholder={t('parties.search')} />
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-xs" value={search} onChange={filter(setSearch)} placeholder={t('parties.search')} />
         <FilterSelect label={t('parties.entityCol')} value={entity === ALL ? '' : entity} onChange={(v) => filter(setEntity)(v || ALL)} options={['company', 'individual'].map((v) => [v, t(`parties.entity.${v}`)])} />
         {agents.data && <FilterSelect label={t('parties.agent')} value={agent === ALL ? '' : agent} onChange={(v) => filter(setAgent)(v || ALL)} options={agents.data.map((a) => [a.id, a.name])} />}
         <FilterSelect label={t('setup.status')} value={status === ALL ? '' : status} onChange={(v) => filter(setStatus)(v || ALL)} options={['active', 'inactive'].map((v) => [v, t(`setup.${v}`)])} />
-      </div>
+      </FilterBar>
       <Table
         columns={columns}
         rows={rows}
@@ -131,6 +138,7 @@ export default function Parties() {
         onRowClick={(p) => navigate(`/${module}/parties/${p.id}`)}
         rowLabel={(p) => p.name}
       />
+      {opens.current > 0 && <NewPartyPanel key={opens.current} open={isNewRoute} />}
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>

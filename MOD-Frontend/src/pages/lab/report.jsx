@@ -39,7 +39,7 @@ export default function LabReport() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{r.report_no}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{r.report_no}</h1>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Badge variant="secondary">{t(`reception.method.${r.test_method}`)}</Badge>
             <Badge variant="secondary">{t(`metal.${r.metal}`)}</Badge>
@@ -55,7 +55,7 @@ export default function LabReport() {
           </Link>
         </Button>
       </div>
-      <dl className="grid gap-x-8 gap-y-4 rounded-xl border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="grid gap-x-8 gap-y-4 rounded-lg border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <dt className="text-sm text-muted-foreground">{t('lab.piece')}</dt>
           <dd className="font-medium">

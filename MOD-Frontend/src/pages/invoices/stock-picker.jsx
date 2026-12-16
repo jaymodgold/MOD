@@ -44,9 +44,9 @@ export function StockPicker({ open, onClose, onAdd, query, taken }) {
           ) : rows.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">{t('invoices.noOpenStock')}</p>
           ) : (
-            <div className="overflow-x-auto rounded-xl border">
+            <div className="overflow-x-auto rounded-lg border">
               <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left text-muted-foreground">
+                <thead className="bg-muted text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="w-10 px-3 py-2">
                       <Checkbox aria-label={t('invoices.tickAllStock')} checked={allOn} onCheckedChange={(on) => setTicked(on === true ? rows.map((s) => s.id) : [])} />

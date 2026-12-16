@@ -78,12 +78,12 @@ export default function PaymentView() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{p.payment_no}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{p.payment_no}</h1>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <PayStatus status={p.status} />
             <Badge variant="secondary"><Direction direction={p.direction} /></Badge>
-            {p.exceeds_limit && <Badge variant="outline" className="border-transparent bg-warning/15 text-warning">{t('payments.aboveLimitBadge')}</Badge>}
-            {p.approval_request && <Badge variant="outline" className="border-transparent bg-warning/15 text-warning">{t('payments.waitingFinance')}</Badge>}
+            {p.exceeds_limit && <Badge variant="outline" className="border-transparent bg-warning-soft text-warning">{t('payments.aboveLimitBadge')}</Badge>}
+            {p.approval_request && <Badge variant="outline" className="border-transparent bg-warning-soft text-warning">{t('payments.waitingFinance')}</Badge>}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -102,7 +102,7 @@ export default function PaymentView() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem] lg:items-start">
         <div className="space-y-6">
-          <dl className="grid gap-x-8 gap-y-4 rounded-xl border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="grid gap-x-8 gap-y-4 rounded-lg border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
             {details.map(([k, val]) => (
               <div key={k}>
                 <dt className="text-sm text-muted-foreground">{t(k)}</dt>
@@ -113,9 +113,9 @@ export default function PaymentView() {
           {p.party && (
             <section className="space-y-3">
               <h2 className="text-lg font-semibold">{t('payments.allocations')}</h2>
-              <div className="overflow-x-auto rounded-xl border bg-card">
+              <div className="overflow-x-auto rounded-lg border bg-card">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/50 text-left text-muted-foreground">
+                  <thead className="bg-muted text-left text-xs text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">{t('invoices.number')}</th>
                       <th className="px-3 py-2 text-right font-medium">{t('payments.thisPayment')}</th>
@@ -154,7 +154,7 @@ export default function PaymentView() {
             </section>
           )}
         </div>
-        <aside className="space-y-3 rounded-xl border bg-card p-5">
+        <aside className="space-y-3 rounded-lg border bg-card p-5">
           <h2 className="font-semibold">{t('invoices.summary')}</h2>
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between gap-2 text-base font-semibold"><dt>{t('payments.amount')}</dt><dd className="tabular-nums">{amt(metal ? p.metal_fine_weight_g : p.amount)}</dd></div>

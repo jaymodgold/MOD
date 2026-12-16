@@ -13,7 +13,7 @@ const ICONS = { positions: Scale, 'purchases-sales': ReceiptText, stock: Boxes, 
 
 function Card({ to, icon: Icon, title, text }) {
   return (
-    <Link to={to} className="group flex flex-col gap-2 rounded-xl border bg-card p-5 shadow-xs transition-colors hover:bg-muted/40">
+    <Link to={to} className="group flex flex-col gap-2 rounded-lg border bg-card p-5 shadow-sm transition-colors hover:bg-muted/40">
       <div className="flex items-center gap-2">
         <Icon className="size-5 text-primary" />
         <h2 className="font-semibold">{title}</h2>

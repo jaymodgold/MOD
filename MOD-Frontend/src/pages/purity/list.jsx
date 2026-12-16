@@ -11,7 +11,7 @@ import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { grams, longDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { SearchBox, Table } from '../setup/common';
+import { FilterBar, SearchBox, Table } from '../setup/common';
 
 // Purity reports tab on the Lab page (B15): newest first; "To send" shows open reports not sent.
 
@@ -24,8 +24,8 @@ export function PurityState({ report }) {
     report.status === 'cancelled'
       ? ['cancelled', 'bg-muted text-muted-foreground']
       : report.report_sent_at
-        ? ['sent', 'bg-success/15 text-success']
-        : ['toSend', 'bg-warning/15 text-warning'];
+        ? ['sent', 'bg-success-soft text-success']
+        : ['toSend', 'bg-warning-soft text-warning'];
   return (
     <Badge variant="outline" className={cn('border-transparent', tone)}>
       {t(`purity.state.${key}`)}
@@ -73,8 +73,8 @@ export function PurityReports() {
   ];
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <SearchBox value={search} onChange={(v) => (setSearch(v), setPage(1))} placeholder={t('purity.search')} />
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={search} onChange={(v) => (setSearch(v), setPage(1))} placeholder={t('purity.search')} />
         <Select value={filter} onValueChange={(v) => (setFilter(v), setPage(1))}>
           <SelectTrigger className="w-full sm:w-48" aria-label={t('setup.status')}>
             <SelectValue />
@@ -94,7 +94,7 @@ export function PurityReports() {
             </Link>
           </Button>
         )}
-      </div>
+      </FilterBar>
       <Table columns={columns} rows={q.data?.data ?? []} loading={q.isPending} empty={t('purity.empty')} onRowClick={(r) => navigate(`/bullion/lab/purity/${r.id}`)} rowLabel={(r) => r.report_no} />
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">

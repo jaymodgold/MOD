@@ -82,7 +82,7 @@ export function ApprovalsPanel({ module, approvals, className }) {
       {rows.length ? (
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-muted/50 text-left text-muted-foreground">
+            <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr className="border-b">
                 <th className="px-4 py-2.5 font-medium">{t('dashboard.type')}</th>
                 <th className="px-4 py-2.5 font-medium">{t('dashboard.number')}</th>
@@ -141,7 +141,7 @@ export function StockPanel({ rows, columns, sub, className }) {
     <Panel className={className} title={t('dashboard.stockByOffice')} action={sub && <span className="text-[11px] font-medium text-muted-foreground">{sub}</span>}>
       {rows.length ? (
         <table className="w-full">
-          <thead className="bg-muted/50 text-muted-foreground">
+          <thead className="bg-muted text-xs text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 text-left font-medium">{t('dashboard.office')}</th>
               {columns.map((c) => (
@@ -201,7 +201,7 @@ export function DuePanel({ rows, today }) {
       {rows.length ? (
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-muted/50 text-left text-muted-foreground">
+            <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-medium">{t('dashboard.number')}</th>
                 {!phone && (

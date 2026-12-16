@@ -16,7 +16,7 @@ export function AuthCard({ title, subtitle, children }) {
           alt={t('app.name')}
           className="mb-8 size-24 select-none rounded-2xl shadow-sm ring-1 ring-border sm:size-28"
         />
-        <div className="w-full max-w-[400px] rounded-xl border bg-card p-6 text-card-foreground shadow-sm sm:p-7">
+        <div className="w-full max-w-[400px] rounded-lg border bg-card p-6 text-card-foreground shadow-sm sm:p-7">
           <div className="mb-6">
             <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
             {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}

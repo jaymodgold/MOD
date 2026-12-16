@@ -48,7 +48,7 @@ export function BarPicker({ open, onClose, onAdd, query, taken }) {
           ) : groups.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">{t('invoices.noOpenBars')}</p>
           ) : (
-            <ul className="divide-y rounded-xl border">
+            <ul className="divide-y rounded-lg border">
               {groups.map((g) => {
                 const ids = g.bars.map((b) => b.id);
                 const n = ids.filter((id) => ticked.includes(id)).length;

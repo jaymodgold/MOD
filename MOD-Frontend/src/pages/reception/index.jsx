@@ -10,7 +10,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { grams, shortDate } from '@/lib/format';
-import { PageHeader, SearchBox, Table } from '../setup/common';
+import { PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
 import { StatusBadge } from './parts';
 
 // Receptions from the Stitch design ("MOD Gold — Receptions"): newest first, pages of 50.
@@ -54,7 +54,7 @@ export default function Receptions() {
     { key: 'date', label: t('reception.date'), render: (r) => shortDate(r.received_at) },
     { key: 'party', label: t('reception.supplier'), render: (r) => r.party.name },
     { key: 'metal', label: t('reception.metal'), tablet: false, render: (r) => t(`metal.${r.metal}`) },
-    { key: 'entry', label: t('reception.entryType'), tablet: false, render: (r) => <Tone tone={r.entry_type === 'purchase' ? 'blue' : 'grey'}>{t(`reception.entry.${r.entry_type}`)}</Tone> },
+    { key: 'entry', label: t('reception.entryType'), tablet: false, render: (r) => <Tone tone={r.entry_type === 'purchase' ? 'blue' : 'grey'} className={r.entry_type === 'purchase' ? '' : 'border-border bg-transparent'}>{t(`reception.entry.${r.entry_type}`)}</Tone> },
     { key: 'pieces', label: t('reception.pieces'), className: 'text-right', render: (r) => <span className="tabular-nums">{r.piece_count}</span> },
     { key: 'gross', label: t('reception.grossG'), className: 'text-right', render: (r) => <span className="tabular-nums">{r.gross_weight_g == null ? '—' : grams(r.gross_weight_g)}</span> },
     { key: 'status', label: t('setup.status'), render: (r) => <StatusBadge status={r.status} /> },
@@ -86,13 +86,13 @@ export default function Receptions() {
           )
         }
       />
-      <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center">
-        <SearchBox value={search} onChange={filter(setSearch)} placeholder={t('reception.search')} />
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={search} onChange={filter(setSearch)} placeholder={t('reception.search')} />
         <FilterSelect label={t('reception.metal')} value={metal === ALL ? '' : metal} onChange={(v) => filter(setMetal)(v || ALL)} options={['gold', 'silver'].map((v) => [v, t(`metal.${v}`)])} />
         <FilterSelect label={t('reception.entryType')} value={entry === ALL ? '' : entry} onChange={(v) => filter(setEntry)(v || ALL)} options={['purchase', 'inventory_only'].map((v) => [v, t(`reception.entry.${v}`)])} />
         <FilterSelect label={t('setup.status')} value={status === ALL ? '' : status} onChange={(v) => filter(setStatus)(v || ALL)} options={STATUSES.map((v) => [v, t(`reception.status.${v}`)])} />
         <DateRange from={from} to={to} onChange={(r) => (filter(setFrom)(r.from), setTo(r.to))} />
-      </div>
+      </FilterBar>
       <Table columns={columns} rows={rows} loading={q.isPending} empty={t('reception.empty')} onRowClick={(r) => navigate(`/bullion/reception/${r.id}`)} rowLabel={(r) => r.reception_no} />
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">

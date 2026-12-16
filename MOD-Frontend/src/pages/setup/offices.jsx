@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Controller, useForm } from 'react-hook-form';
@@ -15,7 +15,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
-import { ActiveBadge, Field, FormPage, PageHeader, SearchBox, Table } from './common';
+import { ActiveBadge, Field, FilterBar, FormSheet, PageHeader, SearchBox, Table } from './common';
 
 // Offices from the Stitch design ("MOD Gold — Offices"). Add/edit is a full page
 // (/<module>/offices/new, /<module>/offices/:id).
@@ -24,7 +24,7 @@ import { ActiveBadge, Field, FormPage, PageHeader, SearchBox, Table } from './co
 const NONE = 'none';
 const blank = { code: '', name: '', address: '', city: '', country: '', phone: '', email: '', manager_id: NONE, currency_code: '', bullion_inventory_only: false, is_active: true };
 
-function OfficeForm({ office, onClose, readOnly }) {
+function OfficeForm({ office, onClose, readOnly, open }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { module } = useParams();
@@ -71,10 +71,9 @@ function OfficeForm({ office, onClose, readOnly }) {
   const noCurrencies = currencies.data && currencies.data.length === 0;
 
   return (
-    <FormPage
+    <FormSheet
+      open={open}
       title={isNew ? t('offices.new') : readOnly ? office?.name : t('offices.edit')}
-      back={`/${module}/offices`}
-      backLabel={t('nav.offices')}
       onClose={onClose}
       onSubmit={submit}
       saving={save.isPending}
@@ -185,14 +184,17 @@ function OfficeForm({ office, onClose, readOnly }) {
           )}
         </div>
       </fieldset>
-    </FormPage>
+    </FormSheet>
   );
 }
 
 export default function Offices() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { module } = useParams();
+  const { module, id } = useParams();
+  // The side panel stays mounted while it closes, so it can slide out.
+  const last = useRef(id);
+  if (id) last.current = id;
   const [search, setSearch] = useState('');
   const navigate = useNavigate();
   const manage = can(user, module, 'setup.manage');
@@ -213,7 +215,7 @@ export default function Offices() {
       label: t('offices.inventoryOnlyCol'),
       tablet: false,
       render: (o) => (
-        <Badge variant="outline" className={o.bullion_inventory_only ? 'border-transparent bg-warning/15 text-warning' : 'border-transparent bg-muted text-muted-foreground'}>
+        <Badge variant="outline" className={o.bullion_inventory_only ? 'border-transparent bg-warning-soft text-warning' : 'border-transparent bg-muted text-muted-foreground'}>
           {o.bullion_inventory_only ? t('offices.yes') : t('offices.no')}
         </Badge>
       ),
@@ -227,27 +229,29 @@ export default function Offices() {
         subtitle={t('offices.subtitle')}
         action={
           manage && (
-            <Button onClick={() => navigate('new')}>
+            <Button onClick={() => navigate(`/${module}/offices/new`)}>
               <Plus /> {t('offices.new')}
             </Button>
           )
         }
       />
-      <SearchBox value={search} onChange={setSearch} placeholder={t('offices.search')} />
-      <Table columns={columns} rows={q.data ?? []} loading={q.isPending} empty={t('offices.empty')} onRowClick={(o) => navigate(String(o.id))} rowLabel={(o) => o.name} />
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={search} onChange={setSearch} placeholder={t('offices.search')} />
+      </FilterBar>
+      <Table columns={columns} rows={q.data ?? []} loading={q.isPending} empty={t('offices.empty')} onRowClick={(o) => navigate(`/${module}/offices/${o.id}`)} rowLabel={(o) => o.name} />
+      {last.current && <OfficePanel key={last.current} id={last.current} open={!!id} />}
     </div>
   );
 }
 
 /** /<module>/offices/new and /<module>/offices/:id */
-export function OfficePage() {
+function OfficePanel({ id, open }) {
   const { user } = useAuth();
-  const { module, id } = useParams();
+  const { module } = useParams();
   const navigate = useNavigate();
   const isNew = id === 'new';
   const q = useQuery({ queryKey: ['locations', 'one', id], queryFn: async () => (await api(`/locations/${id}`)).data, enabled: !isNew });
-  if (!isNew && q.isPending) return <Skeleton className="mx-auto h-96 max-w-3xl" />;
   const manage = can(user, module, 'setup.manage');
-  if (isNew && !manage) return null;
-  return <OfficeForm office={isNew ? 'new' : q.data} readOnly={!manage} onClose={() => navigate(`/${module}/offices`)} />;
+  if ((!isNew && q.isPending) || (isNew && !manage)) return null;
+  return <OfficeForm open={open} office={isNew ? 'new' : q.data} readOnly={!manage} onClose={() => navigate(`/${module}/offices`)} />;
 }

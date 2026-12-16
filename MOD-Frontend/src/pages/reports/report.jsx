@@ -64,7 +64,7 @@ export default function Report() {
       />
       <Filters def={def} v={v} set={set} />
       {!ready ? (
-        <p className="rounded-xl border bg-card px-5 py-10 text-center text-sm text-muted-foreground">{t('reports.pickAccountFirst')}</p>
+        <p className="rounded-lg border bg-card px-5 py-10 text-center text-sm text-muted-foreground">{t('reports.pickAccountFirst')}</p>
       ) : q.isPending ? (
         <Skeleton className="h-48" />
       ) : q.isError ? (

@@ -19,17 +19,26 @@ export function PageHeader({ title, subtitle, action }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      {action}
+      {action && <div className="[&_a]:h-10 [&_button]:h-10">{action}</div>}
     </div>
   );
 }
 
-export function SearchBox({ value, onChange, placeholder }) {
+/** Stitch filter bar: search and dropdowns together in one white card, 40px controls. */
+export function FilterBar({ children, className }) {
   return (
-    <div className="relative w-full sm:max-w-sm">
+    <div className={cn('flex flex-col gap-3 rounded-lg border bg-card p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-center [&_[data-slot=input]]:h-10 [&_[data-slot=select-trigger]]:h-10!', className)}>
+      {children}
+    </div>
+  );
+}
+
+export function SearchBox({ value, onChange, placeholder, className }) {
+  return (
+    <div className={cn('relative w-full sm:max-w-sm', className)}>
       <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input type="search" className="pl-9" value={value} placeholder={placeholder} aria-label={placeholder} onChange={(e) => onChange(e.target.value)} />
     </div>
@@ -39,7 +48,7 @@ export function SearchBox({ value, onChange, placeholder }) {
 export function ActiveBadge({ active }) {
   const { t } = useTranslation();
   return (
-    <Badge variant="outline" className={cn('border-transparent', active ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground')}>
+    <Badge variant="outline" className={cn('border-transparent', active ? 'bg-info-soft text-info' : 'bg-success-soft text-muted-foreground')}>
       {active ? t('setup.active') : t('setup.inactive')}
     </Badge>
   );
@@ -64,7 +73,7 @@ function Cards({ columns, rows, onRowClick, rowLabel }) {
           <article
             tabIndex={onRowClick ? 0 : undefined}
             aria-label={rowLabel?.(r)}
-            className={cn('space-y-3 rounded-lg border bg-card p-4 shadow-xs', onRowClick && 'cursor-pointer active:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none')}
+            className={cn('space-y-3 rounded-lg border bg-card p-4 shadow-sm', onRowClick && 'cursor-pointer active:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none')}
             onClick={onRowClick && (() => onRowClick(r))}
             onKeyDown={onRowClick && ((e) => e.key === 'Enter' && onRowClick(r))}
           >
@@ -105,13 +114,13 @@ export function Table({ columns, rows, loading, empty, onRowClick, rowLabel }) {
   // Stitch rows stay on one line; a column can allow wrapping with `wrap: true`.
   const nowrap = (c) => (c.wrap ? '' : 'whitespace-nowrap');
   return (
-    <div className="overflow-hidden rounded-lg border bg-card shadow-xs">
+    <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
       {rows.length === 0 ? (
         <p className="px-5 py-12 text-center text-sm text-muted-foreground">{empty}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-muted-foreground">
+            <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr>
                 {columns.map((c) => (
                   <th key={c.key} className={cn('px-4 py-3 font-medium', hide(c), c.className)}>
@@ -150,20 +159,20 @@ export function FormSheet({ open, title, description, onClose, onSubmit, saving,
   const { t } = useTranslation();
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-0 sm:max-w-xl">
+      <SheetContent className="flex w-full flex-col gap-0 sm:max-w-[520px]">
         <form noValidate onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
-          <SheetHeader className="border-b">
-            <SheetTitle className="text-xl">{title}</SheetTitle>
+          <SheetHeader className="border-b px-6 py-4">
+            <SheetTitle>{title}</SheetTitle>
             <SheetDescription className={description ? '' : 'sr-only'}>{description ?? title}</SheetDescription>
           </SheetHeader>
-          <div className="flex-1 space-y-5 overflow-y-auto p-4">{children}</div>
-          <SheetFooter className="flex-row items-center justify-end gap-2 border-t">
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5 [&_[data-slot=input]]:h-10 [&_[data-slot=select-trigger]]:h-10!">{children}</div>
+          <SheetFooter className="flex-row items-center justify-end gap-3 border-t px-6 py-4">
             {extra && <div className="mr-auto">{extra}</div>}
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" size="lg" onClick={onClose}>
               {readOnly ? t('setup.close') : t('setup.cancel')}
             </Button>
             {!readOnly && (
-              <Button type="submit" disabled={saving}>
+              <Button type="submit" size="lg" disabled={saving}>
                 {saveLabel ?? t('setup.save')}
               </Button>
             )}
@@ -214,10 +223,10 @@ export function FormPage({ title, description, back, backLabel, onClose, onSubmi
             <ArrowLeft className="size-4" /> {backLabel}
           </Link>
         )}
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
-      <div className="space-y-5 rounded-xl border bg-card p-5 shadow-xs sm:p-6">{children}</div>
+      <div className="space-y-5 rounded-lg border bg-card p-5 shadow-sm sm:p-6">{children}</div>
       <div className="flex flex-wrap items-center justify-end gap-2">
         {extra && <div className="mr-auto">{extra}</div>}
         <Button type="button" variant="outline" onClick={onClose}>
@@ -236,7 +245,7 @@ export function FormPage({ title, description, back, backLabel, onClose, onSubmi
 export function Field({ id, label, error, hint, children, className }) {
   return (
     <div className={cn('space-y-2', className)}>
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className="text-xs">{label}</Label>
       {children}
       {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
       {error && (

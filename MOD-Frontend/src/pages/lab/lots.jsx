@@ -8,13 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { api } from '@/lib/api';
 import { shortDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { SearchBox, Table } from '../setup/common';
+import { FilterBar, SearchBox, Table } from '../setup/common';
 
 // Lab lots (B2.5): newest first, with how many bars have their result.
 
 const ALL = 'all';
 const PAGE = 50;
-const TONE = { open: 'bg-info/15 text-info', sent: 'bg-warning/15 text-warning', completed: 'bg-success/15 text-success', cancelled: 'bg-muted text-muted-foreground' };
+const TONE = { open: 'bg-info-soft text-info', sent: 'bg-warning-soft text-warning', completed: 'bg-success-soft text-success', cancelled: 'bg-muted text-muted-foreground' };
 
 export function LotStatus({ status }) {
   const { t } = useTranslation();
@@ -54,8 +54,8 @@ export function Lots() {
   ];
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <SearchBox value={search} onChange={filter(setSearch)} placeholder={t('lots.search')} />
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={search} onChange={filter(setSearch)} placeholder={t('lots.search')} />
         <Select value={status} onValueChange={filter(setStatus)}>
           <SelectTrigger className="w-full sm:w-48" aria-label={t('setup.status')}>
             <SelectValue />
@@ -68,7 +68,7 @@ export function Lots() {
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </FilterBar>
       <Table columns={columns} rows={q.data?.data ?? []} loading={q.isPending} empty={t('lots.empty')} onRowClick={(l) => navigate(`/bullion/lab/lots/${l.id}`)} rowLabel={(l) => l.lot_no} />
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">

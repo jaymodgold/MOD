@@ -81,17 +81,17 @@ export default function AddManyPieces() {
         <Link to="/jewellery/stock" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="size-4" /> {t('jstock.back')}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('jstock.addMany')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('jstock.addMany')}</h1>
         <p className="text-sm text-muted-foreground">{t('jstock.addManyDesc')}</p>
       </div>
-      <section className="space-y-4 rounded-xl border bg-card p-5 shadow-xs" aria-label={t('jstock.batch')}>
+      <section className="space-y-4 rounded-lg border bg-card p-5 shadow-sm" aria-label={t('jstock.batch')}>
         <div>
           <h2 className="font-semibold">{t('jstock.batch')}</h2>
           <p className="text-xs text-muted-foreground">{t('jstock.batchHint')}</p>
         </div>
         <BatchFields b={b} set={(p) => setB((o) => ({ ...o, ...p }))} errors={errors.batch} setup={setup} prefix="many" />
       </section>
-      <section className="space-y-3 rounded-xl border bg-card p-5 shadow-xs" aria-label={t(tagged ? 'jstock.piecesTitle' : 'jstock.weightRows')}>
+      <section className="space-y-3 rounded-lg border bg-card p-5 shadow-sm" aria-label={t(tagged ? 'jstock.piecesTitle' : 'jstock.weightRows')}>
         <div>
           <h2 className="font-semibold">{t(tagged ? 'jstock.piecesTitle' : 'jstock.weightRows')}</h2>
           <p className="text-xs text-muted-foreground">{t(tagged ? 'jstock.piecesHint' : 'jstock.weightHint')}</p>

@@ -149,7 +149,7 @@ function Outputs({ job, metal }) {
     complete.mutate({ outputs: rows.map(toOutput), remarks: remarks.trim() || null });
   };
   return (
-    <section aria-label={t('refining.comingOut')} className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
+    <section aria-label={t('refining.comingOut')} className="space-y-4 rounded-lg border bg-card p-5 shadow-sm">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">{t('refining.comingOut')}</h2>
         <Button type="button" size="sm" variant="outline" onClick={() => setRows((rs) => [...rs, blankRow(metal)])}>
@@ -243,7 +243,7 @@ function Item({ label, children }) {
 function Pieces({ title, rows }) {
   const { t } = useTranslation();
   return (
-    <section aria-label={title} className="space-y-3 rounded-xl border bg-card p-5 shadow-xs">
+    <section aria-label={title} className="space-y-3 rounded-lg border bg-card p-5 shadow-sm">
       <h2 className="font-semibold">{title}</h2>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -319,7 +319,7 @@ export default function RefiningJob() {
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{job.process_no}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{job.process_no}</h1>
           <JobStatus status={job.status} />
         </div>
         {open && manage && (
@@ -328,7 +328,7 @@ export default function RefiningJob() {
           </Button>
         )}
       </div>
-      <section className="rounded-xl border bg-card p-5 shadow-xs">
+      <section className="rounded-lg border bg-card p-5 shadow-sm">
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Item label={t('refining.type')}>{t(`refining.types.${job.process_type}`)}</Item>
           <Item label={t('refining.office')}>{`${job.location.name} (${job.location.code})`}</Item>

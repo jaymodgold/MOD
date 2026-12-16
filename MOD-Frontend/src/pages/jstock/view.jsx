@@ -59,7 +59,7 @@ export default function JewelleryPiece() {
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           <JStockStatus status={s.status} />
         </div>
         <div className="flex gap-2">
@@ -80,11 +80,11 @@ export default function JewelleryPiece() {
       {busy && <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">{t('stock.waiting')}</p>}
       <div className={cn('grid gap-6', tagged && 'lg:grid-cols-[280px_1fr]')}>
         {tagged && (
-          <div className="aspect-square overflow-hidden rounded-xl border">
+          <div className="aspect-square overflow-hidden rounded-lg border">
             <Photo id={photo} alt={s.tag_no} />
           </div>
         )}
-        <section className="rounded-xl border bg-card p-5 shadow-xs">
+        <section className="rounded-lg border bg-card p-5 shadow-sm">
           <h2 className="mb-4 font-semibold">{t('stock.details')}</h2>
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Item label={t('jstock.category')}>{s.jewellery_category.name}</Item>
@@ -105,12 +105,12 @@ export default function JewelleryPiece() {
           {s.description && <p className="mt-4 text-sm text-muted-foreground">{s.description}</p>}
         </section>
       </div>
-      <section className="rounded-xl border bg-card p-5 shadow-xs" aria-label={t('jstock.pictures')}>
+      <section className="rounded-lg border bg-card p-5 shadow-sm" aria-label={t('jstock.pictures')}>
         <h2 className="mb-1 font-semibold">{t('jstock.pictures')}</h2>
         <p className="mb-4 text-xs text-muted-foreground">{t('jstock.picturesHint')}</p>
         <Attachments tableName="jewellery_stock" recordId={s.id} canEdit={manage && s.status === 'in_stock'} />
       </section>
-      <section className="rounded-xl border bg-card p-5 shadow-xs" aria-label={t('stock.movements')}>
+      <section className="rounded-lg border bg-card p-5 shadow-sm" aria-label={t('stock.movements')}>
         <h2 className="mb-4 font-semibold">{t('stock.movements')}</h2>
         {s.movements.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('stock.noMovements')}</p>

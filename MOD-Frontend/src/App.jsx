@@ -9,8 +9,8 @@ import Placeholder from '@/pages/placeholder';
 import Dashboard from '@/pages/dashboard';
 import Approvals from '@/pages/approvals';
 import { Guard } from '@/nav/guard';
-import Users, { UserPage } from '@/pages/setup/users';
-import Offices, { OfficePage } from '@/pages/setup/offices';
+import Users from '@/pages/setup/users';
+import Offices from '@/pages/setup/offices';
 import Departments from '@/pages/setup/departments';
 import Currencies from '@/pages/setup/currencies';
 import Labs from '@/pages/setup/labs';
@@ -121,16 +121,14 @@ export default function App() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="approvals" element={<Approvals />} />
-        <Route path="users" element={<Guard page="users"><Users /></Guard>} />
-        <Route path="users/:id" element={<Guard page="users"><UserPage /></Guard>} />
-        <Route path="offices" element={<Guard page="offices"><Offices /></Guard>} />
-        <Route path="offices/:id" element={<Guard page="offices"><OfficePage /></Guard>} />
+        <Route path="users/:id?" element={<Guard page="users"><Users /></Guard>} />
+        <Route path="offices/:id?" element={<Guard page="offices"><Offices /></Guard>} />
         <Route path="departments" element={<Guard page="departments"><Departments /></Guard>} />
         <Route path="currencies" element={<Guard page="currencies"><Currencies /></Guard>} />
         <Route path="labs" element={<Guard page="labs"><Labs /></Guard>} />
         <Route path="metal-rates" element={<Guard page="metal-rates"><MetalRates /></Guard>} />
         <Route path="parties" element={<Guard page="parties"><Parties /></Guard>} />
-        <Route path="parties/new" element={<Guard page="parties"><PartyFormPage /></Guard>} />
+        <Route path="parties/new" element={<Guard page="parties"><Parties /></Guard>} />
         <Route path="parties/:id/edit" element={<Guard page="parties"><PartyFormPage /></Guard>} />
         <Route path="parties/:id" element={<Guard page="parties"><PartyProfile /></Guard>} />
         <Route path="agents" element={<Guard page="agents"><Agents /></Guard>} />

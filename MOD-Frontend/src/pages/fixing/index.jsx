@@ -10,7 +10,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { grams, money, shortDate } from '@/lib/format';
-import { PageHeader, SearchBox, Table } from '../setup/common';
+import { PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
 import { FixStatus } from './parts';
 import { STATUSES } from './alloc';
 
@@ -65,12 +65,12 @@ export default function Fixings() {
           )
         }
       />
-      <div className="flex flex-col flex-wrap gap-3 sm:flex-row">
-        <SearchBox value={search} onChange={(v) => (setSearch(v), setPage(1))} placeholder={t('fixing.search')} />
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={search} onChange={(v) => (setSearch(v), setPage(1))} placeholder={t('fixing.search')} />
         <FilterSelect label={t('reception.metal')} value={f.metal === ALL ? '' : f.metal} onChange={(v) => set('metal')(v || ALL)} options={['gold', 'silver'].map((v) => [v, t(`metal.${v}`)])} />
         <FilterSelect label={t('fixing.side')} value={f.fixing_type === ALL ? '' : f.fixing_type} onChange={(v) => set('fixing_type')(v || ALL)} options={['buy', 'sell'].map((v) => [v, t(`fixing.sides.${v}`)])} />
         <FilterSelect label={t('setup.status')} value={f.status === ALL ? '' : f.status} onChange={(v) => set('status')(v || ALL)} options={STATUSES.map((v) => [v, t(`fixing.status.${v}`)])} />
-      </div>
+      </FilterBar>
       <Table columns={columns} rows={q.data?.data ?? []} loading={q.isPending} empty={t('fixing.empty')} onRowClick={(x) => navigate(`/bullion/fixing/${x.id}`)} rowLabel={(x) => x.fixing_no} />
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">

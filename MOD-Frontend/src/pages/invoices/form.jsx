@@ -231,12 +231,12 @@ function InvoiceForm() {
         <Link to={back} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="size-4" /> {isNew ? t('nav.invoices') : inv?.invoice_no}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{isNew ? (sale ? t('invoices.newSale') : t('invoices.newPurchase')) : t('invoices.edit', { no: inv?.invoice_no })}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{isNew ? (sale ? t('invoices.newSale') : t('invoices.newPurchase')) : t('invoices.edit', { no: inv?.invoice_no })}</h1>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem] lg:items-start">
         <div className="space-y-6">
-          <section className="grid gap-5 rounded-xl border bg-card p-5 sm:grid-cols-2">
+          <section className="grid gap-5 rounded-lg border bg-card p-5 sm:grid-cols-2">
             <Field id="metal" label={t('reception.metal')} hint={isNew ? undefined : t('reception.fixed')}>
               <Controller name="metal" control={control} render={({ field }) => (
                 <Segmented label={t('reception.metal')} value={field.value} onChange={isNew ? (v) => (field.onChange(v), setRows([])) : () => {}} options={['gold', 'silver'].map((m) => ({ value: m, label: t(`metal.${m}`) }))} />
@@ -314,9 +314,9 @@ function InvoiceForm() {
               </Button>
             </div>
             {!pickerReady && <p className="text-sm text-muted-foreground">{sale ? t('invoices.pickOfficeFirst') : t('invoices.pickSupplierFirst')}</p>}
-            <div className="overflow-x-auto rounded-xl border bg-card">
+            <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left text-muted-foreground">
+                <thead className="bg-muted text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2 font-medium">{t('bars.refCol')}</th>
                     <th className="px-3 py-2 text-right font-medium">{t('bars.weight')}</th>
@@ -359,7 +359,7 @@ function InvoiceForm() {
             {!fees.length && <p className="text-sm text-muted-foreground">{sale ? t('invoices.feesHintSale') : t('invoices.feesHint')}</p>}
           </section>
 
-          <section className="grid gap-5 rounded-xl border bg-card p-5 sm:grid-cols-2">
+          <section className="grid gap-5 rounded-lg border bg-card p-5 sm:grid-cols-2">
             {fixed && (
               <Field id="discount_amount" label={t('invoices.discount')} error={errors.discount_amount?.message}>
                 <Input id="discount_amount" inputMode="decimal" placeholder="0" {...register('discount_amount', dec2)} />
@@ -376,7 +376,7 @@ function InvoiceForm() {
           </section>
         </div>
 
-        <aside className="space-y-3 rounded-xl border bg-card p-5 lg:sticky lg:top-4">
+        <aside className="space-y-3 rounded-lg border bg-card p-5 lg:sticky lg:top-4">
           <h2 className="font-semibold">{t('invoices.summary')}</h2>
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{sale ? t('invoices.stockCount', { count: rows.length }) : t('bars.total', { count: rows.length })}</dt><dd className="tabular-nums">{grams(rows.reduce((a, r) => a + Number((r.stock ? r.stock.net_weight_g : r.bar.declared_gross_weight_g) ?? 0), 0))} g</dd></div>

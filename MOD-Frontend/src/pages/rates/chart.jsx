@@ -32,7 +32,7 @@ export function RateChart({ title, series, rows, empty }) {
 export function RangePicker({ value, onChange }) {
   const { t } = useTranslation();
   return (
-    <div role="group" aria-label={t('metal.range')} className="inline-flex rounded-lg border p-0.5">
+    <div role="group" aria-label={t('metal.range')} className="inline-flex rounded-lg border bg-muted p-1">
       {[7, 30, 90].map((d) => (
         <button
           key={d}
@@ -58,7 +58,7 @@ export function Segmented({ label, options, value, onChange }) {
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn('rounded-md px-3 py-1 text-sm font-medium', value === o.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}
+          className={cn('rounded-md px-3 py-1 text-xs font-medium transition-colors', value === o.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
         >
           {o.label}
         </button>

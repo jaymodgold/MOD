@@ -33,7 +33,7 @@ export default function Positions() {
             const x = tile(m, side);
             const Icon = side === 'long' ? TrendingUp : TrendingDown;
             return (
-              <div key={`${m}${side}`} className="rounded-xl border bg-card p-4">
+              <div key={`${m}${side}`} className="rounded-lg border bg-card p-4">
                 <p className="flex items-center gap-1 text-sm text-muted-foreground">
                   <Icon className="size-4" /> {t(`swap.tile.${side}`, { metal: t(`metal.${m}`) })}
                 </p>
@@ -44,9 +44,9 @@ export default function Positions() {
           }),
         )}
       </div>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-muted-foreground">
+          <thead className="bg-muted text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">{t('invoices.party')}</th>
               <th className="px-3 py-2 font-medium">{t('reception.metal')}</th>

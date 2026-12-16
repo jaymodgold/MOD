@@ -264,7 +264,7 @@ function NewRate({ base, choices }) {
   });
   const req = { required: t('signIn.required') };
   return (
-    <form noValidate onSubmit={handleSubmit((v) => save.mutate(v))} className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
+    <form noValidate onSubmit={handleSubmit((v) => save.mutate(v))} className="space-y-4 rounded-lg border bg-card p-5 shadow-sm">
       <h2 className="text-lg font-semibold">{t('rates.new')}</h2>
       <div className="grid gap-4 md:grid-cols-[1fr_1.4fr_1fr_auto] md:items-start">
         <Field id="rate_currency" label={t('rates.currency')} error={errors.currency_code?.message}>
@@ -391,7 +391,7 @@ function RatesTab({ manage }) {
     enabled: !!base,
   });
   if (currencies.isPending) return null;
-  if (!base) return <p className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">{t('rates.noBase')}</p>;
+  if (!base) return <p className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">{t('rates.noBase')}</p>;
 
   const pages = Math.max(1, Math.ceil((q.data?.total ?? 0) / PAGE));
   const columns = [
@@ -404,7 +404,7 @@ function RatesTab({ manage }) {
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         {manage ? <NewRate base={base} choices={choices} /> : <div className="hidden lg:block" />}
-        <section className="space-y-2 rounded-xl border bg-card p-5 shadow-xs">
+        <section className="space-y-2 rounded-lg border bg-card p-5 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">{t('rates.baseTitle', { code: base.code })}</h2>
             <Badge className="border-transparent bg-primary/15 text-primary">{t('currencies.baseBadge')}</Badge>

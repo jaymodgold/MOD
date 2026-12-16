@@ -18,7 +18,7 @@ import { applyServerErrors } from '@/lib/form';
 import { generatePassword } from '@/lib/password';
 import { relativeDateTime } from '@/lib/format';
 import { FilterSelect } from '@/components/filters';
-import { ActiveBadge, Field, FormPage, PageHeader, SearchBox, Table } from './common';
+import { ActiveBadge, Field, FilterBar, FormSheet, PageHeader, SearchBox, Table } from './common';
 
 // Users from the Stitch design ("MOD Gold — Users + new user panel"). Needs users.manage.
 // Roles are a Role × Bullion/Jewellery grid; both ticked is sent as module "all".
@@ -53,7 +53,7 @@ function RolesGrid({ roles, value, onChange, error }) {
       <p className="text-sm font-medium">{t('users.roles')}</p>
       <div className="overflow-hidden rounded-lg border">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-muted-foreground">
+          <thead className="bg-muted text-xs text-muted-foreground">
             <tr>
               <th className="px-3 py-2 text-left font-medium">{t('users.role')}</th>
               {MODS.map((m) => (
@@ -123,7 +123,7 @@ function PasswordShown({ shown, onClose }) {
   );
 }
 
-function UserForm({ target, roles, offices, onClose, onPassword, back }) {
+function UserForm({ target, roles, offices, onClose, onPassword, open }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const isNew = target === 'new';
@@ -187,10 +187,9 @@ function UserForm({ target, roles, offices, onClose, onPassword, back }) {
   const req = { required: t('signIn.required') };
 
   return (
-    <FormPage
+    <FormSheet
+      open={open}
       title={isNew ? t('users.new') : t('users.edit')}
-      back={back}
-      backLabel={t('nav.users')}
       description={isNew ? undefined : `@${target?.username}`}
       onClose={onClose}
       onSubmit={submit}
@@ -305,12 +304,16 @@ function UserForm({ target, roles, offices, onClose, onPassword, back }) {
         rules={{ validate: (g) => fromGrid(g).length > 0 || t('users.needRole') }}
         render={({ field }) => <RolesGrid roles={roles} value={field.value} onChange={field.onChange} error={errors.roles?.message} />}
       />
-    </FormPage>
+    </FormSheet>
   );
 }
 
 export default function Users() {
   const { t } = useTranslation();
+  const { module, id } = useParams();
+  // The side panel stays mounted while it closes, so it can slide out.
+  const last = useRef(id);
+  if (id) last.current = id;
   const [search, setSearch] = useState('');
   const [office, setOffice] = useState(ALL);
   const [status, setStatus] = useState(ALL);
@@ -341,7 +344,7 @@ export default function Users() {
       render: (u) => (
         <div className="flex flex-wrap gap-1">
           {roleBadges(u).map((b) => (
-            <Badge key={b.key} variant="outline" className="border-transparent bg-info/10 font-normal text-info">
+            <Badge key={b.key} variant="outline" className="rounded border-transparent bg-secondary font-medium text-foreground">
               {b.text}
             </Badge>
           ))}
@@ -358,7 +361,7 @@ export default function Users() {
       phone: false,
       className: 'w-10 text-right',
       render: (u) => (
-        <Button variant="ghost" size="icon-sm" aria-label={t('users.open', { name: `${u.first_name} ${u.last_name}` })} onClick={(e) => (e.stopPropagation(), navigate(String(u.id)))}>
+        <Button variant="ghost" size="icon-sm" aria-label={t('users.open', { name: `${u.first_name} ${u.last_name}` })} onClick={(e) => (e.stopPropagation(), navigate(`/${module}/users/${u.id}`))}>
           <MoreHorizontal />
         </Button>
       ),
@@ -369,25 +372,26 @@ export default function Users() {
       <PageHeader
         title={t('nav.users')}
         action={
-          <Button onClick={() => navigate('new')}>
+          <Button onClick={() => navigate(`/${module}/users/new`)}>
             <Plus /> {t('users.new')}
           </Button>
         }
       />
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <SearchBox value={search} onChange={setSearch} placeholder={t('users.search')} />
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={search} onChange={setSearch} placeholder={t('users.search')} />
         <FilterSelect label={t('users.office')} value={office === ALL ? '' : office} onChange={(v) => setOffice(v || ALL)} options={(offices.data ?? []).map((o) => [o.id, o.name])} />
         <FilterSelect label={t('users.role')} value={role === ALL ? '' : role} onChange={(v) => setRole(v || ALL)} options={(roles.data ?? []).map((r) => [r.code, r.name])} />
         <FilterSelect label={t('setup.status')} value={status === ALL ? '' : status} onChange={(v) => setStatus(v || ALL)} options={[['active', t('setup.active')], ['inactive', t('setup.inactive')]]} />
-      </div>
-      <Table columns={columns} rows={rows} loading={q.isPending} empty={t('users.empty')} onRowClick={(u) => navigate(String(u.id))} rowLabel={(u) => `${u.first_name} ${u.last_name}`} />
+      </FilterBar>
+      <Table columns={columns} rows={rows} loading={q.isPending} empty={t('users.empty')} onRowClick={(u) => navigate(`/${module}/users/${u.id}`)} rowLabel={(u) => `${u.first_name} ${u.last_name}`} />
+      {last.current && <UserPanel key={last.current} id={last.current} open={!!id} />}
     </div>
   );
 }
 
 /** /<module>/users/new and /<module>/users/:id. A new or reset password is shown once, then back to the list. */
-export function UserPage() {
-  const { module, id } = useParams();
+function UserPanel({ id, open }) {
+  const { module } = useParams();
   const navigate = useNavigate();
   const isNew = id === 'new';
   const list = `/${module}/users`;
@@ -396,14 +400,14 @@ export function UserPage() {
   const offices = useQuery({ queryKey: ['locations', 'all', ''], queryFn: async () => (await api('/locations?status=all')).data });
   const roles = useQuery({ queryKey: ['roles'], queryFn: async () => (await api('/roles')).data });
   const q = useQuery({ queryKey: ['users', 'one', id], queryFn: async () => (await api(`/users/${id}`)).data, enabled: !isNew });
-  if (roles.isPending || (!isNew && q.isPending)) return <Skeleton className="mx-auto h-96 max-w-3xl" />;
+  if (roles.isPending || (!isNew && q.isPending)) return null;
   return (
     <>
       <UserForm
+        open={open}
         target={isNew ? 'new' : q.data}
         roles={roles.data ?? []}
         offices={offices.data ?? []}
-        back={list}
         onPassword={(p) => {
           showing.current = true;
           setShown(p);

@@ -13,7 +13,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
-import { ActiveBadge, Field, FormDialog, PageHeader, Table } from './common';
+import { ActiveBadge, Field, FilterBar, FormSheet, PageHeader, Table } from './common';
 
 // Departments from the Stitch design ("MOD Gold — Departments + new department panel").
 // The office is chosen on create and fixed after that.
@@ -49,7 +49,7 @@ function DepartmentForm({ dept, offices, onClose, readOnly }) {
   });
   const req = { required: t('signIn.required') };
   return (
-    <FormDialog
+    <FormSheet
       open={!!dept}
       title={isNew ? t('departments.new') : readOnly ? dept?.name : t('departments.edit')}
       onClose={onClose}
@@ -102,7 +102,7 @@ function DepartmentForm({ dept, offices, onClose, readOnly }) {
           />
         )}
       </fieldset>
-    </FormDialog>
+    </FormSheet>
   );
 }
 
@@ -139,6 +139,7 @@ export default function Departments() {
           )
         }
       />
+      <FilterBar>
       <Select value={office} onValueChange={setOffice}>
         <SelectTrigger className="w-full sm:w-64" aria-label={t('departments.office')}>
           <SelectValue />
@@ -152,6 +153,7 @@ export default function Departments() {
           ))}
         </SelectContent>
       </Select>
+      </FilterBar>
       <Table columns={columns} rows={q.data ?? []} loading={q.isPending} empty={t('departments.empty')} onRowClick={setOpen} rowLabel={(d) => d.name} />
       <DepartmentForm dept={open} offices={offices.data ?? []} readOnly={!manage} onClose={() => setOpen(null)} />
     </div>

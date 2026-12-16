@@ -38,7 +38,7 @@ function Row({ label, children, strong }) {
 
 function Card({ title, aside, children, className }) {
   return (
-    <section className={cn('overflow-hidden rounded-lg border bg-card shadow-xs', className)}>
+    <section className={cn('overflow-hidden rounded-lg border bg-card shadow-sm', className)}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
         <h2 className="text-base font-semibold">{title}</h2>
         {aside}
@@ -72,7 +72,7 @@ function Settlement({ inv, canSettle }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">{t('invoices.settlement')}</h2>
         {st.settled ? (
-          <Badge variant="outline" className="border-transparent bg-success/15 text-success">{t('invoices.settledBadge')}</Badge>
+          <Badge variant="outline" className="border-transparent bg-success-soft text-success">{t('invoices.settledBadge')}</Badge>
         ) : (
           <span className="text-sm text-muted-foreground">{t('invoices.labProgress', { done: tested, count: st.lines.length })}</span>
         )}
@@ -102,7 +102,7 @@ function Settlement({ inv, canSettle }) {
       {open && (
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-muted-foreground">
+            <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('bars.refCol')}</th>
                 <th className="px-3 py-2 text-right font-medium">{t('invoices.provisional')}</th>
@@ -269,7 +269,7 @@ export default function InvoiceView() {
               <ArrowLeft /> {t('nav.invoices')}
             </Link>
           </Button>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{inv.invoice_no}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{inv.invoice_no}</h1>
           <Tone tone={sale ? 'violet' : 'blue'}>{t(`invoices.type.${inv.invoice_type}`)}</Tone>
           <Tone tone={fixed ? 'blue' : 'amber'}>{t(`invoices.pricingType.${inv.pricing_type}`)}</Tone>
           <InvoiceStatus status={inv.status} />
@@ -278,7 +278,7 @@ export default function InvoiceView() {
           {inv.invoice_type === 'purchase' && inv.metal && inv.status !== 'cancelled' && (
             <ReportSent sentAt={inv.report_sent_at} path={`/bullion/invoices/${inv.id}/report-sent`} canEdit={can(user, 'bullion', MANAGE)} onDone={(d) => (qc.setQueryData(['invoices', 'one', String(inv.id)], d), qc.invalidateQueries({ queryKey: ['invoices'] }))} />
           )}
-          {inv.approval_request && <Badge variant="outline" className="border-transparent bg-warning/15 text-warning">{t('invoices.waitingApproval')}</Badge>}
+          {inv.approval_request && <Badge variant="outline" className="border-transparent bg-warning-soft text-warning">{t('invoices.waitingApproval')}</Badge>}
         </div>
         <LedgerRef value={inv.ledger_ref} />
         <div className="flex flex-wrap gap-2">
@@ -317,7 +317,7 @@ export default function InvoiceView() {
           <Card title={sale ? t('invoices.stockTitle') : t('invoices.lines')} aside={<span className="text-xs text-muted-foreground">{t('invoices.linesSummary', { count: bars.length, fine: grams(inv.total_fine_weight_g) })}</span>}>
             <div className="overflow-x-auto border-t">
               <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left text-muted-foreground">
+                <thead className="bg-muted text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">#</th>
                     <th className="px-4 py-2.5 font-medium">{t('bars.refCol')}</th>

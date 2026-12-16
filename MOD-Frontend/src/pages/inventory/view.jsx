@@ -46,7 +46,7 @@ export default function StockPiece() {
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{s.stock_code}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{s.stock_code}</h1>
           <StockStatus status={s.status} />
         </div>
         {manage && usable && (
@@ -63,7 +63,7 @@ export default function StockPiece() {
         )}
       </div>
       {busy && <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">{t('stock.waiting')}</p>}
-      <section className="rounded-xl border bg-card p-5 shadow-xs">
+      <section className="rounded-lg border bg-card p-5 shadow-sm">
         <h2 className="mb-4 font-semibold">{t('stock.details')}</h2>
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Item label={t('stock.metal')}>{t(`stock.metals.${s.metal}`)}</Item>
@@ -94,7 +94,7 @@ export default function StockPiece() {
           <Item label={t('stock.received')}>{dateTime(s.created_at)}</Item>
         </dl>
       </section>
-      <section className="rounded-xl border bg-card p-5 shadow-xs" aria-label={t('stock.movements')}>
+      <section className="rounded-lg border bg-card p-5 shadow-sm" aria-label={t('stock.movements')}>
         <h2 className="mb-4 font-semibold">{t('stock.movements')}</h2>
         {s.movements.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('stock.noMovements')}</p>

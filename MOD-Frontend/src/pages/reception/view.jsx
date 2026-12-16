@@ -205,7 +205,7 @@ export default function ReceptionView() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight">
             {r.reception_no}
           </h1>
           <LedgerRef value={r.ledger_ref} />
@@ -218,7 +218,7 @@ export default function ReceptionView() {
             {r.approval_request && (
               <Badge
                 variant="outline"
-                className="border-transparent bg-warning/15 text-warning"
+                className="border-transparent bg-warning-soft text-warning"
               >
                 {t(`reception.approval.${r.approval_request.status}`)}
               </Badge>
@@ -252,7 +252,7 @@ export default function ReceptionView() {
         </div>
       </div>
 
-      <dl className="grid gap-x-8 gap-y-4 rounded-xl border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="grid gap-x-8 gap-y-4 rounded-lg border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
         {details.map(([k, v]) => (
           <div key={k}>
             <dt className="text-sm text-muted-foreground">{t(k)}</dt>

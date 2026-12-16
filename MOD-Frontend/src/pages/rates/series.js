@@ -1,13 +1,14 @@
-// Categorical series colours (dataviz reference palette, fixed order; dark steps chosen, not flipped).
+// Series colours from the Stitch palette, fixed order: first two are Buy (navy) and Sell (steel blue)
+// as in the Stitch rate chart; the rest (jewellery karats) stay apart by hue.
 export const SERIES = [
-  { light: '#257de0', dark: '#338ced' }, // blue
-  { light: '#f47230', dark: '#e76624' }, // orange
-  { light: '#00b894', dark: '#00a888' }, // aqua
-  { light: '#f2a600', dark: '#d28e05' }, // yellow
-  { light: '#ee7fac', dark: '#e24d8b' }, // magenta
-  { light: '#008a17', dark: '#0aac23' }, // green
-  { light: '#6a4ce2', dark: '#9887ef' }, // violet
-  { light: '#ec4647', dark: '#eb6263' }, // red
+  { light: '#131b2e', dark: '#eaf1ff' }, // navy
+  { light: '#515f74', dark: '#9fb0c8' }, // steel blue
+  { light: '#98805d', dark: '#dec29a' }, // gold
+  { light: '#7c839b', dark: '#bec6e0' }, // dusk
+  { light: '#574425', dark: '#c9a772' }, // brown
+  { light: '#ba1a1a', dark: '#ffb4ab' }, // red
+  { light: '#3f6b8c', dark: '#7fb2d8' }, // sea blue
+  { light: '#6f5b8f', dark: '#b8a6d9' }, // plum
 ];
 
 export const GRAMS_PER_UNIT = { gram: 1, ounce: 31.1034768, tola: 11.6638, kg: 1000 };

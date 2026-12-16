@@ -206,9 +206,9 @@ function RateSheet({ manage, scopes }) {
     },
   });
 
-  if (!scopes.loading && !base) return <p className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">{t('metal.noBase')}</p>;
+  if (!scopes.loading && !base) return <p className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">{t('metal.noBase')}</p>;
   return (
-    <section className="overflow-hidden rounded-lg border bg-card shadow-xs">
+    <section className="overflow-hidden rounded-lg border bg-card shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
         <h2 className="text-base font-semibold">{t('metal.todaySheet')}</h2>
         <div className="flex flex-wrap items-center gap-3">
@@ -269,7 +269,7 @@ function RateSheet({ manage, scopes }) {
         return (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left text-muted-foreground">
+              <thead className="bg-muted text-left text-xs text-muted-foreground">
                 <tr>
                   {['metal', 'unit', 'buy', 'sell', 'lastRate', 'change'].map((k) => (
                     <th key={k} className="px-4 py-3 font-medium">
@@ -333,7 +333,7 @@ function History({ scopes }) {
     { key: 'by', label: t('rates.enteredBy'), tablet: false, render: (r) => (r.created_by ? `${r.created_by.first_name} ${r.created_by.last_name}` : '—') },
   ];
   return (
-    <section className="space-y-4 rounded-lg border bg-card p-5 shadow-xs">
+    <section className="space-y-4 rounded-lg border bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-semibold">{t('metal.history')}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -382,7 +382,7 @@ export default function BullionRates() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('nav.metal-rates')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('nav.metal-rates')}</h1>
         <p className="text-sm text-muted-foreground">{t('metal.bullionIntro')}</p>
       </div>
       <RateSheet manage={manage} scopes={scopes} />

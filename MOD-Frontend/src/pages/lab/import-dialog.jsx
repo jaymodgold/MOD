@@ -74,7 +74,7 @@ export function ImportResultsDialog({ lot, method, certificate, certificateName,
           </p>
           <div className="max-h-64 overflow-y-auto rounded-lg border">
             <table className="w-full text-sm" aria-label={t('lots.importPreview')}>
-              <thead className="bg-muted/50 text-left text-muted-foreground">
+              <thead className="bg-muted text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="px-3 py-1.5 font-medium">{t('bars.pasteLine')}</th>
                   <th className="px-3 py-1.5 font-medium">{t('bars.refCol')}</th>

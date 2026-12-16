@@ -14,7 +14,7 @@ export default function Placeholder() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t(`nav.${page}`)}</h1>
-      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-12 text-center">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-12 text-center">
         <Construction className="size-8 text-muted-foreground" />
         <p className="font-medium">{t('shell.soon')}</p>
         <p className="max-w-sm text-sm text-muted-foreground">{t('shell.soonText')}</p>

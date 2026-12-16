@@ -9,6 +9,7 @@ export default {
     agentTag: "agent",
     direction: "Sens",
     dir: { in: "Reçu", out: "Payé" },
+    showing: "{{n}} sur {{total}} paiements",
     method: "Mode",
     methods: { cash: "Espèces", bank_transfer: "Virement", cheque: "Chèque", mobile_money: "Mobile money", metal: "Métal" },
     account: "Compte",

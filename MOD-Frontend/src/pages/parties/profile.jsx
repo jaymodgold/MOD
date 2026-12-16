@@ -32,7 +32,7 @@ const num = (v) => (v == null || Number(v) === 0 ? '' : Number(v));
 
 function Card({ label, children, note }) {
   return (
-    <div className="space-y-1 rounded-lg border bg-card p-4 shadow-xs">
+    <div className="space-y-1 rounded-lg border bg-card p-4 shadow-sm">
       <p className="text-sm text-muted-foreground">{label}</p>
       <div className="text-xl font-semibold whitespace-nowrap">{children}</div>
       {note && <p className="text-xs text-muted-foreground">{note}</p>}
@@ -173,7 +173,7 @@ export function Ledger({ rows, loading, from, to, setFrom, setTo, noMetal = fals
       ) : (
       <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-muted-foreground">
+          <thead className="bg-muted text-left text-xs text-muted-foreground">
             <tr>
               {cols.map((c, i) => (
                 <th key={c} className={cn('px-3 py-3 font-medium whitespace-nowrap', i > 2 && 'text-right')}>
@@ -313,7 +313,7 @@ export default function PartyProfile() {
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{party.name}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{party.name}</h1>
           <span className="text-sm text-muted-foreground">{party.party_code}</span>
           <Tone tone={{ supplier: 'blue', customer: 'violet', both: 'amber' }[party.party_type]}>{t(`parties.type.${party.party_type}`)}</Tone>
           <Tone>{t(`parties.entity.${party.entity_type}`)}</Tone>

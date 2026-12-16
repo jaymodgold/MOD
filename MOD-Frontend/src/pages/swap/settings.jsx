@@ -128,9 +128,9 @@ export function SettingsTable({ rows, showParty, onEdit, empty }) {
     onSuccess: () => (toast.success(t('swap.settingStopped')), qc.invalidateQueries({ queryKey: ['swap'] })),
   });
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card">
+    <div className="overflow-x-auto rounded-lg border bg-card">
       <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-left text-muted-foreground">
+        <thead className="bg-muted text-left text-xs text-muted-foreground">
           <tr>
             {showParty && <th className="px-3 py-2 font-medium">{t('invoices.party')}</th>}
             <th className="px-3 py-2 font-medium">{t('reception.metal')}</th>

@@ -77,16 +77,16 @@ export function BarsEditor({ rows, onChange, defaultKarat, errors = {}, title })
     </div>
   );
   return (
-    <div className={title ? 'overflow-hidden rounded-lg border bg-card shadow-xs' : 'space-y-3'}>
+    <div className={title ? 'overflow-hidden rounded-lg border bg-card shadow-sm' : 'space-y-3'}>
       {title && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <h2 className="text-base font-semibold">{title}</h2>
           {buttons}
         </div>
       )}
-      <div className={title ? 'overflow-x-auto border-t' : 'overflow-x-auto rounded-xl border bg-card'}>
+      <div className={title ? 'overflow-x-auto border-t' : 'overflow-x-auto rounded-lg border bg-card'}>
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-muted-foreground">
+          <thead className="bg-muted text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">{t('bars.refCol')}</th>
               <th className="px-3 py-2 text-right font-medium">{t('bars.weight')}</th>
@@ -183,7 +183,7 @@ export function BarsTable({ items, select, onCounting }) {
   const retested = items.some((i) => (i.lab_reports?.length ?? 0) > 1);
   if (phone) {
     return (
-      <ul className="divide-y rounded-xl border bg-card">
+      <ul className="divide-y rounded-lg border bg-card">
         {rows.map((r) => (
           <li key={r.id} className="flex gap-3 p-4">
             {check(r)}
@@ -205,9 +205,9 @@ export function BarsTable({ items, select, onCounting }) {
   }
   const num = 'px-3 py-2 text-right tabular-nums whitespace-nowrap';
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card">
+    <div className="overflow-x-auto rounded-lg border bg-card">
       <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-left text-muted-foreground">
+        <thead className="bg-muted text-left text-xs text-muted-foreground">
           <tr>
             {select && <th className="w-10 px-3 py-2" />}
             <th className="px-3 py-2 font-medium">{t('bars.refCol')}</th>

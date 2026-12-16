@@ -12,10 +12,10 @@ import { apiQuery, previousPeriod } from './defs';
 // `paper` = print colours.
 
 const LINES = ['trading', 'fees', 'swap', 'commission', 'refining_fees', 'weight_loss'];
-const box = (paper) => (paper ? 'border border-paper-line rounded' : 'overflow-hidden rounded-xl border bg-card shadow-xs');
+const box = (paper) => (paper ? 'border border-paper-line rounded' : 'overflow-hidden rounded-lg border bg-card shadow-sm');
 const th = (paper) => (paper ? 'py-2 pr-2 font-semibold' : 'px-4 py-3 font-medium');
 const td = (paper) => (paper ? 'py-1.5 pr-2' : 'px-4 py-2.5');
-const head = (paper) => (paper ? 'border-b border-paper-line text-left' : 'bg-muted/50 text-left text-muted-foreground');
+const head = (paper) => (paper ? 'border-b border-paper-line text-left' : 'bg-muted text-left text-xs text-muted-foreground');
 
 function Amount({ v, c }) {
   return <span className={cn('tabular-nums', Number(v) < 0 && 'text-destructive')}>{money(v ?? 0, c)}</span>;
@@ -30,7 +30,7 @@ export function ProfitLossView({ def, v, data, paper }) {
   const pq = apiQuery(def, { ...v, ...prev });
   const before = useQuery({ queryKey: ['reports', def.key, pq], queryFn: async () => (await api(`/bullion/reports/${def.api}?${pq}`)).data });
   const currencies = data?.currencies ?? [];
-  if (!currencies.length) return <p className="rounded-xl border bg-card px-5 py-10 text-center text-sm text-muted-foreground">{t('reports.empty')}</p>;
+  if (!currencies.length) return <p className="rounded-lg border bg-card px-5 py-10 text-center text-sm text-muted-foreground">{t('reports.empty')}</p>;
   return currencies.map((c) => {
     const p = before.data?.currencies?.find((x) => x.currency === c.currency)?.lines ?? {};
     return (

@@ -65,7 +65,7 @@ describe('bullion payments', () => {
     setup();
     renderApp('/bullion/payments');
     expect(await screen.findByText('BKO-PAY-2026-00001')).toBeInTheDocument();
-    expect(screen.getAllByText('XOF 800,000.00').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('800,000.00').length).toBeGreaterThan(0); // amount without the code: the Currency column shows XOF
     expect(screen.getByRole('button', { name: /New payment/ })).toBeInTheDocument();
   });
 

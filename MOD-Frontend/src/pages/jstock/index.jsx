@@ -10,7 +10,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { grams, money } from '@/lib/format';
-import { PageHeader, SearchBox, Table } from '../setup/common';
+import { PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
 import { JStockStatus, Photo } from './parts';
 import { ALL, METALS, START, STATUSES, avgCost, listUrl, tagsUrl, todaysPrice, weightTotals } from './rules';
 import { AddOneDialog } from './add-one';
@@ -52,8 +52,8 @@ function Filters({ f, set, lists, tracking, purities }) {
   const { t } = useTranslation();
   const cats = lists.categories.filter((c) => c.tracking_type === tracking);
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <SearchBox value={f.search} onChange={set('search')} placeholder={t(tracking === 'tagged' ? 'jstock.searchTagged' : 'jstock.searchWeight')} />
+    <FilterBar>
+      <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={f.search} onChange={set('search')} placeholder={t(tracking === 'tagged' ? 'jstock.searchTagged' : 'jstock.searchWeight')} />
       <Filter label={t('jstock.category')} value={f.category_id} onChange={set('category_id')} options={cats.map((c) => [String(c.id), c.name])} />
       <Filter label={t('jstock.karat')} value={f.purity_name} onChange={set('purity_name')} options={purities.map((p) => [p, p])} />
       <Filter label={t('jstock.metal')} value={f.metal} onChange={set('metal')} options={METALS.map((m) => [m, t(`jstock.metals.${m}`)])} />
@@ -70,7 +70,7 @@ function Filters({ f, set, lists, tracking, purities }) {
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </FilterBar>
   );
 }
 
@@ -152,12 +152,12 @@ function Tagged({ lists, purities }) {
       {view === 'table' ? (
         <Table columns={columns} rows={rows} loading={q.isPending} empty={t('jstock.emptyTagged')} rowLabel={(r) => r.tag_no} onRowClick={open} />
       ) : q.isPending ? null : rows.length === 0 ? (
-        <p className="rounded-xl border bg-card px-5 py-6 text-sm text-muted-foreground">{t('jstock.emptyTagged')}</p>
+        <p className="rounded-lg border bg-card px-5 py-6 text-sm text-muted-foreground">{t('jstock.emptyTagged')}</p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {rows.map((r) => (
             <li key={r.id}>
-              <button type="button" onClick={() => open(r)} className="w-full overflow-hidden rounded-xl border bg-card text-left shadow-xs transition hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+              <button type="button" onClick={() => open(r)} className="w-full overflow-hidden rounded-lg border bg-card text-left shadow-sm transition hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                 <div className="aspect-[6/5]">
                   <Photo id={r.photo_id} alt={r.tag_no} />
                 </div>
@@ -221,7 +221,7 @@ function ByWeight({ lists, purities }) {
           [t('jstock.totalReserved'), `${grams(tot.reserved)} g`, t('jstock.reservedHint')],
           [t('jstock.totalCost'), costs, t('jstock.costHint')],
         ].map(([label, value, sub]) => (
-          <section key={label} className="space-y-1 rounded-xl border bg-card p-4 shadow-xs" aria-label={label}>
+          <section key={label} className="space-y-1 rounded-lg border bg-card p-4 shadow-sm" aria-label={label}>
             <p className="text-xs text-muted-foreground">{label}</p>
             <p className="text-xl font-semibold tabular-nums">{value}</p>
             <p className="text-xs text-muted-foreground">{sub}</p>

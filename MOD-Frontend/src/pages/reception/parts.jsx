@@ -3,14 +3,14 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 const TONE = {
-  received: 'bg-info/12 text-info',
-  in_lab: 'bg-warning/15 text-warning',
-  tested: 'bg-success/15 text-success',
-  in_stock: 'bg-success/15 text-success',
-  invoiced: 'bg-muted text-foreground',
-  closed: 'bg-muted text-muted-foreground',
-  cancelled: 'bg-destructive/15 text-destructive',
-  returned: 'bg-destructive/15 text-destructive',
+  received: 'bg-secondary text-foreground',
+  in_lab: 'bg-warning-soft text-warning',
+  tested: 'bg-info-soft text-info',
+  in_stock: 'bg-info-soft text-info',
+  invoiced: 'bg-info-soft text-info',
+  closed: 'bg-success-soft text-muted-foreground',
+  cancelled: 'bg-destructive-soft text-destructive-soft-foreground',
+  returned: 'bg-destructive-soft text-destructive-soft-foreground',
 };
 
 export function StatusBadge({ status }) {

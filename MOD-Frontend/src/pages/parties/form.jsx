@@ -13,7 +13,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
-import { Field, FormPage } from '../setup/common';
+import { Field, FormPage, FormSheet } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { seesSuppliers } from './helpers';
 
@@ -42,7 +42,8 @@ function useDuplicates(name, phone, excludeId) {
   });
 }
 
-function PartyForm({ target, onClose, onSaved, back }) {
+function PartyForm({ target, onClose, onSaved, back, sheet, open }) {
+  const Shell = sheet ? FormSheet : FormPage;
   const { t } = useTranslation();
   const { user } = useAuth();
   const { module } = useParams();
@@ -87,7 +88,8 @@ function PartyForm({ target, onClose, onSaved, back }) {
   const types = (suppliers ? ['supplier', 'customer', 'both'] : ['customer']).map((v) => ({ value: v, label: t(`parties.type.${v}`) }));
 
   return (
-    <FormPage
+    <Shell
+      open={open}
       title={isNew ? t('parties.new') : t('parties.edit')}
       back={back}
       backLabel={isNew ? t('nav.parties') : target?.name}
@@ -211,8 +213,16 @@ function PartyForm({ target, onClose, onSaved, back }) {
           )}
         />
       )}
-    </FormPage>
+    </Shell>
   );
+}
+
+/** The "New supplier / customer" side panel over the list (Stitch). */
+export function NewPartyPanel({ open }) {
+  const { module } = useParams();
+  const navigate = useNavigate();
+  const back = `/${module}/parties`;
+  return <PartyForm sheet open={open} target="new" back={back} onClose={() => navigate(back)} onSaved={(p) => navigate(`/${module}/parties/${p.id}`, { replace: true })} />;
 }
 
 /** /<module>/parties/new and /<module>/parties/:id/edit; saving opens the profile. */

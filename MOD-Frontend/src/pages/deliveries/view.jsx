@@ -74,7 +74,7 @@ export default function DeliveryView() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{d.delivery_no}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{d.delivery_no}</h1>
           <LedgerRef value={d.ledger_ref} />
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <DeliveryStatus status={d.status} />
@@ -96,7 +96,7 @@ export default function DeliveryView() {
       </div>
       {manage && sold > 0 && <p className="text-sm text-muted-foreground">{t('delivery.soldPieces', { count: sold })}</p>}
 
-      <dl className="grid gap-x-8 gap-y-4 rounded-xl border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="grid gap-x-8 gap-y-4 rounded-lg border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
         {details.map(([k, v]) => (
           <div key={k}>
             <dt className="text-sm text-muted-foreground">{t(k)}</dt>
@@ -107,9 +107,9 @@ export default function DeliveryView() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">{t('delivery.pieces')}</h2>
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-muted-foreground">
+            <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('stock.col.code')}</th>
                 <th className="px-3 py-2 font-medium">{t('delivery.reception')}</th>

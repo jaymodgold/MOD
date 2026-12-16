@@ -93,10 +93,10 @@ export default function NewTransfer() {
         <Link to="/bullion/transfers" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="size-4" /> {t('transfer.back')}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('transfer.new')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('transfer.new')}</h1>
         <p className="text-sm text-muted-foreground">{t('transfer.newSubtitle')}</p>
       </div>
-      <div className="grid gap-4 rounded-xl border bg-card p-5 shadow-xs sm:grid-cols-3">
+      <div className="grid gap-4 rounded-lg border bg-card p-5 shadow-sm sm:grid-cols-3">
         <Field id="tr_from" label={t('transfer.from')} error={errors.from}>
           {allOffices ? (
             <Pick id="tr_from" value={from} onChange={changeFrom} options={officeOptions} placeholder={t('transfer.pickOffice')} />
@@ -114,7 +114,7 @@ export default function NewTransfer() {
         </Field>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <section aria-label={t('transfer.available')} className="space-y-3 rounded-xl border bg-card p-5 shadow-xs">
+        <section aria-label={t('transfer.available')} className="space-y-3 rounded-lg border bg-card p-5 shadow-sm">
           <h2 className="font-semibold">{t('transfer.available')}</h2>
           <SearchBox value={search} onChange={setSearch} placeholder={t('transfer.search')} />
           {(available.data ?? []).length === 0 ? (
@@ -132,7 +132,7 @@ export default function NewTransfer() {
             </ul>
           )}
         </section>
-        <section aria-label={t('transfer.inTransfer')} className="space-y-3 rounded-xl border bg-card p-5 shadow-xs">
+        <section aria-label={t('transfer.inTransfer')} className="space-y-3 rounded-lg border bg-card p-5 shadow-sm">
           <h2 className="font-semibold">{t('transfer.inTransfer')}</h2>
           {list.length === 0 ? (
             <p className={errors.pieces ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{errors.pieces ?? t('transfer.nothingPicked')}</p>

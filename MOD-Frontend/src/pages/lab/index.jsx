@@ -15,7 +15,7 @@ import { api } from '@/lib/api';
 import { grams, relativeDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useDesktop } from '@/lib/use-media';
-import { PageHeader, SearchBox, Table } from '../setup/common';
+import { PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { StatusBadge } from '../reception/parts';
 import { ResultForm } from './result';
@@ -35,7 +35,7 @@ function QueueItem({ p, active, onSelect, check }) {
   const { t } = useTranslation();
   const w = p.office_gross_weight_g ?? p.declared_gross_weight_g;
   return (
-    <li className={cn('flex items-start rounded-lg border bg-card transition-colors', active ? 'border-primary bg-primary/5' : 'hover:bg-muted/40')}>
+    <li className={cn('flex items-start rounded-lg border bg-card transition-colors', active ? 'border-primary bg-muted' : 'hover:bg-muted')}>
       {check && (
         <div className="py-4 pl-3">
           <Checkbox aria-label={t('lots.selectBar', { no: p.reception.reception_no, n: p.line_no })} disabled={!check.can} checked={check.on} onCheckedChange={check.toggle} />
@@ -44,7 +44,7 @@ function QueueItem({ p, active, onSelect, check }) {
       <button type="button" onClick={() => onSelect(p.id)} aria-current={active ? 'true' : undefined} className="min-w-0 flex-1 space-y-1 rounded-lg p-3.5 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold">{p.reception.reception_no}</span>
-          <span className="rounded bg-info/12 px-2 py-0.5 text-xs text-info">{t('lab.pieceN', { n: p.line_no })}</span>
+          <span className={cn('rounded px-2 py-0.5 text-[11px] font-medium', active ? 'bg-success-soft text-foreground' : 'bg-secondary text-muted-foreground')}>{t('lab.pieceN', { n: p.line_no })}</span>
         </div>
         <p className="truncate text-sm">{p.reception.party.name}</p>
         {p.lot && (
@@ -113,7 +113,7 @@ function Queue({ canEdit }) {
       {q.isPending ? (
         <Skeleton className="h-40" />
       ) : rows.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
           <FlaskConical className="size-6" />
           {t('lab.emptyQueue')}
         </div>
@@ -185,8 +185,8 @@ function Reports() {
   const filter = (set) => (v) => (set(v), setPage(1));
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <SearchBox value={search} onChange={filter(setSearch)} placeholder={t('lab.search')} />
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={search} onChange={filter(setSearch)} placeholder={t('lab.search')} />
         <Select value={method} onValueChange={filter(setMethod)}>
           <SelectTrigger className="w-full sm:w-48" aria-label={t('reception.testMethod')}>
             <SelectValue />
@@ -199,7 +199,7 @@ function Reports() {
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </FilterBar>
       <Table columns={columns} rows={q.data?.data ?? []} loading={q.isPending} empty={t('lab.noReports')} onRowClick={(r) => navigate(`/bullion/lab/reports/${r.id}`)} rowLabel={(r) => r.report_no} />
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">

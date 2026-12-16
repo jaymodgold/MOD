@@ -158,14 +158,14 @@ export default function StockCount() {
   };
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
+      <section className="space-y-4 rounded-lg border bg-card p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
             <Link to="/jewellery/stock-counts" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
               <ArrowLeft className="size-4" /> {t('jcount.title')}
             </Link>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('jcount.heading', { no: c.count_no })}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">{t('jcount.heading', { no: c.count_no })}</h1>
               <span className="rounded-full border px-2 py-0.5 text-xs">{`${c.location.name} (${c.location.code})`}</span>
               <CountStatus status={c.status} />
             </div>
@@ -217,7 +217,7 @@ export default function StockCount() {
         const done = g.lines.filter(ticked).length;
         if (!rows.length) return null;
         return (
-          <section key={g.id} className="overflow-hidden rounded-xl border bg-card shadow-xs" aria-label={g.name}>
+          <section key={g.id} className="overflow-hidden rounded-lg border bg-card shadow-sm" aria-label={g.name}>
             <div className="flex items-center justify-between border-b bg-muted/40 px-5 py-3">
               <h2 className="font-semibold">{g.name}</h2>
               <span className="rounded-full border px-2 py-0.5 text-xs">{t('jcount.groupTicked', { done, total: g.lines.length })}</span>
@@ -258,7 +258,7 @@ export default function StockCount() {
       })}
 
       {lots.length > 0 && (
-        <section className="overflow-hidden rounded-xl border bg-card shadow-xs" aria-label={t('jcount.lots')}>
+        <section className="overflow-hidden rounded-lg border bg-card shadow-sm" aria-label={t('jcount.lots')}>
           <div className="border-b px-5 py-3">
             <h2 className="font-semibold">{t('jcount.lots')}</h2>
             <p className="text-xs text-muted-foreground">{t('jcount.lotsHint')}</p>
@@ -286,7 +286,7 @@ export default function StockCount() {
       )}
 
       {c.status !== 'open' && (
-        <section className="grid gap-4 rounded-xl border bg-card p-5 shadow-xs sm:grid-cols-4" aria-label={t('jcount.result')}>
+        <section className="grid gap-4 rounded-lg border bg-card p-5 shadow-sm sm:grid-cols-4" aria-label={t('jcount.result')}>
           {[
             [t('jcount.expected'), c.totals.expected_pieces],
             [t('jcount.counted'), c.totals.counted_pieces],

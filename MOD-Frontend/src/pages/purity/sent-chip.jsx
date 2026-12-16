@@ -20,7 +20,7 @@ export function ReportSent({ sentAt, path, canEdit, disabledReason, onDone }) {
   if (sentAt) {
     return (
       <span className="inline-flex items-center gap-1">
-        <Badge variant="outline" className="border-transparent bg-success/15 text-success" title={shortDateTime(sentAt)}>
+        <Badge variant="outline" className="border-transparent bg-success-soft text-success" title={shortDateTime(sentAt)}>
           <Check className="size-3" /> {t('purity.reportSent')}
         </Badge>
         {canEdit && (
@@ -33,7 +33,7 @@ export function ReportSent({ sentAt, path, canEdit, disabledReason, onDone }) {
   }
   return (
     <span className="inline-flex items-center gap-1">
-      <Badge variant="outline" className="border-transparent bg-warning/15 text-warning">
+      <Badge variant="outline" className="border-transparent bg-warning-soft text-warning">
         {t('purity.reportToSend')}
       </Badge>
       {canEdit && (

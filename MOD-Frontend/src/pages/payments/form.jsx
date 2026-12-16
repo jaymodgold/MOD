@@ -166,10 +166,10 @@ export default function PaymentFormPage() {
         <Link to={back} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="size-4" /> {fromInvoice ? t('payments.backInvoice') : t('nav.payments')}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('payments.new')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('payments.new')}</h1>
       </div>
 
-      <section className="grid gap-5 rounded-xl border bg-card p-5 sm:grid-cols-2">
+      <section className="grid gap-5 rounded-lg border bg-card p-5 sm:grid-cols-2">
         <Field id="direction" label={t('payments.direction')}>
           <Segmented label={t('payments.direction')} value={v.direction} onChange={(x) => (set('direction')(x), setAlloc(null))} options={['out', 'in'].map((d) => ({ value: d, label: t(`payments.dir.${d}`) }))} />
         </Field>
@@ -259,7 +259,7 @@ export default function PaymentFormPage() {
             </Button>
           </div>
           {errors.stock && <p className="text-sm text-destructive">{errors.stock}</p>}
-          <ul className="divide-y rounded-xl border bg-card">
+          <ul className="divide-y rounded-lg border bg-card">
             {stock.map((s) => (
               <li key={s.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                 <span className="flex-1 font-medium">{s.stock_code}</span>
@@ -281,9 +281,9 @@ export default function PaymentFormPage() {
             <h2 className="text-lg font-semibold">{t('payments.allocate')}</h2>
             <p className="text-sm text-muted-foreground">{isMetal ? t('payments.allocateMetalHint') : t('payments.allocateHint')}</p>
           </div>
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-lg border bg-card">
             <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left text-muted-foreground">
+              <thead className="bg-muted text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-medium">{t('invoices.number')}</th>
                   <th className="px-3 py-2 font-medium">{t('invoices.date')}</th>

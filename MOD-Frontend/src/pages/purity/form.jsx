@@ -69,7 +69,7 @@ function BarPicker({ open, onClose, onAdd, query, partyId, taken }) {
           ) : groups.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">{t('invoices.noOpenBars')}</p>
           ) : (
-            <ul className="divide-y rounded-xl border">
+            <ul className="divide-y rounded-lg border">
               {groups.map((g) => {
                 const ids = g.bars.map((b) => b.id);
                 const n = ids.filter((id) => chosen.includes(id)).length;
@@ -184,9 +184,9 @@ function Editor({ report }) {
       <Link to={back} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
         <ArrowLeft className="size-4" /> {isNew ? t('purity.title') : report.report_no}
       </Link>
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{isNew ? t('purity.new') : t('purity.edit', { no: report.report_no })}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{isNew ? t('purity.new') : t('purity.edit', { no: report.report_no })}</h1>
 
-      <section className="grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="grid gap-4 rounded-lg border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
         <Field id="party_id" label={t('invoices.customer')} error={errors.party_id}>
           <Pick id="party_id" value={v.party_id} onChange={set('party_id')} options={partyOptions} placeholder={t('purity.pickCustomer')} invalid={!!errors.party_id} />
         </Field>
@@ -224,9 +224,9 @@ function Editor({ report }) {
             <Plus /> {t('invoices.addBars')}
           </Button>
         </div>
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-muted-foreground">
+            <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('bars.refCol')}</th>
                 <th className="px-3 py-2 font-medium">{t('reception.supplier')}</th>

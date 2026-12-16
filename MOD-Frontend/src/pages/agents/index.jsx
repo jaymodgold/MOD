@@ -15,7 +15,7 @@ import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
 import { money } from '@/lib/format';
-import { ActiveBadge, Field, FormDialog, PageHeader, SearchBox, Table } from '../setup/common';
+import { ActiveBadge, Field, FilterBar, FormDialog, PageHeader, SearchBox, Table } from '../setup/common';
 import { Signed } from '../parties/parts';
 import { entries, LEDGER_PERM } from '../parties/helpers';
 
@@ -229,7 +229,9 @@ export default function Agents() {
           )
         }
       />
-      <SearchBox value={search} onChange={filter(setSearch)} placeholder={t('agents.search')} />
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={search} onChange={filter(setSearch)} placeholder={t('agents.search')} />
+      </FilterBar>
       <Table columns={columns} rows={rows} loading={q.isPending} empty={t('agents.empty')} onRowClick={(a) => navigate(`/${module}/agents/${a.id}`)} rowLabel={(a) => a.name} />
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">

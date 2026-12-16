@@ -11,7 +11,7 @@ import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { grams, longDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { SearchBox, Table } from '../setup/common';
+import { FilterBar, SearchBox, Table } from '../setup/common';
 
 // Deliveries tab on the Inventory page (B16): newest first.
 
@@ -20,7 +20,7 @@ const PAGE = 50;
 export function DeliveryStatus({ status }) {
   const { t } = useTranslation();
   return (
-    <Badge variant="outline" className={cn('border-transparent', status === 'delivered' ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground')}>
+    <Badge variant="outline" className={cn('border-transparent', status === 'delivered' ? 'bg-success-soft text-success' : 'bg-muted text-muted-foreground')}>
       {t(`delivery.status.${status}`)}
     </Badge>
   );
@@ -56,8 +56,8 @@ export function Deliveries() {
   ];
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <SearchBox value={search} onChange={(v) => (setSearch(v), setPage(1))} placeholder={t('delivery.search')} />
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={search} onChange={(v) => (setSearch(v), setPage(1))} placeholder={t('delivery.search')} />
         <Select value={status} onValueChange={(v) => (setStatus(v), setPage(1))}>
           <SelectTrigger className="w-full sm:w-48" aria-label={t('setup.status')}>
             <SelectValue />
@@ -77,7 +77,7 @@ export function Deliveries() {
             </Link>
           </Button>
         )}
-      </div>
+      </FilterBar>
       <Table columns={columns} rows={q.data?.data ?? []} loading={q.isPending} empty={t('delivery.empty')} onRowClick={(d) => navigate(`/bullion/deliveries/${d.id}`)} rowLabel={(d) => d.delivery_no} />
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">

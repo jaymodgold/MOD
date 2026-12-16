@@ -86,6 +86,7 @@ describe('users', () => {
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]).toEqual(['patch', expect.objectContaining({ is_active: false, location_id: 3 })]);
 
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Edit user' })).toBeNull()); // the panel slides out first
     await userEvent.click(await screen.findByText('Awa Diallo'));
     await userEvent.click(within((await screen.findByRole('heading', { name: 'Edit user' })).closest('form')).getByRole('button', { name: 'Reset password' }));
     await waitFor(() => expect(calls[1]?.[0]).toBe('reset'));
@@ -101,7 +102,7 @@ describe('offices', () => {
     const panel = (await screen.findByRole('heading', { name: 'Bamako' })).closest('form');
     expect(within(panel).queryByRole('button', { name: 'Save' })).toBeNull();
     expect(within(panel).getByLabelText('Name')).toBeDisabled();
-    await userEvent.click(within(panel).getByRole('link', { name: 'Offices' }));
+    await userEvent.keyboard('{Escape}');
     expect(await screen.findByText('BKO')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'New office' })).toBeNull();
   });

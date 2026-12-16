@@ -126,9 +126,9 @@ export default function PartyLedger() {
           <Download /> {t('ledger.exportCsv')}
         </Button>
       </div>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-muted-foreground">
+          <thead className="bg-muted text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">{kind === 'party' ? t('invoices.party') : t('parties.agent')}</th>
               <th className="px-3 py-2 text-right font-medium">{t('ledger.money')}</th>

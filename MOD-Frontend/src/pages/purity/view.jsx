@@ -81,12 +81,12 @@ export default function PurityView() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{r.report_no}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{r.report_no}</h1>
           <LedgerRef value={r.ledger_ref} />
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {r.status === 'cancelled' ? <PurityState report={r} /> : <ReportSent sentAt={r.report_sent_at} path={`/bullion/lab/purity-reports/${r.id}/sent`} canEdit={manage} disabledReason={notReady} onDone={update} />}
             <Badge variant="secondary">{t(`metal.${r.metal}`)}</Badge>
-            {!r.complete && r.status === 'open' && <Badge variant="outline" className="border-transparent bg-info/15 text-info">{t('purity.provisional')}</Badge>}
+            {!r.complete && r.status === 'open' && <Badge variant="outline" className="border-transparent bg-info-soft text-info">{t('purity.provisional')}</Badge>}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -116,7 +116,7 @@ export default function PurityView() {
       </div>
       {manage && r.report_sent_at && <p className="text-sm text-muted-foreground">{t('purity.sentLocked')}</p>}
 
-      <dl className="grid gap-x-8 gap-y-4 rounded-xl border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="grid gap-x-8 gap-y-4 rounded-lg border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
         {details.map(([k, v]) => (
           <div key={k}>
             <dt className="text-sm text-muted-foreground">{t(k)}</dt>
@@ -127,7 +127,7 @@ export default function PurityView() {
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {cards.map(([k, v]) => (
-          <div key={k} className="rounded-xl border bg-card p-4">
+          <div key={k} className="rounded-lg border bg-card p-4">
             <dt className="text-sm text-muted-foreground">{t(k)}</dt>
             <dd className="text-lg font-semibold tabular-nums">{v}</dd>
           </div>
@@ -136,9 +136,9 @@ export default function PurityView() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">{t('bars.title')}</h2>
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-muted-foreground">
+            <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('bars.refCol')}</th>
                 <th className="px-3 py-2 font-medium">{t('reception.supplier')}</th>

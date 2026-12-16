@@ -32,9 +32,9 @@ function Cell({ col, row, data }) {
 export function ReportTable({ def, data, paper }) {
   const { t } = useTranslation();
   const rows = data?.rows ?? [];
-  const head = paper ? 'border-y border-paper-line text-left' : 'bg-muted/50 text-left text-muted-foreground';
+  const head = paper ? 'border-y border-paper-line text-left' : 'bg-muted text-left text-xs text-muted-foreground';
   return (
-    <div className={paper ? '' : 'overflow-hidden rounded-xl border bg-card shadow-xs'}>
+    <div className={paper ? '' : 'overflow-hidden rounded-lg border bg-card shadow-sm'}>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className={head}>
@@ -74,7 +74,7 @@ export function ReportTable({ def, data, paper }) {
 export function ReportTotals({ def, data, paper }) {
   const { t } = useTranslation();
   if (!data) return null;
-  const box = paper ? 'rounded border border-paper-line p-3' : 'rounded-xl border bg-card p-4 shadow-xs';
+  const box = paper ? 'rounded border border-paper-line p-3' : 'rounded-lg border bg-card p-4 shadow-sm';
   if (def.key === 'cash-book') {
     const c = data.account?.currency_code;
     const items = [

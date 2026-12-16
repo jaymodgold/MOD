@@ -32,7 +32,7 @@ function Details({ a }) {
     ['agents.currency', a.commission_currency],
   ];
   return (
-    <dl className="grid gap-x-8 gap-y-4 rounded-xl border bg-card p-5 sm:grid-cols-2">
+    <dl className="grid gap-x-8 gap-y-4 rounded-lg border bg-card p-5 sm:grid-cols-2">
       {rows.map(([k, v]) => (
         <div key={k}>
           <dt className="text-sm text-muted-foreground">{t(k)}</dt>
@@ -100,7 +100,7 @@ export default function AgentProfile() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{agent.name}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{agent.name}</h1>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="font-mono text-muted-foreground">{agent.agent_code}</span>
             <ActiveBadge active={agent.is_active} />
@@ -114,12 +114,12 @@ export default function AgentProfile() {
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {ledger && (
-          <div className="space-y-1 rounded-xl border bg-card p-4 shadow-xs">
+          <div className="space-y-1 rounded-lg border bg-card p-4 shadow-sm">
             <p className="text-sm text-muted-foreground">{t('agents.unpaid')}</p>
             <div className="text-xl font-semibold">{now.isPending ? <Skeleton className="h-7 w-32" /> : <Unpaid money={now.data?.closing?.money} />}</div>
           </div>
         )}
-        <div className="space-y-1 rounded-xl border bg-card p-4 shadow-xs">
+        <div className="space-y-1 rounded-lg border bg-card p-4 shadow-sm">
           <p className="text-sm text-muted-foreground">{t('agents.linked')}</p>
           <div className="text-xl font-semibold tabular-nums">{agent.party_count}</div>
         </div>

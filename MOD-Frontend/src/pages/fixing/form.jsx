@@ -155,10 +155,10 @@ export default function FixingFormPage() {
         <Link to={back} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="size-4" /> {fromInvoice ? t('payments.backInvoice') : t('nav.fixing')}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('fixing.newTitle')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('fixing.newTitle')}</h1>
       </div>
 
-      <section className="rounded-lg border bg-card shadow-xs">
+      <section className="rounded-lg border bg-card shadow-sm">
         <h2 className="px-5 py-4 text-base font-semibold">{t('fixing.details')}</h2>
         <div className="grid gap-5 border-t p-5 sm:grid-cols-2 lg:grid-cols-3">
         <Field id="fixing_type" label={t('fixing.side')}>
@@ -213,14 +213,14 @@ export default function FixingFormPage() {
       </section>
 
       {v.party_id && (
-        <section className="overflow-hidden rounded-lg border bg-card shadow-xs">
+        <section className="overflow-hidden rounded-lg border bg-card shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
             <h2 className="text-base font-semibold">{t('fixing.allocateTitle')}</h2>
             <span className="text-sm text-muted-foreground">{t('fixing.unfixedFor', { count: invoices.length, party: (parties.data ?? []).find((p) => String(p.id) === v.party_id)?.name ?? '' })}</span>
           </div>
           <div className="overflow-x-auto border-t">
             <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left text-muted-foreground">
+              <thead className="bg-muted text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-medium">{t('invoices.number')}</th>
                   <th className="px-3 py-2 font-medium">{t('invoices.date')}</th>

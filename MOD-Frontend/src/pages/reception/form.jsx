@@ -171,7 +171,7 @@ export default function ReceptionFormPage() {
           <ArrowLeft className="size-4" /> {isNew ? t('nav.reception') : existing.data?.reception_no}
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{isNew ? t('reception.new') : t('reception.editDetails', { no: existing.data?.reception_no })}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{isNew ? t('reception.new') : t('reception.editDetails', { no: existing.data?.reception_no })}</h1>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => navigate(back)}>
               {t('setup.cancel')}
@@ -193,7 +193,7 @@ export default function ReceptionFormPage() {
           </div>
         </div>
       </div>
-      <section className="overflow-hidden rounded-lg border bg-card shadow-xs">
+      <section className="overflow-hidden rounded-lg border bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
           <h2 className="text-base font-semibold">{t('reception.details')}</h2>
           {toggles}

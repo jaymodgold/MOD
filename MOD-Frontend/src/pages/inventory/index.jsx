@@ -11,7 +11,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { grams, money } from '@/lib/format';
-import { PageHeader, SearchBox, Table } from '../setup/common';
+import { PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
 import { download } from '../ledger/csv';
 import { ReturnDialog } from './dialogs';
 import { StockStatus } from './parts';
@@ -56,11 +56,11 @@ function Tile({ label, value, sub }) {
 function Summary({ rows, loading }) {
   const { t } = useTranslation();
   if (loading) return null;
-  if (!rows.length) return <p className="rounded-xl border bg-card px-5 py-6 text-sm text-muted-foreground">{t('stock.noSummary')}</p>;
+  if (!rows.length) return <p className="rounded-lg border bg-card px-5 py-6 text-sm text-muted-foreground">{t('stock.noSummary')}</p>;
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {rows.map((r) => (
-        <section key={`${r.location.id}-${r.metal}`} aria-label={`${r.location.code} ${t(`stock.metals.${r.metal}`)}`} className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">
+        <section key={`${r.location.id}-${r.metal}`} aria-label={`${r.location.code} ${t(`stock.metals.${r.metal}`)}`} className="space-y-3 rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">
               {r.location.code} · {t(`stock.metals.${r.metal}`)}
@@ -168,14 +168,14 @@ function StockTab() {
         </Button>
       </div>
       <Summary rows={summary.data ?? []} loading={summary.isPending} />
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchBox value={f.search} onChange={set('search')} placeholder={t('stock.search')} />
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={f.search} onChange={set('search')} placeholder={t('stock.search')} />
         <Filter label={t('stock.metal')} value={f.metal} onChange={set('metal')} options={opts(METALS, 'metals')} />
         <Filter label={t('stock.status')} value={f.status} onChange={set('status')} options={opts(STATUSES, 'statuses')} />
         <Filter label={t('stock.type')} value={f.item_type} onChange={set('item_type')} options={opts(TYPES, 'types')} />
         <Filter label={t('stock.ownership')} value={f.ownership} onChange={set('ownership')} options={opts(OWNERSHIP, 'owners')} />
         {allOffices && <Filter label={t('stock.office')} value={f.location_id} onChange={set('location_id')} options={(offices.data ?? []).map((o) => [String(o.id), o.code])} />}
-      </div>
+      </FilterBar>
       {manage && ticked.size > 0 && (
         <div className="flex items-center justify-between rounded-lg border bg-muted/50 px-4 py-2 text-sm">
           <span>{t('stock.selected', { count: ticked.size })}</span>

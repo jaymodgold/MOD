@@ -114,9 +114,9 @@ export default function Rates() {
             </Button>
           )}
         </div>
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-muted-foreground">
+            <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('reception.metal')}</th>
                 <th className="px-3 py-2 font-medium">{t('reception.office')}</th>

@@ -151,7 +151,7 @@ export function ResultForm({ piece, onBack, onSaved, canEdit }) {
             <Link to={`/bullion/reception/${piece.reception.id}`} className="hover:underline">
               {piece.reception.reception_no}
             </Link>
-            <span className="rounded bg-info/12 px-2 py-0.5 text-xs font-normal text-info">{t('lab.pieceN', { n: piece.line_no })}</span>
+            <span className="rounded bg-success-soft px-2 py-0.5 text-[11px] font-medium text-foreground">{t('lab.pieceN', { n: piece.line_no })}</span>
             <span className="rounded border px-2 py-0.5 text-xs font-normal">{t(`reception.itemType.${piece.item_type}`)}</span>
           </h2>
           <p className="text-muted-foreground">

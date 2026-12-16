@@ -13,7 +13,7 @@ import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { count as fmtCount, longDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Field, FormDialog, PageHeader, SearchBox, Table } from '../setup/common';
+import { Field, FormDialog, PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
 import { CountStatus } from './parts';
 import { ALL, STATUSES, listUrl, signedGrams } from './rules';
 
@@ -124,8 +124,8 @@ export default function StockCounts() {
           )
         }
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchBox value={f.search} onChange={set('search')} placeholder={t('jcount.search')} />
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={f.search} onChange={set('search')} placeholder={t('jcount.search')} />
         {allOffices && (
           <Select value={f.location_id} onValueChange={(v) => v && set('location_id')(v)}>
             <SelectTrigger className="w-full sm:w-44" aria-label={t('jstock.office')}>
@@ -154,7 +154,7 @@ export default function StockCounts() {
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </FilterBar>
       <Table columns={columns} rows={q.data?.data ?? []} loading={q.isPending} empty={t('jcount.empty')} rowLabel={(c) => c.count_no} onRowClick={(c) => navigate(`/jewellery/stock-counts/${c.id}`)} />
       {total > PAGE && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">

@@ -3,8 +3,8 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 // Invoice and payment status badges (B3.2).
-const STATUS = { provisional: 'bg-warning/15 text-warning', final: 'bg-success/15 text-success', cancelled: 'bg-muted text-muted-foreground' };
-const PAY = { unpaid: 'bg-destructive/10 text-destructive', partly_paid: 'bg-warning/15 text-warning', paid: 'bg-success/15 text-success', overpaid: 'bg-info/15 text-info' };
+const STATUS = { provisional: 'bg-warning-soft text-warning', final: 'bg-success-soft text-success', cancelled: 'bg-muted text-muted-foreground' };
+const PAY = { unpaid: 'bg-destructive-soft text-destructive-soft-foreground', partly_paid: 'bg-warning-soft text-warning', paid: 'bg-success-soft text-success', overpaid: 'bg-info-soft text-info' };
 
 export function InvoiceStatus({ status }) {
   const { t } = useTranslation();

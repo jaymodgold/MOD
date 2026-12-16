@@ -62,7 +62,7 @@ export function Attachments({ tableName, recordId, canEdit }) {
           onDragLeave={() => setOver(false)}
           onDrop={(e) => (e.preventDefault(), setOver(false), send(e.dataTransfer.files))}
           className={cn(
-            'flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed p-6 text-center text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+            'flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed p-6 text-center text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
             over && 'border-primary bg-primary/5',
           )}
         >
@@ -83,7 +83,7 @@ export function Attachments({ tableName, recordId, canEdit }) {
       {rows.length === 0 ? (
         !canEdit && <p className="text-sm text-muted-foreground">{t('files.none')}</p>
       ) : (
-        <ul className="divide-y rounded-xl border bg-card">
+        <ul className="divide-y rounded-lg border bg-card">
           {rows.map((f) => {
             const Icon = f.mime_type === 'application/pdf' ? FileText : FileImage;
             return (

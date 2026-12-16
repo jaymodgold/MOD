@@ -105,10 +105,10 @@ export default function NewJob() {
         <Link to="/bullion/refining" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="size-4" /> {t('refining.back')}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('refining.new')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('refining.new')}</h1>
         <p className="text-sm text-muted-foreground">{t('refining.newSubtitle')}</p>
       </div>
-      <div className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
+      <div className="space-y-4 rounded-lg border bg-card p-5 shadow-sm">
         <Field id="job_type" label={t('refining.type')}>
           <Segmented label={t('refining.type')} value={type} onChange={setType} options={TYPES.map((x) => ({ value: x, label: t(`refining.types.${x}`) }))} />
         </Field>
@@ -143,7 +143,7 @@ export default function NewJob() {
         </Field>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <section aria-label={t('refining.available')} className="space-y-3 rounded-xl border bg-card p-5 shadow-xs">
+        <section aria-label={t('refining.available')} className="space-y-3 rounded-lg border bg-card p-5 shadow-sm">
           <h2 className="font-semibold">{t('refining.available')}</h2>
           <SearchBox value={search} onChange={setSearch} placeholder={t('refining.search')} />
           {(available.data ?? []).length === 0 ? (
@@ -161,7 +161,7 @@ export default function NewJob() {
             </ul>
           )}
         </section>
-        <section aria-label={t('refining.goingIn')} className="space-y-3 rounded-xl border bg-card p-5 shadow-xs">
+        <section aria-label={t('refining.goingIn')} className="space-y-3 rounded-lg border bg-card p-5 shadow-sm">
           <h2 className="font-semibold">{t('refining.goingIn')}</h2>
           {list.length === 0 ? (
             <p className={errors.pieces ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{errors.pieces ?? t('refining.nothingPicked')}</p>

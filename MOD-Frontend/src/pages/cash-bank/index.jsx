@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { longDate, money } from '@/lib/format';
+import { longDate, money, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '../setup/common';
 import { AccountDialog } from './account-dialog';
@@ -72,15 +72,15 @@ function Statement({ account }) {
               ['cash.totalOut', b.totals.money_out],
               ['cash.closingOn', b.closing, { d: longDate(`${period.to}T12:00:00`) }],
             ].map(([k, val, opt]) => (
-              <div key={k} className="rounded-xl border bg-card p-4">
+              <div key={k} className="rounded-lg border bg-card p-4 shadow-sm">
                 <dt className="text-sm text-muted-foreground">{t(k, opt)}</dt>
                 <dd className="text-lg font-semibold tabular-nums">{money(val, c)}</dd>
               </div>
             ))}
           </dl>
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
             <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left text-muted-foreground">
+              <thead className="bg-muted text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-medium">{t('fixing.date')}</th>
                   <th className="px-3 py-2 font-medium">{t('cash.payment')}</th>
@@ -92,7 +92,7 @@ function Statement({ account }) {
                 </tr>
               </thead>
               <tbody className="divide-y">
-                <tr className="text-muted-foreground">
+                <tr className="bg-muted/30 text-muted-foreground">
                   <td className="px-3 py-2" colSpan={6}>
                     {t('cash.openingRow')}
                   </td>
@@ -100,7 +100,7 @@ function Statement({ account }) {
                 </tr>
                 {b.rows.map((r) => (
                   <tr key={r.payment_id}>
-                    <td className="px-3 py-2 whitespace-nowrap">{longDate(r.paid_at)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{shortDate(r.paid_at)}</td>
                     <td className="px-3 py-2">
                       <Link className="font-medium hover:underline" to={`/bullion/payments/${r.payment_id}`}>
                         {r.payment_no}
@@ -109,9 +109,9 @@ function Statement({ account }) {
                     </td>
                     <td className="px-3 py-2">{r.party ?? '—'}</td>
                     <td className="px-3 py-2">{r.reference_no ?? '—'}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-success">{r.money_in == null ? '—' : money(r.money_in, c)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.money_out == null ? '—' : money(r.money_out, c)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{money(r.balance, c)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{r.money_in == null ? <span className="text-muted-foreground">—</span> : money(r.money_in, c)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{r.money_out == null ? <span className="text-muted-foreground">—</span> : <span className="text-destructive">{money(r.money_out, c)}</span>}</td>
+                    <td className="px-3 py-2 text-right font-medium tabular-nums">{money(r.balance, c)}</td>
                   </tr>
                 ))}
                 {!b.rows.length && (
@@ -160,7 +160,7 @@ export default function CashBank() {
         {t('cash.showInactive')}
       </label>
       {q.isPending && <Skeleton className="h-32" />}
-      {!q.isPending && !accounts.length && <p className="rounded-xl border bg-card px-3 py-8 text-center text-muted-foreground">{t('cash.empty')}</p>}
+      {!q.isPending && !accounts.length && <p className="rounded-lg border bg-card px-3 py-8 text-center text-muted-foreground">{t('cash.empty')}</p>}
       {offices.map((o) => (
         <section key={o.id} className="space-y-2">
           <h2 className="flex items-center gap-1 text-sm font-medium text-muted-foreground">
@@ -170,7 +170,7 @@ export default function CashBank() {
             {accounts
               .filter((a) => a.location.id === o.id)
               .map((a) => (
-                <div key={a.id} className={cn('relative rounded-xl border bg-card p-4 transition-colors', current?.id === a.id && 'border-primary ring-1 ring-primary')}>
+                <div key={a.id} className={cn('relative rounded-lg border bg-card p-4 transition-colors', current?.id === a.id && 'border-primary ring-1 ring-primary')}>
                   <button type="button" className="block w-full text-left" aria-pressed={current?.id === a.id} onClick={() => setSelected(a.id)}>
                     <p className="pr-8 font-medium">{a.name}</p>
                     <p className="text-xs text-muted-foreground">

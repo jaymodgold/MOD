@@ -12,7 +12,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { grams, money, shortDate } from '@/lib/format';
-import { PageHeader, SearchBox, Table } from '../setup/common';
+import { PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
 import { InvoiceStatus, PaymentStatus } from './parts';
 
 // Bullion invoices list (Stitch "MOD Gold — Bullion invoices"): filters by type, pricing, status
@@ -85,14 +85,14 @@ export default function Invoices() {
           <TabsTrigger value="sale">{t('invoices.tabSales')}</TabsTrigger>
         </TabsList>
       </Tabs>
-      <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center">
-        <SearchBox value={search} onChange={(v) => (setSearch(v), setPage(1))} placeholder={t('invoices.search')} />
+      <FilterBar>
+        <SearchBox className="min-w-[220px] flex-1 sm:max-w-none" value={search} onChange={(v) => (setSearch(v), setPage(1))} placeholder={t('invoices.search')} />
         <FilterSelect label={t('reception.metal')} value={f.metal === ALL ? '' : f.metal} onChange={(v) => set('metal')(v || ALL)} options={['gold', 'silver'].map((v) => [v, t(`metal.${v}`)])} />
         <FilterSelect label={t('invoices.pricing')} value={f.pricing_type === ALL ? '' : f.pricing_type} onChange={(v) => set('pricing_type')(v || ALL)} options={['fixed', 'unfixed'].map((v) => [v, t(`invoices.pricingType.${v}`)])} />
         <FilterSelect label={t('setup.status')} value={f.status === ALL ? '' : f.status} onChange={(v) => set('status')(v || ALL)} options={['provisional', 'final', 'cancelled'].map((v) => [v, t(`invoices.status.${v}`)])} />
         <FilterSelect label={t('invoices.paymentFilter')} value={f.payment_status === ALL ? '' : f.payment_status} onChange={(v) => set('payment_status')(v || ALL)} options={['unpaid', 'partly_paid', 'paid', 'overpaid'].map((v) => [v, t(`invoices.payment.${v}`)])} />
         <DateRange from={range.from} to={range.to} onChange={(r) => (setRange(r), setPage(1))} />
-      </div>
+      </FilterBar>
       <Table columns={columns} rows={q.data?.data ?? []} loading={q.isPending} empty={t('invoices.empty')} onRowClick={(i) => navigate(`/bullion/invoices/${i.id}`)} rowLabel={(i) => i.invoice_no} />
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">

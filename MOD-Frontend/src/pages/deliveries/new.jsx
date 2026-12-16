@@ -71,7 +71,7 @@ function StockPicker({ open, onClose, onAdd, query, taken }) {
           ) : groups.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">{t('delivery.noStock')}</p>
           ) : (
-            <ul className="divide-y rounded-xl border">
+            <ul className="divide-y rounded-lg border">
               {groups.map((g) => {
                 const ids = g.items.map((s) => s.id);
                 const n = ids.filter((id) => ticked.includes(id)).length;
@@ -187,9 +187,9 @@ export default function NewDelivery() {
       <Link to="/bullion/inventory?tab=deliveries" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
         <ArrowLeft className="size-4" /> {t('delivery.title')}
       </Link>
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('delivery.new')}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t('delivery.new')}</h1>
 
-      <section className="grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="grid gap-4 rounded-lg border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
         {allOffices && (
           <Field id="location_id" label={t('reception.office')} error={errors.location_id}>
             <Pick id="location_id" value={v.location_id} onChange={set('location_id', true)} options={(offices.data ?? []).map((o) => ({ value: String(o.id), label: `${o.name} (${o.code})` }))} placeholder={t('departments.pickOffice')} invalid={!!errors.location_id} />
@@ -219,9 +219,9 @@ export default function NewDelivery() {
             <Plus /> {t('delivery.addPieces')}
           </Button>
         </div>
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-muted-foreground">
+            <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('stock.col.code')}</th>
                 <th className="px-3 py-2 font-medium">{t('delivery.reception')}</th>

@@ -119,7 +119,7 @@ export default function TransferPage() {
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight">
             {tr.stock.stock_code} · {tr.from.code} → {tr.to.code}
           </h1>
           <TransferState state={tr.state} />
@@ -143,7 +143,7 @@ export default function TransferPage() {
         </div>
       </div>
       {tr.state === 'waiting_approval' && <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">{t('transfer.waitingNote')}</p>}
-      <section className="rounded-xl border bg-card p-5 shadow-xs">
+      <section className="rounded-lg border bg-card p-5 shadow-sm">
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Item label={t('transfer.piece')}>
             <Link className="hover:underline" to={`/bullion/inventory/${tr.stock.id}`}>
