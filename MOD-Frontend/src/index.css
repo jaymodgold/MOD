@@ -195,6 +195,10 @@
   main tbody tr:hover {
     background-color: color-mix(in oklab, var(--muted) 50%, transparent);
   }
+  /* A full-page form (FormScreen) replaces the rest of its page. */
+  :has(> [data-form-page]) > :not([data-form-page]) {
+    display: none;
+  }
   /* Money and weights line up in columns. */
   .tabular,
   td {

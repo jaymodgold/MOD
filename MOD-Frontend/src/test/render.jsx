@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { vi } from 'vitest';
@@ -37,3 +37,6 @@ export function renderApp(path = '/') {
     </ThemeProvider>,
   );
 }
+
+// The full-page form shown in place of a list (Agents, Categories, Currencies, ...).
+export const findForm = () => waitFor(() => { const f = document.querySelector('form[data-form-page]'); if (!f) throw new Error('no form page'); return f; });

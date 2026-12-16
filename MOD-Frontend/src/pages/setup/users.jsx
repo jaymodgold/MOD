@@ -18,7 +18,7 @@ import { applyServerErrors } from '@/lib/form';
 import { generatePassword } from '@/lib/password';
 import { relativeDateTime } from '@/lib/format';
 import { FilterSelect } from '@/components/filters';
-import { ActiveBadge, Field, FilterBar, FormSheet, PageHeader, SearchBox, Table } from './common';
+import { ActiveBadge, Field, FilterBar, FormScreen, PageHeader, SearchBox, Table } from './common';
 
 // Users from the Stitch design ("MOD Gold — Users + new user panel"). Needs users.manage.
 // Roles are a Role × Bullion/Jewellery grid; both ticked is sent as module "all".
@@ -187,7 +187,7 @@ function UserForm({ target, roles, offices, onClose, onPassword, open }) {
   const req = { required: t('signIn.required') };
 
   return (
-    <FormSheet
+    <FormScreen
       open={open}
       title={isNew ? t('users.new') : t('users.edit')}
       description={isNew ? undefined : `@${target?.username}`}
@@ -304,7 +304,7 @@ function UserForm({ target, roles, offices, onClose, onPassword, open }) {
         rules={{ validate: (g) => fromGrid(g).length > 0 || t('users.needRole') }}
         render={({ field }) => <RolesGrid roles={roles} value={field.value} onChange={field.onChange} error={errors.roles?.message} />}
       />
-    </FormSheet>
+    </FormScreen>
   );
 }
 

@@ -115,7 +115,7 @@ export default function NewTransfer() {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section aria-label={t('transfer.available')} className="space-y-3 rounded-lg border bg-card p-5 shadow-sm">
-          <h2 className="font-semibold">{t('transfer.available')}</h2>
+          <h2 className="text-base font-semibold">{t('transfer.available')}</h2>
           <SearchBox value={search} onChange={setSearch} placeholder={t('transfer.search')} />
           {(available.data ?? []).length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">{t('transfer.noAvailable')}</p>
@@ -133,7 +133,7 @@ export default function NewTransfer() {
           )}
         </section>
         <section aria-label={t('transfer.inTransfer')} className="space-y-3 rounded-lg border bg-card p-5 shadow-sm">
-          <h2 className="font-semibold">{t('transfer.inTransfer')}</h2>
+          <h2 className="text-base font-semibold">{t('transfer.inTransfer')}</h2>
           {list.length === 0 ? (
             <p className={errors.pieces ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{errors.pieces ?? t('transfer.nothingPicked')}</p>
           ) : (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockApi, renderApp } from './render';
+import { mockApi, renderApp, findForm } from './render';
 
 const user = (perms) => ({
   id: 1, username: 'u', firstName: 'Ada', lastName: 'Admin', mustChangePassword: false, location: null,
@@ -60,7 +60,7 @@ describe('agents list', () => {
     renderApp('/bullion/agents');
     await screen.findByText('Tariq Al-Mansoor');
     await userEvent.click(screen.getByRole('button', { name: /new agent/i }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await findForm();
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Nadia Haddad');
     await userEvent.type(within(dialog).getByLabelText('Commission per gram'), '0.45');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -80,7 +80,7 @@ describe('agent profile', () => {
     renderApp('/bullion/agents/1');
     await screen.findByRole('heading', { name: 'Tariq Al-Mansoor' });
     await userEvent.click(screen.getByRole('button', { name: /edit/i }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await findForm();
     await waitFor(() => expect(within(dialog).getByLabelText('Currency')).toHaveTextContent('USD'));
     expect(within(dialog).getByLabelText('Commission per gram')).toHaveValue('0.5');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));

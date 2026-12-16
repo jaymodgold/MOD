@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockApi, renderApp } from './render';
+import { mockApi, renderApp, findForm } from './render';
 import { batchErrors, listUrl, openingItem, rowErrors, START } from '@/pages/jstock/rules';
 
 // B19: add one piece (pop-up), add many (page, tagged or weight rows), tag sheets.
@@ -55,7 +55,7 @@ describe('add one piece', () => {
     const calls = setup();
     renderApp('/jewellery/stock');
     await userEvent.click(await screen.findByRole('button', { name: 'Add one' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await findForm();
     await choose('Category', 'Rings · tagged', dialog);
     await userEvent.type(within(dialog).getByLabelText('Karat'), '18K');
     expect(within(dialog).getByLabelText('Purity %')).toHaveValue('75');

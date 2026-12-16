@@ -186,7 +186,7 @@ function Editor({ report }) {
       </Link>
       <h1 className="text-2xl font-semibold tracking-tight">{isNew ? t('purity.new') : t('purity.edit', { no: report.report_no })}</h1>
 
-      <section className="grid gap-4 rounded-lg border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="grid gap-4 rounded-lg border bg-card shadow-sm p-5 sm:grid-cols-2 lg:grid-cols-3">
         <Field id="party_id" label={t('invoices.customer')} error={errors.party_id}>
           <Pick id="party_id" value={v.party_id} onChange={set('party_id')} options={partyOptions} placeholder={t('purity.pickCustomer')} invalid={!!errors.party_id} />
         </Field>
@@ -219,7 +219,7 @@ function Editor({ report }) {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">{t('bars.title')}</h2>
+          <h2 className="text-base font-semibold">{t('bars.title')}</h2>
           <Button type="button" variant="outline" disabled={!v.location_id} onClick={() => setPicking(true)}>
             <Plus /> {t('invoices.addBars')}
           </Button>

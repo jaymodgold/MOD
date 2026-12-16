@@ -15,7 +15,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
-import { ActiveBadge, Field, FilterBar, FormSheet, PageHeader, SearchBox, Table } from './common';
+import { ActiveBadge, Field, FilterBar, FormScreen, PageHeader, SearchBox, Table } from './common';
 
 // Offices from the Stitch design ("MOD Gold — Offices"). Add/edit is a full page
 // (/<module>/offices/new, /<module>/offices/:id).
@@ -71,7 +71,7 @@ function OfficeForm({ office, onClose, readOnly, open }) {
   const noCurrencies = currencies.data && currencies.data.length === 0;
 
   return (
-    <FormSheet
+    <FormScreen
       open={open}
       title={isNew ? t('offices.new') : readOnly ? office?.name : t('offices.edit')}
       onClose={onClose}
@@ -184,7 +184,7 @@ function OfficeForm({ office, onClose, readOnly, open }) {
           )}
         </div>
       </fieldset>
-    </FormSheet>
+    </FormScreen>
   );
 }
 

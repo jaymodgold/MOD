@@ -212,22 +212,33 @@ export function FormDialog({ open, title, description, onClose, onSubmit, saving
   );
 }
 
-/** Full-page form with a back link to its list. Same props as FormSheet, plus `back`. */
-export function FormPage({ title, description, back, backLabel, onClose, onSubmit, saving, readOnly, saveLabel, extra, children }) {
+/**
+ * Full-page form in the invoice / price-fixing style: back link, title, a white card (optional
+ * heading, then the fields), and Cancel + Save at the bottom right. `back` is a link; without it
+ * the back link calls `onClose`.
+ */
+export function FormPage({ title, description, back, backLabel, onClose, onSubmit, saving, readOnly, saveLabel, extra, heading, children }) {
   const { t } = useTranslation();
   return (
-    <form noValidate onSubmit={onSubmit} className="mx-auto max-w-3xl space-y-6">
+    <form noValidate onSubmit={onSubmit} data-form-page className="mx-auto w-full max-w-5xl space-y-6">
       <div className="space-y-2">
-        {back && (
+        {back ? (
           <Link to={back} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
             <ArrowLeft className="size-4" /> {backLabel}
           </Link>
+        ) : (
+          <button type="button" onClick={onClose} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
+            <ArrowLeft className="size-4" /> {backLabel}
+          </button>
         )}
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
-      <div className="space-y-5 rounded-lg border bg-card p-5 shadow-sm sm:p-6">{children}</div>
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <section className="rounded-lg border bg-card shadow-sm">
+        {heading && <h2 className="border-b px-5 py-4 text-base font-semibold">{heading}</h2>}
+        <div className="space-y-5 p-5">{children}</div>
+      </section>
+      <div className="flex flex-wrap items-center justify-end gap-3">
         {extra && <div className="mr-auto">{extra}</div>}
         <Button type="button" variant="outline" onClick={onClose}>
           {readOnly ? t('setup.close') : t('setup.cancel')}
@@ -240,6 +251,17 @@ export function FormPage({ title, description, back, backLabel, onClose, onSubmi
       </div>
     </form>
   );
+}
+
+/**
+ * A full-page form shown in place of its list, for records edited without their own address (the
+ * parent keeps it as a child of the page; the list's other blocks hide while it shows). Same props
+ * as FormDialog / FormSheet, so a list page only swaps the container.
+ */
+export function FormScreen({ open, title, backLabel, ...rest }) {
+  const { t } = useTranslation();
+  if (!open) return null;
+  return <FormPage title={title} backLabel={backLabel ?? t('setup.back')} {...rest} />;
 }
 
 export function Field({ id, label, error, hint, children, className }) {

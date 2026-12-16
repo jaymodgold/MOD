@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
 import { money } from '@/lib/format';
-import { Field, FormDialog } from '../setup/common';
+import { Field, FormScreen } from '../setup/common';
 import { BatchFields } from './batch';
 import { START_BATCH, uploadPhotos, useStockSetup } from './setup';
 import { batchErrors, clean, openingItem, rowErrors, tagsUrl, todaysPrice } from './rules';
@@ -61,7 +61,7 @@ export function AddOneDialog({ onClose }) {
   };
   const err = (k) => (errors[k] ? t(`jstock.err.${errors[k]}`) : undefined);
   return (
-    <FormDialog
+    <FormScreen
       open
       wide
       title={t('jstock.addOne')}
@@ -106,6 +106,6 @@ export function AddOneDialog({ onClose }) {
           {price ? money(price.amount, price.currency) : '—'}
         </output>
       </div>
-    </FormDialog>
+    </FormScreen>
   );
 }

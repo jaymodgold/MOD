@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockApi, renderApp } from './render';
+import { mockApi, renderApp, findForm } from './render';
 import { bookQuery, thisMonth } from '@/pages/cash-bank/book';
 
 // B7: cash & bank — account cards with balances, the statement of the chosen account, account
@@ -79,7 +79,7 @@ describe('cash and bank', () => {
     const calls = setup(accounts, { [bookRoute(1)]: () => [200, { data: book([]) }], [bookRoute(3)]: () => [200, { data: book([]) }] });
     renderApp('/bullion/cash-bank');
     await userEvent.click(await screen.findByRole('button', { name: /New account/ }));
-    let dialog = await screen.findByRole('dialog');
+    let dialog = await findForm();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Bank' }));
     await userEvent.type(within(dialog).getByLabelText('Account name'), 'Ecobank XOF');
     await userEvent.type(within(dialog).getByLabelText('Bank'), 'Ecobank');
@@ -88,7 +88,7 @@ describe('cash and bank', () => {
     await waitFor(() => expect(calls).toContainEqual(['create', { account_type: 'bank', name: 'Ecobank XOF', bank_name: 'Ecobank', account_no: null, opening_balance: '1500.5' }]));
 
     await userEvent.click(screen.getByRole('button', { name: 'Edit Bank BOA' }));
-    dialog = await screen.findByRole('dialog');
+    dialog = await findForm();
     expect(within(dialog).getByText('Bamako · XOF (cannot change).')).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('switch', { name: /Active/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));

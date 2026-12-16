@@ -13,7 +13,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
-import { ActiveBadge, Field, FormDialog, PageHeader, Table } from '../setup/common';
+import { ActiveBadge, Field, FormScreen, PageHeader, Table } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { Tone } from '@/components/tone';
 
@@ -80,7 +80,7 @@ function CategoryForm({ cat, onClose, readOnly }) {
     },
   };
   return (
-    <FormDialog
+    <FormScreen
       open={!!cat}
       title={isNew ? t('categories.new') : readOnly ? cat?.name : t('categories.edit')}
       onClose={onClose}
@@ -178,7 +178,7 @@ function CategoryForm({ cat, onClose, readOnly }) {
           />
         )}
       </fieldset>
-    </FormDialog>
+    </FormScreen>
   );
 }
 

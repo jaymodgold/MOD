@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockApi, renderApp } from './render';
+import { mockApi, renderApp, findForm } from './render';
 
 const admin = (perms) => ({
   id: 1, username: 'admin', firstName: 'Ada', lastName: 'Admin', mustChangePassword: false, location: null,
@@ -33,7 +33,7 @@ describe('currencies', () => {
     renderApp('/bullion/currencies');
     expect(await screen.findByText(/first one you add becomes the base/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'New currency' }));
-    const panel = await screen.findByRole('dialog');
+    const panel = await findForm();
     await userEvent.click(within(panel).getByRole('combobox', { name: 'Common currencies' }));
     await userEvent.click(await screen.findByRole('option', { name: 'XOF — CFA franc (BCEAO)' }));
     expect(within(panel).getByLabelText('Code')).toHaveValue('XOF');
@@ -45,7 +45,7 @@ describe('currencies', () => {
     const calls = setup(['setup.view', 'setup.manage']);
     renderApp('/bullion/currencies');
     await userEvent.click(await screen.findByText('US dollar'));
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Make base' }));
+    await userEvent.click(within(await findForm()).getByRole('button', { name: 'Make base' }));
     const confirm = await screen.findByRole('dialog', { name: 'Make USD the base currency?' });
     await userEvent.click(within(confirm).getByRole('button', { name: 'Make base' }));
     await waitFor(() => expect(calls).toContainEqual(['base', 2]));
@@ -60,7 +60,7 @@ describe('currencies', () => {
     globalThis.fetch = async (url, opts = {}) => (opts.method === 'DELETE' && url.endsWith('/currencies/4') ? (calls.push('delete'), new Response(null, { status: 204 })) : prev(url, opts));
     renderApp('/bullion/currencies');
     await userEvent.click(await screen.findByText('Pound sterling'));
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    await userEvent.click(within(await findForm()).getByRole('button', { name: 'Delete' }));
     const confirm = await screen.findByRole('dialog', { name: 'Delete GBP?' });
     await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(calls).toEqual(['delete']));
@@ -70,7 +70,7 @@ describe('currencies', () => {
     setup(['setup.view', 'setup.manage'], [xof, { ...usd, can_delete: false }]);
     renderApp('/bullion/currencies');
     await userEvent.click(await screen.findByText('US dollar'));
-    const panel = await screen.findByRole('dialog');
+    const panel = await findForm();
     expect(within(panel).queryByRole('button', { name: 'Delete' })).toBeNull();
     expect(within(panel).getByText(/it can only be made inactive/)).toBeInTheDocument();
     expect(within(panel).getByRole('switch', { name: 'Active' })).toBeEnabled();
@@ -80,7 +80,7 @@ describe('currencies', () => {
     setup(['setup.view']);
     renderApp('/bullion/currencies');
     await userEvent.click(await screen.findByText('US dollar'));
-    const panel = await screen.findByRole('dialog');
+    const panel = await findForm();
     expect(within(panel).queryByRole('button', { name: 'Save' })).toBeNull();
     expect(within(panel).queryByRole('button', { name: 'Make base' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'New currency' })).toBeNull();
@@ -114,7 +114,7 @@ describe('exchange rates', () => {
     renderApp('/bullion/currencies');
     await userEvent.click(await screen.findByRole('tab', { name: 'Exchange rates' }));
     await userEvent.click(await screen.findByText('605.50000000 XOF'));
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    await userEvent.click(within(await findForm()).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(calls).toContainEqual(['delete', 9]));
   });
 });

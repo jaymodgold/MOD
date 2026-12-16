@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockApi, renderApp } from './render';
+import { mockApi, renderApp, findForm } from './render';
 
 // B16: delivery parties in Setup, the Deliveries tab, a new delivery from the stock picker, the
 // delivery page and its cancel rule.
@@ -50,7 +50,7 @@ describe('delivery parties', () => {
     renderApp('/bullion/delivery-parties');
     expect(await screen.findByText('DHL Bamako')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'New delivery party' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await findForm();
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Moussa');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls).toContainEqual(['party', { name: 'Moussa', kind: 'carrier', phone: null, remarks: null }]));

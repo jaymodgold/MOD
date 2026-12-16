@@ -169,7 +169,7 @@ export default function PaymentFormPage() {
         <h1 className="text-2xl font-semibold tracking-tight">{t('payments.new')}</h1>
       </div>
 
-      <section className="grid gap-5 rounded-lg border bg-card p-5 sm:grid-cols-2">
+      <section className="grid gap-5 rounded-lg border bg-card shadow-sm p-5 sm:grid-cols-2">
         <Field id="direction" label={t('payments.direction')}>
           <Segmented label={t('payments.direction')} value={v.direction} onChange={(x) => (set('direction')(x), setAlloc(null))} options={['out', 'in'].map((d) => ({ value: d, label: t(`payments.dir.${d}`) }))} />
         </Field>
@@ -253,7 +253,7 @@ export default function PaymentFormPage() {
       {isMetal && v.direction === 'out' && (
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">{t('payments.stockOut')}</h2>
+            <h2 className="text-base font-semibold">{t('payments.stockOut')}</h2>
             <Button type="button" variant="outline" disabled={!office} onClick={() => setPicking(true)}>
               <Plus /> {t('invoices.addStock')}
             </Button>
@@ -278,7 +278,7 @@ export default function PaymentFormPage() {
       {v.who === 'party' && v.party_id && (
         <section className="space-y-3">
           <div>
-            <h2 className="text-lg font-semibold">{t('payments.allocate')}</h2>
+            <h2 className="text-base font-semibold">{t('payments.allocate')}</h2>
             <p className="text-sm text-muted-foreground">{isMetal ? t('payments.allocateMetalHint') : t('payments.allocateHint')}</p>
           </div>
           <div className="overflow-x-auto rounded-lg border bg-card">

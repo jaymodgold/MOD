@@ -17,7 +17,7 @@ import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
 import { dateTime, toLocalInput } from '@/lib/format';
-import { ActiveBadge, Field, FormDialog, PageHeader, Table } from './common';
+import { ActiveBadge, Field, FormScreen, PageHeader, Table } from './common';
 import { PRESETS } from './currency-presets';
 
 // Currencies & exchange rates from the Stitch design ("MOD Gold — Currencies & exchange rates").
@@ -95,7 +95,7 @@ function CurrencyForm({ target, readOnly, onClose, onMakeBase, onDelete }) {
   };
   const req = { required: t('signIn.required') };
   return (
-    <FormDialog
+    <FormScreen
       open={!!target}
       title={isNew ? t('currencies.new') : readOnly ? `${target?.code} — ${target?.name}` : t('currencies.edit')}
       onClose={onClose}
@@ -171,7 +171,7 @@ function CurrencyForm({ target, readOnly, onClose, onMakeBase, onDelete }) {
           />
         )}
       </fieldset>
-    </FormDialog>
+    </FormScreen>
   );
 }
 
@@ -337,7 +337,7 @@ function RateForm({ rate, base, names, onClose }) {
   });
   const req = { required: t('signIn.required') };
   return (
-    <FormDialog
+    <FormScreen
       open={!!rate}
       title={t('rates.edit')}
       description={rate ? `${rate.currency_code} — ${names[rate.currency_code] ?? ''}` : undefined}
@@ -366,7 +366,7 @@ function RateForm({ rate, base, names, onClose }) {
       <Field id="edit_effective_at" label={t('rates.effectiveAt')} error={errors.effective_at?.message}>
         <Input id="edit_effective_at" type="datetime-local" {...register('effective_at', req)} />
       </Field>
-    </FormDialog>
+    </FormScreen>
   );
 }
 

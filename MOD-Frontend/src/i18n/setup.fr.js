@@ -8,6 +8,7 @@ export default {
     save: 'Enregistrer',
     cancel: 'Annuler',
     close: 'Fermer',
+    back: 'Retour',
     saved: 'Enregistré.',
   },
   users: {

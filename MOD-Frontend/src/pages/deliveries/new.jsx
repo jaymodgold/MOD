@@ -189,7 +189,7 @@ export default function NewDelivery() {
       </Link>
       <h1 className="text-2xl font-semibold tracking-tight">{t('delivery.new')}</h1>
 
-      <section className="grid gap-4 rounded-lg border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="grid gap-4 rounded-lg border bg-card shadow-sm p-5 sm:grid-cols-2 lg:grid-cols-3">
         {allOffices && (
           <Field id="location_id" label={t('reception.office')} error={errors.location_id}>
             <Pick id="location_id" value={v.location_id} onChange={set('location_id', true)} options={(offices.data ?? []).map((o) => ({ value: String(o.id), label: `${o.name} (${o.code})` }))} placeholder={t('departments.pickOffice')} invalid={!!errors.location_id} />
@@ -214,7 +214,7 @@ export default function NewDelivery() {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">{t('delivery.pieces')}</h2>
+          <h2 className="text-base font-semibold">{t('delivery.pieces')}</h2>
           <Button type="button" variant="outline" disabled={!v.location_id} onClick={() => setPicking(true)}>
             <Plus /> {t('delivery.addPieces')}
           </Button>

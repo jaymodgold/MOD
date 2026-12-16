@@ -13,7 +13,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
-import { ActiveBadge, Field, FilterBar, FormSheet, PageHeader, Table } from './common';
+import { ActiveBadge, Field, FilterBar, FormScreen, PageHeader, Table } from './common';
 
 // Departments from the Stitch design ("MOD Gold — Departments + new department panel").
 // The office is chosen on create and fixed after that.
@@ -49,7 +49,7 @@ function DepartmentForm({ dept, offices, onClose, readOnly }) {
   });
   const req = { required: t('signIn.required') };
   return (
-    <FormSheet
+    <FormScreen
       open={!!dept}
       title={isNew ? t('departments.new') : readOnly ? dept?.name : t('departments.edit')}
       onClose={onClose}
@@ -102,7 +102,7 @@ function DepartmentForm({ dept, offices, onClose, readOnly }) {
           />
         )}
       </fieldset>
-    </FormSheet>
+    </FormScreen>
   );
 }
 

@@ -13,7 +13,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
-import { Field, FormPage, FormSheet } from '../setup/common';
+import { Field, FormPage, FormScreen } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { seesSuppliers } from './helpers';
 
@@ -43,7 +43,7 @@ function useDuplicates(name, phone, excludeId) {
 }
 
 function PartyForm({ target, onClose, onSaved, back, sheet, open }) {
-  const Shell = sheet ? FormSheet : FormPage;
+  const Shell = sheet ? FormScreen : FormPage;
   const { t } = useTranslation();
   const { user } = useAuth();
   const { module } = useParams();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockApi, renderApp } from './render';
+import { mockApi, renderApp, findForm } from './render';
 
 const user = (perms) => ({
   id: 1, username: 'u', firstName: 'Ada', lastName: 'Admin', mustChangePassword: false, location: null,
@@ -47,7 +47,7 @@ describe('jewellery categories', () => {
     renderApp('/jewellery/categories');
     await screen.findByText('22K Gold Bangles');
     await userEvent.click(screen.getByRole('button', { name: /new category/i }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await findForm();
     await userEvent.type(within(dialog).getByLabelText('Code'), 'ring-18');
     await userEvent.type(within(dialog).getByLabelText('Name'), '18K Rings');
     await userEvent.type(within(dialog).getByLabelText('Default charge'), '10');
@@ -70,7 +70,7 @@ describe('jewellery categories', () => {
     setup();
     renderApp('/jewellery/categories');
     await userEvent.click(await screen.findByText('22K Gold Chains'));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await findForm();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Tag' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(await within(dialog).findByText('This category has stock; its tracking type cannot change.')).toBeInTheDocument();
@@ -80,7 +80,7 @@ describe('jewellery categories', () => {
     setup(viewer);
     renderApp('/jewellery/categories');
     await userEvent.click(await screen.findByText('22K Gold Bangles'));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await findForm();
     expect(screen.queryByRole('button', { name: /new category/i })).toBeNull();
     expect(within(dialog).queryByRole('button', { name: 'Save' })).toBeNull();
   });

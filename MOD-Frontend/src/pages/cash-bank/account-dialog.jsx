@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
-import { Field, FormDialog } from '../setup/common';
+import { Field, FormScreen } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { TYPES } from './book';
 
@@ -89,7 +89,7 @@ export function AccountDialog({ account, onClose, onSaved }) {
     );
   };
   return (
-    <FormDialog open title={isNew ? t('cash.new') : t('cash.edit', { name: account.name })} description={isNew ? t('cash.fixedText') : account.account_code} onClose={onClose} saving={save.isPending} saveLabel={t('setup.save')} onSubmit={submit}>
+    <FormScreen open title={isNew ? t('cash.new') : t('cash.edit', { name: account.name })} description={isNew ? t('cash.fixedText') : account.account_code} onClose={onClose} saving={save.isPending} saveLabel={t('setup.save')} onSubmit={submit}>
       <Field id="ac_type" label={t('cash.type')}>
         <Segmented label={t('cash.type')} value={v.account_type} onChange={isNew ? set('account_type') : () => {}} options={TYPES.map((x) => ({ value: x, label: t(`cash.types.${x}`) }))} />
       </Field>
@@ -127,6 +127,6 @@ export function AccountDialog({ account, onClose, onSaved }) {
           <Switch checked={v.is_active} onCheckedChange={set('is_active')} aria-label={t('cash.active')} />
         </label>
       )}
-    </FormDialog>
+    </FormScreen>
   );
 }

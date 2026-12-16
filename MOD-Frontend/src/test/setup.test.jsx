@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockApi, renderApp } from './render';
+import { mockApi, renderApp, findForm } from './render';
 
 const admin = (perms) => ({
   id: 1, username: 'admin', firstName: 'Ada', lastName: 'Admin', mustChangePassword: false, location: null,
@@ -114,7 +114,7 @@ describe('departments', () => {
     renderApp('/bullion/departments');
     expect(await screen.findByText('Operations')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'New department' }));
-    const panel = await screen.findByRole('dialog');
+    const panel = await findForm();
     await userEvent.click(within(panel).getByRole('combobox', { name: 'Office' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Bamako' }));
     await userEvent.type(within(panel).getByLabelText('Code'), 'acc');

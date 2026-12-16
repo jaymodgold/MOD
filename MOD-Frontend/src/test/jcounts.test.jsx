@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockApi, renderApp } from './render';
+import { mockApi, renderApp, findForm } from './render';
 import { groupLines, progress, signedGrams, unweighedLots } from '@/pages/jcounts/rules';
 
 // B20: jewellery stock counts — list, new count, scan / tick / weigh, lots, submit, count sheet.
@@ -68,7 +68,7 @@ describe('stock counts list', () => {
     expect(await screen.findByText('BKO-SC-2026-00001')).toBeInTheDocument();
     expect(screen.getByText('-0.600 g')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'New count' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await findForm();
     await userEvent.click(await within(dialog).findByRole('checkbox', { name: 'Rings' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Start count' }));
     await waitFor(() => expect(calls).toContainEqual(['open', { category_ids: [1] }]));

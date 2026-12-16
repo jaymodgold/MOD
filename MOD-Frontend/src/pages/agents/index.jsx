@@ -15,7 +15,7 @@ import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
 import { money } from '@/lib/format';
-import { ActiveBadge, Field, FilterBar, FormDialog, PageHeader, SearchBox, Table } from '../setup/common';
+import { ActiveBadge, Field, FilterBar, FormScreen, PageHeader, SearchBox, Table } from '../setup/common';
 import { Signed } from '../parties/parts';
 import { entries, LEDGER_PERM } from '../parties/helpers';
 
@@ -78,7 +78,7 @@ export function AgentForm({ agent, onClose, readOnly }) {
   const req = { required: t('signIn.required') };
   const needsCurrency = (v, all) => !(all.commission_per_gram || all.commission_per_invoice) || !!v || t('agents.currencyNeeded');
   return (
-    <FormDialog
+    <FormScreen
       open={!!agent}
       title={isNew ? t('agents.new') : readOnly ? agent?.name : t('agents.edit')}
       onClose={onClose}
@@ -166,7 +166,7 @@ export function AgentForm({ agent, onClose, readOnly }) {
           />
         )}
       </fieldset>
-    </FormDialog>
+    </FormScreen>
   );
 }
 

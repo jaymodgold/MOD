@@ -10,7 +10,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { longDate } from '@/lib/format';
-import { Field, FormDialog } from '../setup/common';
+import { Field, FormScreen } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { PCT, isAdmin, pct } from './roles';
 import { SettingDialog, SettingsTable } from './settings';
@@ -46,7 +46,7 @@ function NewRate({ onClose }) {
     });
   };
   return (
-    <FormDialog open title={t('swap.newRate')} description={t('swap.newRateText')} onClose={onClose} saving={save.isPending} saveLabel={t('setup.save')} onSubmit={submit}>
+    <FormScreen open title={t('swap.newRate')} description={t('swap.newRateText')} onClose={onClose} saving={save.isPending} saveLabel={t('setup.save')} onSubmit={submit}>
       <Field id="r_metal" label={t('reception.metal')}>
         <Segmented label={t('reception.metal')} value={v.metal} onChange={set('metal')} options={['gold', 'silver'].map((m) => ({ value: m, label: t(`metal.${m}`) }))} />
       </Field>
@@ -76,7 +76,7 @@ function NewRate({ onClose }) {
       <Field id="r_from" label={t('swap.effective')} hint={t('swap.effectiveHint')}>
         <Input id="r_from" type="date" value={v.effective_at} onChange={set('effective_at')} />
       </Field>
-    </FormDialog>
+    </FormScreen>
   );
 }
 

@@ -144,7 +144,7 @@ export default function NewJob() {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section aria-label={t('refining.available')} className="space-y-3 rounded-lg border bg-card p-5 shadow-sm">
-          <h2 className="font-semibold">{t('refining.available')}</h2>
+          <h2 className="text-base font-semibold">{t('refining.available')}</h2>
           <SearchBox value={search} onChange={setSearch} placeholder={t('refining.search')} />
           {(available.data ?? []).length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">{t('refining.noAvailable')}</p>
@@ -162,7 +162,7 @@ export default function NewJob() {
           )}
         </section>
         <section aria-label={t('refining.goingIn')} className="space-y-3 rounded-lg border bg-card p-5 shadow-sm">
-          <h2 className="font-semibold">{t('refining.goingIn')}</h2>
+          <h2 className="text-base font-semibold">{t('refining.goingIn')}</h2>
           {list.length === 0 ? (
             <p className={errors.pieces ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{errors.pieces ?? t('refining.nothingPicked')}</p>
           ) : (

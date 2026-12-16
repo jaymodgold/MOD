@@ -14,7 +14,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
-import { ActiveBadge, Field, FormDialog, PageHeader, SearchBox, Table } from './common';
+import { ActiveBadge, Field, FormScreen, PageHeader, SearchBox, Table } from './common';
 
 // Laboratories (B2.5): the labs lots are sent to. Kept by the Inventory Manager and Admin
 // without approval; everyone signed in can see them. Same list + pop-up form as Departments.
@@ -47,7 +47,7 @@ function LabForm({ lab, onClose, readOnly }) {
   });
   const req = { required: t('signIn.required') };
   return (
-    <FormDialog
+    <FormScreen
       open={!!lab}
       title={isNew ? t('labs.new') : readOnly ? lab?.name : t('labs.edit')}
       onClose={onClose}
@@ -93,7 +93,7 @@ function LabForm({ lab, onClose, readOnly }) {
           />
         )}
       </fieldset>
-    </FormDialog>
+    </FormScreen>
   );
 }
 

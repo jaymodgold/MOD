@@ -13,7 +13,7 @@ import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { count as fmtCount, longDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Field, FormDialog, PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
+import { Field, FormScreen, PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
 import { CountStatus } from './parts';
 import { ALL, STATUSES, listUrl, signedGrams } from './rules';
 
@@ -51,7 +51,7 @@ function NewCountDialog({ onClose }) {
     open.mutate({ ...(allOffices && { location_id: Number(office) }), ...(cats.size && { category_ids: [...cats] }), ...(remarks.trim() && { remarks: remarks.trim() }) });
   };
   return (
-    <FormDialog open title={t('jcount.new')} description={t('jcount.newDesc')} onClose={onClose} onSubmit={submit} saving={open.isPending} saveLabel={t('jcount.start')}>
+    <FormScreen open title={t('jcount.new')} description={t('jcount.newDesc')} onClose={onClose} onSubmit={submit} saving={open.isPending} saveLabel={t('jcount.start')}>
       {allOffices && (
         <Field id="nc_office" label={t('jstock.office')} error={error}>
           <Select value={office} onValueChange={setOffice}>
@@ -83,7 +83,7 @@ function NewCountDialog({ onClose }) {
       <Field id="nc_remarks" label={t('jcount.remarks')}>
         <Textarea id="nc_remarks" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
       </Field>
-    </FormDialog>
+    </FormScreen>
   );
 }
 

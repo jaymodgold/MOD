@@ -86,14 +86,14 @@ export default function AddManyPieces() {
       </div>
       <section className="space-y-4 rounded-lg border bg-card p-5 shadow-sm" aria-label={t('jstock.batch')}>
         <div>
-          <h2 className="font-semibold">{t('jstock.batch')}</h2>
+          <h2 className="text-base font-semibold">{t('jstock.batch')}</h2>
           <p className="text-xs text-muted-foreground">{t('jstock.batchHint')}</p>
         </div>
         <BatchFields b={b} set={(p) => setB((o) => ({ ...o, ...p }))} errors={errors.batch} setup={setup} prefix="many" />
       </section>
       <section className="space-y-3 rounded-lg border bg-card p-5 shadow-sm" aria-label={t(tagged ? 'jstock.piecesTitle' : 'jstock.weightRows')}>
         <div>
-          <h2 className="font-semibold">{t(tagged ? 'jstock.piecesTitle' : 'jstock.weightRows')}</h2>
+          <h2 className="text-base font-semibold">{t(tagged ? 'jstock.piecesTitle' : 'jstock.weightRows')}</h2>
           <p className="text-xs text-muted-foreground">{t(tagged ? 'jstock.piecesHint' : 'jstock.weightHint')}</p>
         </div>
         <div className="overflow-x-auto">

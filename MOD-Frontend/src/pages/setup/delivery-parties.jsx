@@ -14,7 +14,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
-import { ActiveBadge, Field, FormDialog, PageHeader, SearchBox, Table } from './common';
+import { ActiveBadge, Field, FormScreen, PageHeader, SearchBox, Table } from './common';
 
 // Delivery parties (B16, from the ledger): who carries a delivery ("Delivered by") and who
 // receives it ("Delivered to"). Kept by stock managers; same list + pop-up as Laboratories.
@@ -46,7 +46,7 @@ function PartyForm({ party, onClose, readOnly }) {
     onError: (e) => applyServerErrors(e, setError),
   });
   return (
-    <FormDialog open={!!party} title={isNew ? t('dparties.new') : readOnly ? party?.name : t('dparties.edit')} onClose={onClose} onSubmit={handleSubmit((v) => save.mutate(v))} saving={save.isPending} readOnly={readOnly}>
+    <FormScreen open={!!party} title={isNew ? t('dparties.new') : readOnly ? party?.name : t('dparties.edit')} onClose={onClose} onSubmit={handleSubmit((v) => save.mutate(v))} saving={save.isPending} readOnly={readOnly}>
       <fieldset disabled={readOnly} className="space-y-5">
         <Field id="name" label={t('dparties.name')} error={errors.name?.message}>
           <Input id="name" {...register('name', { required: t('signIn.required') })} />
@@ -94,7 +94,7 @@ function PartyForm({ party, onClose, readOnly }) {
           />
         )}
       </fieldset>
-    </FormDialog>
+    </FormScreen>
   );
 }
 

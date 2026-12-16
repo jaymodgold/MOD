@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockApi, renderApp } from './render';
+import { mockApi, renderApp, findForm } from './render';
 
 // B2.5: labs in Setup, lots from the queue, results per bar on the lot page, retest and the
 // report that counts on the reception page.
@@ -58,7 +58,7 @@ describe('labs in Setup', () => {
     renderApp('/bullion/labs');
     expect(await screen.findByText('SGS Bamako')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'New lab' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await findForm();
     await userEvent.type(within(dialog).getByLabelText('Code'), 'bv');
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Bureau Veritas');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
