@@ -31,6 +31,7 @@ export default {
     start: 'Démarrer',
     started: 'Travail démarré.',
     total: '{{count}} pièces · {{net}} g net · {{fine}} g fin',
+    jobTitle: 'Travail d’affinage {{no}}', totalItems: 'Total ({{count}} éléments)', in: 'Entrée', out: 'Sortie', loss: 'Perte',
     back: 'Retour à l’affinage',
     startedAt: 'Début',
     completedAt: 'Fin',

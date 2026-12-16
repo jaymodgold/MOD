@@ -74,7 +74,7 @@ describe('refining', () => {
     await userEvent.click(await screen.findByRole('option', { name: /Kayes Refinery/ }));
     await userEvent.click(screen.getByRole('button', { name: /Start job/ }));
     await waitFor(() => expect(calls).toEqual([['start', { process_type: 'refining', inventory_ids: [11], refinery_party_id: 9, remarks: null }]]));
-    expect(await screen.findByRole('heading', { name: 'BKO-PR-2026-00001' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /BKO-PR-2026-00001/ })).toBeInTheDocument();
   });
 
   it('completes a job with output bars; refuses more out than in', async () => {
@@ -83,13 +83,13 @@ describe('refining', () => {
     const out = await screen.findByRole('region', { name: 'Coming out' });
     await userEvent.type(within(out).getByLabelText('Gross g 1'), '95');
     await userEvent.type(within(out).getByLabelText('Purity % 1'), '99.9');
-    expect(within(out).getByRole('status')).toHaveTextContent('Gold — in 90.000 g · out 94.905 g · loss -4.905 g');
-    await userEvent.click(within(out).getByRole('button', { name: /Complete job/ }));
-    expect(await within(out).findByText('Output fine is more than input fine.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('GoldIn: 90.000 g|Out: 94.905 g|Loss: -4.905 g');
+    await userEvent.click(screen.getByRole('button', { name: /Complete job/ }));
+    expect(await screen.findByText('Output fine is more than input fine.')).toBeInTheDocument();
     await userEvent.clear(within(out).getByLabelText('Gross g 1'));
     await userEvent.type(within(out).getByLabelText('Gross g 1'), '89.5');
     await userEvent.type(within(out).getByLabelText('Serial no 1'), 'R-1');
-    await userEvent.click(within(out).getByRole('button', { name: /Complete job/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Complete job/ }));
     await waitFor(() => expect(calls).toEqual([['complete', { outputs: [{ metal: 'gold', item_type: 'bar', gross_weight_g: '89.5', purity_pct: '99.9', serial_no: 'R-1', refiner_name: null }], remarks: null }]]));
   });
 

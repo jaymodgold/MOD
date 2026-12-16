@@ -33,6 +33,7 @@ export default {
     started: 'Job started.',
     total: '{{count}} pieces · {{net}} g net · {{fine}} g fine',
     // job page
+    jobTitle: 'Refining job {{no}}', totalItems: 'Total ({{count}} items)', in: 'In', out: 'Out', loss: 'Loss',
     back: 'Back to refining',
     startedAt: 'Started',
     completedAt: 'Completed',
