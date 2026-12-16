@@ -72,7 +72,7 @@ export function ProfitLossView({ def, v, data, paper }) {
         </div>
         {c.unvalued.invoices > 0 && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <AlertTriangle className="size-4 text-amber-500" /> {t('reports.pl.unvalued', { count: c.unvalued.invoices, fine: grams(c.unvalued.fine_g) })}
+            <AlertTriangle className="size-4 text-warning" /> {t('reports.pl.unvalued', { count: c.unvalued.invoices, fine: grams(c.unvalued.fine_g) })}
           </p>
         )}
         <div className={box(paper)}>
@@ -129,8 +129,8 @@ export function ClosingView({ data, paper }) {
   return (
     <div className="space-y-6">
       {data.waiting_approvals > 0 && (
-        <p className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
-          <AlertTriangle className="size-4 text-amber-500" /> {t('reports.closing.waiting', { count: data.waiting_approvals })}
+        <p className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning-soft/50 px-4 py-3 text-sm text-warning">
+          <AlertTriangle className="size-4 text-warning" /> {t('reports.closing.waiting', { count: data.waiting_approvals })}
         </p>
       )}
       <Block title={t('reports.closing.cash')} paper={paper}>
@@ -234,6 +234,21 @@ export function ClosingView({ data, paper }) {
           </tbody>
         </table>
       </Block>
+      {!paper && (
+        <section className="grid gap-10 rounded-lg border bg-card p-6 shadow-sm md:grid-cols-2">
+          {['preparedBy', 'checkedBy'].map((k) => (
+            <div key={k} className="space-y-4">
+              <h3 className="text-base font-semibold">{t(`reports.closing.${k}`)}</h3>
+              {['name', 'signature', 'date'].map((f) => (
+                <div key={f} className="flex items-end gap-3">
+                  <span className="w-20 shrink-0 text-xs font-medium text-muted-foreground">{t(`reports.closing.${f}`)}</span>
+                  <div className="h-6 flex-1 border-b" />
+                </div>
+              ))}
+            </div>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

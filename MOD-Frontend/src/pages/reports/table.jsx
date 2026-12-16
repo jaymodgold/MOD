@@ -89,8 +89,8 @@ export function ReportTotals({ def, data, paper }) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={t('reports.totals')}>
         {items.map(([k, v]) => (
           <div key={k} className={box}>
-            <p className="text-xs text-muted-foreground">{t(`reports.col.${k}`)}</p>
-            <p className="font-semibold tabular-nums">{money(v ?? 0, c)}</p>
+            <p className="text-xs font-medium text-muted-foreground">{t(`reports.col.${k}`)}</p>
+            <p className={cn('mt-1 text-xl font-semibold tabular-nums', k === 'money_out' && !paper && 'text-destructive')}>{money(v ?? 0, c)}</p>
           </div>
         ))}
       </div>

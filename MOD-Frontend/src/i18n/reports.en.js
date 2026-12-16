@@ -37,6 +37,11 @@ export default {
       unvalued_other: '{{count}} sales ({{fine}} g fine) not yet valued: still provisional or their stock has no cost.',
     },
     closing: {
+      preparedBy: 'Prepared by',
+      checkedBy: 'Checked by',
+      name: 'Name',
+      signature: 'Signature',
+      date: 'Date',
       cash: 'Cash and bank',
       invoices: 'Invoices of the day',
       metal: 'Metal',

@@ -37,6 +37,11 @@ export default {
       unvalued_other: '{{count}} ventes ({{fine}} g fin) pas encore valorisées : encore provisoires ou stock sans coût.',
     },
     closing: {
+      preparedBy: 'Préparé par',
+      checkedBy: 'Vérifié par',
+      name: 'Nom',
+      signature: 'Signature',
+      date: 'Date',
       cash: 'Caisse et banque',
       invoices: 'Factures du jour',
       metal: 'Métal',
