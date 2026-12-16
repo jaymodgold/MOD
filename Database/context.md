@@ -1,7 +1,7 @@
 # MOD Gold: project context
 
 Read this first when continuing the project. It records what was decided, what exists and what is
-next. Last updated: 2026-12-12.
+next. Last updated: 2026-12-16.
 
 ## 1. The project
 An ERP for a gold and silver business with two modules, **bullion** and **jewellery**, in one
@@ -21,13 +21,13 @@ gold rates, agents (brokers).
 
 ## 3. Current status
 
-| Item | State (2026-12-12) |
+| Item | State (2026-12-16) |
 |---|---|
 | `schema.sql` | Master design, PostgreSQL; grows with each piece through `Database/migrations/` (appended before "-- Roles") |
 | `business_rules.md` | Current; each decided rule is marked with its date and piece |
 | Part A, backend (`MOD-Backend/`) | **Done and approved** (A1–A14, bullion and jewellery; node:test on PGlite) |
 | Part B, frontend (`MOD-Frontend/`) | Bullion **done and approved** through B17 (shell, dashboards, approvals, Setup, every bullion screen, ledger features B14–B17). Jewellery: only Metal rates and Categories built; the rest show "Coming soon" — **next** |
-| Part C, hosting and go-live | Not started |
+| Part C, hosting and go-live | Started: demo deployment for internal testing (see "Update 2026-12-16" in section 7); production hosting not decided |
 | Ledger import on a real backup | Waiting for the owner's backup file (`node scripts/ledger-preview.js <file>`) |
 | `mod_gold.json` | The design-tool diagram; not kept in step since Part B |
 | Root `README.md` | Title only ("Gold-Bullion-erp") |
@@ -775,7 +775,51 @@ order, repairs, old gold, an open stock count) and one demo login per role (`dem
 `demo.salesmanager`) sharing one generated password printed once. Adds beside existing data; runs once
 per database (stops if `demo.admin` exists). Loaded into the local dev database on 2026-12-12.
 
-### Still to do (2026-12-12)
+### Update 2026-12-16
+**Stitch alignment continues** (today's commits are on `main`; only the hosting files below are uncommitted).
+Done since 2026-12-14, screen by screen as Stitch: report centre (grouped compact cards), report pages
+(labelled filter card, Print and download buttons, tighter wide tables), positions report summary cards
+(total long, total short, net), cash book figures, daily closing warning colours and signature blocks,
+swap pages (summary cards, position chips, filter bar), party ledger (outline Opening balance button,
+filter card, source chips), invoices and payments lists without sideways scroll, stock status chips,
+inventory New transfer button, wide lists hiding secondary columns below 1536px.
+Inventory now matches Stitch: four totals cards and a clickable office x type table, scan-barcode box and
+Adjust stock button, and a piece opens as a side panel over the list (the piece page remains). Refining job
+page: header card, going in and coming out side by side, summary bar. Progress is kept in
+`Database/stitch-audit.md`; Group 3 (operations) is still marked in review there.
+**Seeds:** two small AED samples were added (2-3 records per process, then a top-up to three of every
+process), beside the XOF demo data.
+**Demo hosting (Part C, started, uncommitted):** demo = TiDB Cloud Starter (PostgreSQL-compatible mode,
+database `mod_gold`, us-east-1) + Render (Express backend) + Vercel (React, `/api` rewrite so the
+`SameSite=Strict` cookie works). Steps are in `DEPLOY.md` (modified, not committed). The database URL lives
+in the git-ignored `.env` as `TIDB_PG_URL` and must never be written in a file. `docker-compose.tidb.yml`
+(not committed) runs a local TiDB on host port 4400 for the `tidb-test` branch. Free tiers sleep, lose
+uploads on redeploy and have the daily swap job off: demo data only. Next: the deployment pieces, one at a
+time. Production hosting (shared host with Node.js and PostgreSQL) is still open.
+
+**B2.6 (2026-12-16, committed and pushed to `origin/main`):** reception changes asked by the owner.
+(1) The reception form has no agent field: the server takes the agent from the supplier/customer
+(`party.agent_id`) on create and when the supplier is changed; a sent `agent_id` is ignored.
+(2) New optional `bullion_reception.agreed_purity_pct` (percent, above 0 and up to 100; migration
+`Database/migrations/2026-12-16_b2.6_reception_agreed_purity.sql`, also in schema.sql and Prisma). It is
+stored and shown only (form, reception page, slip); no calculation uses it. **Carat and purity are different
+things:** the agreed carat and the carat on each bar stay exactly as before (a first attempt that merged them
+was undone the same day). Applied to the local Docker database and to the TiDB cloud database; the local
+`tidb-test` container was not touched. `mod_gold.json` not updated. The Render demo redeploys from the
+connected repository; the `deploy` remote (`jaymodgold/MOD`) has a different history and was not pushed.
+
+### Still to do (2026-12-16)
+1. Finish the Stitch alignment of the remaining bullion screens and close the Group 3 review (known gaps:
+   no invoice print page, fixing list has no Party filter).
+2. Jewellery screens (backend approved in A10-A13), one piece at a time. Built: Metal rates, Categories,
+   stock, add pieces and tags, stock counts (B20, in review). Still to build: transfers, purchases
+   (category totals, tagging) and fixing, sales, orders, repairs, old gold, returns, payments and
+   instalments, cash & bank and ledger, reports. These still show "Coming soon".
+3. Demo deployment pieces (TiDB, Render, Vercel), then production hosting.
+4. Ledger import check on the owner's real backup (waiting for the file).
+5. Housekeeping: root `README.md`, `mod_gold.json`, `APP_TIMEZONE` (still UTC).
+
+### Earlier list (2026-12-12, superseded by the one above)
 1. Jewellery screens (backend approved in A10–A13), one piece at a time: stock (pieces, weight
    stock, add pieces, tags), stock counts and transfers; purchases (category totals, tagging) and
    fixing; sales, orders, repairs, old gold, returns; payments and instalments; cash & bank and
