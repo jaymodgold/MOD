@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Tone } from '@/components/tone';
 import { api } from '@/lib/api';
 import { dateTime, grams, money } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -256,17 +257,52 @@ export function ClosingView({ data, paper }) {
 // ---------------------------------------------------------------------------------------------
 // Audit log: newest first; each entry opens to show what changed.
 
+const ACTION_TONE = { create: 'grey', update: 'amber', approve: 'blue', reject: 'red', cancel: 'red', delete: 'red', login: 'grey' };
+const label = (k) => k.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
+const isChange = (x) => x && typeof x === 'object' && !Array.isArray(x) && ('from' in x || 'to' in x);
+const show = (x) => (x == null || x === '' ? '—' : typeof x === 'object' ? JSON.stringify(x) : String(x));
+
+// What changed, as in Stitch: Field / Old value (struck through) / New value. Entries that only
+// hold values (a creation, an approval) show Field / Value.
 function Changes({ changes }) {
-  if (!changes || typeof changes !== 'object') return <p className="text-muted-foreground">—</p>;
+  const { t } = useTranslation();
+  const entries = changes && typeof changes === 'object' ? Object.entries(changes) : [];
+  if (!entries.length) return <p className="text-muted-foreground">{t('reports.audit.noChanges')}</p>;
+  const diffs = entries.every(([, x]) => isChange(x));
+  const cell = 'px-4 py-2';
   return (
-    <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[max-content_1fr]">
-      {Object.entries(changes).map(([k, x]) => (
-        <Fragment key={k}>
-          <dt className="text-muted-foreground">{k}</dt>
-          <dd className="font-mono text-xs break-all">{typeof x === 'object' && x !== null ? JSON.stringify(x) : String(x)}</dd>
-        </Fragment>
-      ))}
-    </dl>
+    <div className="overflow-hidden rounded-lg border bg-card">
+      <table className="w-full text-sm">
+        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+          <tr>
+            <th className={cn(cell, 'w-1/3 font-medium')}>{t('reports.audit.field')}</th>
+            {diffs ? (
+              <>
+                <th className={cn(cell, 'font-medium')}>{t('reports.audit.oldValue')}</th>
+                <th className={cn(cell, 'font-medium')}>{t('reports.audit.newValue')}</th>
+              </>
+            ) : (
+              <th className={cn(cell, 'font-medium')}>{t('reports.audit.value')}</th>
+            )}
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {entries.map(([k, x]) => (
+            <tr key={k}>
+              <td className={cn(cell, 'text-muted-foreground')}>{label(k)}</td>
+              {diffs ? (
+                <>
+                  <td className={cn(cell, 'break-all text-muted-foreground', x.from != null && 'line-through')}>{show(x.from)}</td>
+                  <td className={cn(cell, 'break-all font-semibold')}>{show(x.to)}</td>
+                </>
+              ) : (
+                <td className={cn(cell, 'break-all')}>{show(x)}</td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -302,7 +338,7 @@ export function AuditView({ data, paper, page, setPage }) {
               const shown = paper || open.has(r.id);
               return (
                 <Fragment key={r.id}>
-                  <tr className={paper ? 'border-b border-paper-line align-top' : 'align-top'}>
+                  <tr className={paper ? 'border-b border-paper-line align-top' : cn('align-top', shown && 'bg-muted/40')}>
                     {!paper && (
                       <td className="pl-2 pt-1.5">
                         <Button variant="ghost" size="icon-xs" aria-label={t('reports.audit.details', { id: r.id })} aria-expanded={shown} onClick={() => toggle(r.id)}>
@@ -311,16 +347,22 @@ export function AuditView({ data, paper, page, setPage }) {
                       </td>
                     )}
                     <td className={cn(td(paper), 'whitespace-nowrap')}>{dateTime(r.created_at)}</td>
-                    <td className={td(paper)}>{r.user?.name ?? t('reports.audit.system')}</td>
+                    <td className={cn(td(paper), 'font-medium')}>{r.user?.name ?? t('reports.audit.system')}</td>
                     <td className={td(paper)}>{r.user?.office ?? '—'}</td>
-                    <td className={td(paper)}>{t(`reports.audit.actions.${r.action}`, { defaultValue: r.action.replaceAll('_', ' ') })}</td>
+                    <td className={td(paper)}>
+                      {paper ? (
+                        t(`reports.audit.actions.${r.action}`, { defaultValue: r.action.replaceAll('_', ' ') })
+                      ) : (
+                        <Tone tone={ACTION_TONE[r.action] ?? 'grey'}>{t(`reports.audit.actions.${r.action}`, { defaultValue: r.action.replaceAll('_', ' ') })}</Tone>
+                      )}
+                    </td>
                     <td className={td(paper)}>{t(`reports.audit.tables.${r.table_name}`, { defaultValue: r.table_name.replaceAll('_', ' ') })}</td>
-                    <td className={td(paper)}>{r.number ?? (r.record_id != null ? `#${r.record_id}` : '—')}</td>
+                    <td className={cn(td(paper), 'font-medium')}>{r.number ?? (r.record_id != null ? `#${r.record_id}` : '—')}</td>
                   </tr>
                   {shown && !paper && (
-                    <tr>
+                    <tr className="bg-muted/40">
                       <td />
-                      <td colSpan={6} className="px-4 pb-3 text-sm">
+                      <td colSpan={6} className="px-4 pb-4 pt-1 text-sm">
                         <Changes changes={r.changes} />
                       </td>
                     </tr>

@@ -34,7 +34,7 @@ function setup(u = finance) {
       rows: [],
     } }],
     'GET /bullion/reports/audit-log/facets': () => [200, { data: { tables: ['bullion_account', 'party'], actions: ['create', 'update'], users: [{ id: 7, name: 'Test User' }] } }],
-    [`GET /bullion/reports/audit-log?${q(month)}&page=1&page_size=50`]: () => [200, { total: 1, page: 1, page_size: 50, data: [{ id: '9', action: 'create', table_name: 'bullion_account', record_id: 2, number: null, created_at: '2026-12-05T10:00:00Z', changes: { name: 'BKO cash', opening_balance: '1000' }, user: { id: 7, name: 'Test User', office: 'BKO' } }] }],
+    [`GET /bullion/reports/audit-log?${q(month)}&page=1&page_size=50`]: () => [200, { total: 2, page: 1, page_size: 50, data: [{ id: '10', action: 'update', table_name: 'bullion_account', record_id: 2, number: null, created_at: '2026-12-06T10:00:00Z', changes: { opening_balance: { from: '1000', to: '1200' } }, user: { id: 7, name: 'Test User', office: 'BKO' } }, { id: '9', action: 'create', table_name: 'bullion_account', record_id: 2, number: null, created_at: '2026-12-05T10:00:00Z', changes: { name: 'BKO cash', opening_balance: '1000' }, user: { id: 7, name: 'Test User', office: 'BKO' } }] }],
     [`GET /bullion/reports/audit-log?${q(month)}&action=update&page=1&page_size=50`]: () => [200, { total: 0, page: 1, page_size: 50, data: [] }],
   });
 }
@@ -76,10 +76,16 @@ describe('finance reports', () => {
   it('audit log: entries open to show changes; filters', async () => {
     setup();
     renderApp('/bullion/reports/audit-log');
-    expect(await screen.findByRole('cell', { name: 'Cash/bank account' })).toBeInTheDocument();
+    expect((await screen.findAllByRole('cell', { name: 'Cash/bank account' })).length).toBe(2);
     expect(screen.queryByRole('link', { name: /Excel/ })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Show changes of entry 9' }));
-    expect(screen.getByText('opening_balance')).toBeInTheDocument();
+    expect(screen.getAllByText('Opening balance').length).toBeGreaterThan(0);
+    expect(screen.getByRole('columnheader', { name: 'Value' })).toBeInTheDocument();
+    // A change shows the old value struck through next to the new one.
+    await userEvent.click(screen.getByRole('button', { name: 'Show changes of entry 10' }));
+    expect(screen.getByRole('columnheader', { name: 'Old value' })).toBeInTheDocument();
+    expect(screen.getAllByText('1000').some((e) => e.classList.contains('line-through'))).toBe(true);
+    expect(screen.getByText('1200')).toBeInTheDocument();
     await userEvent.click(screen.getByLabelText('Action'));
     await userEvent.click(await screen.findByRole('option', { name: 'Changed' }));
     expect(await screen.findByText('Nothing for these filters.')).toBeInTheDocument();
