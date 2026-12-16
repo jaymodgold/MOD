@@ -8,6 +8,7 @@
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
     "create-admin": "node --env-file-if-exists=../.env scripts/create-admin.js",
     "seed:demo": "node --env-file-if-exists=../.env scripts/seed-demo.js",
+    "seed:sample": "node --env-file-if-exists=../.env scripts/seed-sample.js",
     "memory-db": "node scripts/memory-db.js",
     "db:pull": "prisma db pull",
     "db:generate": "prisma generate",
