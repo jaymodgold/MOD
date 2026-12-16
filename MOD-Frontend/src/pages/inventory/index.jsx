@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Coins, Download, Flame, Package, PackageCheck, Plus, Truck, Undo2, Wallet } from 'lucide-react';
+import { Coins, Download, Flame, Package, PackageCheck, Plus, ScanBarcode, SlidersHorizontal, Truck, Undo2, Wallet } from 'lucide-react';
+import { toast } from 'sonner';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -14,7 +16,7 @@ import { cn } from '@/lib/utils';
 import { grams, money } from '@/lib/format';
 import { PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
 import { download } from '../ledger/csv';
-import { ReturnDialog } from './dialogs';
+import { AdjustDialog, ReturnDialog } from './dialogs';
 import { StockStatus } from './parts';
 import { refinable } from '../refining/rules';
 import { ALL, METALS, OWNERSHIP, START_FILTERS, STATUSES, TYPES, deliverable, listUrl, returnable, stockCsv, tickable } from './stock';
@@ -286,24 +288,67 @@ function StockTab() {
   );
 }
 
+/** Finds one piece by its stock code or serial number (what a barcode scanner types, then Enter). */
+async function findPiece(code) {
+  const res = await api(`/bullion/stock?search=${encodeURIComponent(code)}&page_size=5`);
+  const hit = (x) => [x.stock_code, x.serial_no].some((v) => v && v.toLowerCase() === code.toLowerCase());
+  return res.data.find(hit) ?? (res.data.length === 1 ? res.data[0] : null);
+}
+
 export default function Inventory() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'deliveries' ? 'deliveries' : 'stock';
+  const [code, setCode] = useState('');
+  const [adjusting, setAdjusting] = useState(null);
+  const box = useRef(null);
+  const manage = can(user, 'bullion', 'bullion.stock.manage');
+  const lookup = async () => {
+    const c = code.trim();
+    if (!c) return null;
+    const piece = await findPiece(c);
+    if (!piece) toast.error(t('stock.scan.notFound', { code: c }));
+    return piece;
+  };
+  const scan = async () => {
+    const piece = await lookup();
+    if (piece) navigate(`/bullion/inventory/${piece.id}`);
+  };
+  const adjust = async () => {
+    if (!code.trim()) {
+      toast.info(t('stock.scan.adjustHint'));
+      box.current?.focus();
+      return;
+    }
+    const piece = await lookup();
+    if (piece) setAdjusting(piece);
+  };
   return (
     <div className="space-y-6">
       <PageHeader
         title={t('stock.title')}
         subtitle={t('stock.subtitle')}
         action={
-          can(user, 'bullion', 'bullion.stock.manage') && (
-            <Button asChild>
-              <Link to="/bullion/transfers/new">
-                <Plus /> {t('transfer.new')}
-              </Link>
-            </Button>
-          )
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative w-56">
+              <ScanBarcode className="pointer-events-none absolute top-1/2 left-2.5 size-[18px] -translate-y-1/2 text-muted-foreground" />
+              <Input ref={box} value={code} className="pl-9" placeholder={t('stock.scan.placeholder')} aria-label={t('stock.scan.placeholder')} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), scan())} />
+            </div>
+            {manage && (
+              <>
+                <Button variant="outline" onClick={adjust}>
+                  <SlidersHorizontal /> {t('stock.adjustStock')}
+                </Button>
+                <Button asChild>
+                  <Link to="/bullion/transfers/new">
+                    <Plus /> {t('transfer.new')}
+                  </Link>
+                </Button>
+              </>
+            )}
+          </div>
         }
       />
       <Tabs value={tab} onValueChange={(v) => setParams(v === 'stock' ? {} : { tab: v })}>
@@ -318,6 +363,7 @@ export default function Inventory() {
           <Deliveries />
         </TabsContent>
       </Tabs>
+      {adjusting && <AdjustDialog stock={adjusting} onClose={() => (setAdjusting(null), setCode(''))} />}
     </div>
   );
 }

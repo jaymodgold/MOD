@@ -56,6 +56,18 @@ describe('inventory helpers', () => {
 });
 
 describe('inventory', () => {
+  it('scans a code to open the piece, and Adjust stock opens the adjustment for the code typed', async () => {
+    setup(manager, { 'GET /bullion/stock?search=BKO-AU-0001&page_size=5': () => [200, { data: [bar] }] });
+    renderApp('/bullion/inventory');
+    const box = await screen.findByRole('textbox', { name: 'Scan barcode' });
+    await userEvent.type(box, 'BKO-AU-0001');
+    await userEvent.click(screen.getByRole('button', { name: 'Adjust stock' }));
+    expect(await screen.findByRole('dialog', { name: /Adjust BKO-AU-0001/ })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.type(box, 'BKO-AU-0001{Enter}'); // closing the dialog cleared the box
+    expect(await screen.findByText('Movement history')).toBeInTheDocument(); // the piece page
+  });
+
   it('shows tiles and the pieces list; in-stock pieces can be ticked; only held ones returned', async () => {
     setup();
     renderApp('/bullion/inventory');
