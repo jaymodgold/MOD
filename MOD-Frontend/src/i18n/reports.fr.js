@@ -3,6 +3,7 @@ export default {
   reports: {
     title: 'Rapports',
     subtitle: 'Rapports lingots de vos bureaux. Téléchargez vers Excel (CSV) ou imprimez.',
+    cards: { long: 'Total long (g)', short: 'Total court (g)', net: 'Position nette (g)', lines: 'Sur {{count}} lignes', netLong: 'Net long, non fixé', netShort: 'Net court, non fixé', flat: 'À plat' },
     sections: { bullion: 'Or et argent', money: 'Argent' },
     names: {
       'profit-loss': 'Pertes et profits',

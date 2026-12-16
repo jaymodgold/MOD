@@ -3,6 +3,7 @@ export default {
   reports: {
     title: 'Reports',
     subtitle: 'Bullion reports for your offices. Download to Excel (CSV) or print.',
+    cards: { long: 'Total long (g)', short: 'Total short (g)', net: 'Net position (g)', lines: 'Across {{count}} lines', netLong: 'Net long, not yet fixed', netShort: 'Net short, not yet fixed', flat: 'Flat' },
     sections: { bullion: 'Bullion', money: 'Money' },
     names: {
       'profit-loss': 'Profit and losses',
