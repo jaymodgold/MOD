@@ -1,13 +1,14 @@
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
-// Soft tinted chips as in the Stitch lists (kinds and statuses): blue, violet, amber, green, red, grey.
+// Soft chips as in the Stitch lists. Stitch has no green or violet: done is neutral blue-grey,
+// waiting is gold, problems are red, kinds are blue-grey tints.
 const TONES = {
-  blue: 'bg-info/12 text-info',
-  violet: 'bg-violet-500/12 text-violet-700 dark:text-violet-300',
-  amber: 'bg-warning/15 text-warning',
-  green: 'bg-success/15 text-success',
-  red: 'bg-destructive/10 text-destructive',
+  blue: 'bg-info-soft text-info',
+  violet: 'bg-secondary text-secondary-foreground',
+  amber: 'bg-warning-soft text-warning',
+  green: 'bg-success-soft text-success',
+  red: 'bg-destructive-soft text-destructive-soft-foreground',
   grey: 'bg-muted text-muted-foreground',
 };
 

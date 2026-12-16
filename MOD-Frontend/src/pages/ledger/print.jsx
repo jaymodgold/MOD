@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
 import { grams, longDate, money } from '@/lib/format';
+import { PaperLogo } from '@/components/paper-logo';
 
 // Printable party / agent statement (A4, always light): opening and closing balances per currency
 // and metal, each entry with its document number and running balance, signatures. Positive
@@ -20,11 +21,11 @@ function Totals({ label, snap }) {
   const money_ = Object.entries(snap?.money ?? {});
   const metal = Object.entries(snap?.metal ?? {});
   return (
-    <div className="rounded border border-neutral-300 p-3">
-      <p className="text-neutral-500">{label}</p>
+    <div className="rounded border border-paper-line p-3">
+      <p className="text-paper-muted">{label}</p>
       {[...money_.map(([c, v]) => [money(Math.abs(v), c), Number(v)]), ...metal.map(([m, v]) => [`${grams(Math.abs(v))} g ${t(`metal.${m}`)}`, Number(v)])].map(([txt, v]) => (
         <p key={txt} className="font-semibold tabular-nums">
-          {txt} <span className="text-xs font-normal text-neutral-500">{owe(t, v)}</span>
+          {txt} <span className="text-xs font-normal text-paper-muted">{owe(t, v)}</span>
         </p>
       ))}
       {!money_.length && !metal.length && <p className="font-semibold">{t('parties.settled')}</p>}
@@ -60,25 +61,28 @@ export default function LedgerStatementPrint() {
     return () => clearTimeout(timer);
   }, [ready, who.data, t]);
 
-  if (who.isError || st.isError) return <p className="p-8 text-muted-foreground">{t('ledger.notFound')}</p>;
+  if (who.isError || st.isError) return <p className="p-8 text-paper-muted">{t('ledger.notFound')}</p>;
   if (!ready) return <Skeleton className="m-8 h-96" />;
   const w = who.data;
   const b = st.data;
   const side = (d, c) => (d ? Number(d) : c ? -Number(c) : null);
   return (
-    <div className="light min-h-svh bg-muted/40 py-8 text-foreground print:bg-white print:py-0" style={{ colorScheme: 'light' }}>
+    <div className="light min-h-svh bg-[#f8f9ff] py-8 text-paper-ink print:bg-white print:py-0" style={{ colorScheme: 'light' }}>
       <div className="mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-2 px-4 print:hidden">
-        <Link to="/bullion/ledger" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
+        <Link to="/bullion/ledger" className="inline-flex items-center gap-1 text-sm text-paper-muted hover:underline">
           <ArrowLeft className="size-4" /> {t('nav.ledger')}
         </Link>
         <Button onClick={() => window.print()}>
           <Printer /> {t('slip.print')}
         </Button>
       </div>
-      <article className="mx-auto max-w-[210mm] space-y-6 bg-white p-10 text-[13px] text-neutral-900 shadow-sm print:max-w-none print:p-0 print:shadow-none">
-        <header className="flex items-start justify-between gap-6 border-b border-neutral-300 pb-4">
+      <article className="mx-auto max-w-[210mm] space-y-6 bg-white p-10 text-[13px] text-paper-ink shadow-sm print:max-w-none print:p-0 print:shadow-none">
+        <header className="flex items-start justify-between gap-6 border-b border-paper-line pb-4">
           <div>
-            <p className="text-lg font-semibold">{t('slip.company')}</p>
+            <p className="flex items-center gap-2.5 text-lg font-semibold">
+              <PaperLogo />
+              {t('slip.company')}
+            </p>
             {user?.location && (
               <p>
                 {user.location.name} ({user.location.code})
@@ -87,17 +91,17 @@ export default function LedgerStatementPrint() {
           </div>
           <div className="text-right">
             <h1 className="text-xl font-semibold">{t('ledger.statement')}</h1>
-            <p className="text-neutral-600">
+            <p className="text-paper-muted">
               {from ? longDate(`${from}T12:00:00`) : '…'} – {to ? longDate(`${to}T12:00:00`) : '…'}
             </p>
           </div>
         </header>
         <p>
-          <span className="text-neutral-500">{party ? t('invoices.party') : t('parties.agent')}:</span>{' '}
+          <span className="text-paper-muted">{party ? t('invoices.party') : t('parties.agent')}:</span>{' '}
           <span className="font-medium">
             {w.name} ({w.party_code ?? w.agent_code})
           </span>
-          {w.address && <span className="text-neutral-600"> · {[w.address, w.city, w.country].filter(Boolean).join(', ')}</span>}
+          {w.address && <span className="text-paper-muted"> · {[w.address, w.city, w.country].filter(Boolean).join(', ')}</span>}
         </p>
         <div className="grid grid-cols-2 gap-4">
           <Totals label={t('ledger.openingOn', { d: from ? longDate(`${from}T12:00:00`) : '' })} snap={b.opening} />
@@ -105,7 +109,7 @@ export default function LedgerStatementPrint() {
         </div>
         <table className="w-full border-collapse">
           <thead>
-            <tr className="border-y border-neutral-400 text-left">
+            <tr className="border-y border-paper-line text-left">
               <th className="py-2 pr-2 font-semibold">{t('fixing.date')}</th>
               <th className="py-2 pr-2 font-semibold">{t('ledger.document')}</th>
               <th className="py-2 pr-2 text-right font-semibold">{t('ledger.money')}</th>
@@ -119,7 +123,7 @@ export default function LedgerStatementPrint() {
               const m = side(r.money_debit, r.money_credit);
               const g = side(r.metal_debit_g, r.metal_credit_g);
               return (
-                <tr key={r.id} className="border-b border-neutral-200">
+                <tr key={r.id} className="border-b border-paper-line">
                   <td className="py-1.5 pr-2 whitespace-nowrap">{longDate(r.entry_date)}</td>
                   <td className="py-1.5 pr-2">
                     {t(`parties.source.${r.source_type}`, { defaultValue: r.source_type })} {r.number ?? r.remarks ?? ''}
@@ -133,19 +137,19 @@ export default function LedgerStatementPrint() {
             })}
             {!b.rows.length && (
               <tr>
-                <td colSpan={6} className="py-6 text-center text-neutral-500">
+                <td colSpan={6} className="py-6 text-center text-paper-muted">
                   {t('parties.noEntries')}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
-        <p className="text-neutral-600">{t('ledger.signHint')}</p>
+        <p className="text-paper-muted">{t('ledger.signHint')}</p>
         <div className="grid grid-cols-2 gap-10 pt-12">
           {[t('swap.authorised'), t('swap.acknowledged')].map((k) => (
-            <div key={k} className="border-t border-neutral-400 pt-2">
+            <div key={k} className="border-t border-paper-line pt-2">
               <p className="font-medium">{k}</p>
-              <p className="text-neutral-600">{t('fixing.signLine')}</p>
+              <p className="text-paper-muted">{t('fixing.signLine')}</p>
             </div>
           ))}
         </div>

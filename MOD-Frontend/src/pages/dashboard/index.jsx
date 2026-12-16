@@ -33,14 +33,14 @@ function MetalRateCard({ metal, rate }) {
   const { t } = useTranslation();
   const cur = rate?.currency_code ?? '';
   return (
-    <div className="flex flex-col gap-4 rounded-lg border bg-card p-5 text-card-foreground shadow-xs">
+    <div className="flex flex-col gap-4 rounded-lg border bg-card p-5 text-card-foreground shadow-sm">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <span className={metal === 'gold' ? 'size-2.5 rounded-full bg-amber-400' : 'size-2.5 rounded-full bg-slate-400'} />
+          <span className={metal === 'gold' ? 'size-2.5 rounded-full bg-brand-foreground' : 'size-2.5 rounded-full bg-outline'} />
           <h3 className="font-semibold">{t(`metals.${metal}`)}</h3>
-          <span className="text-xs text-muted-foreground">{metal === 'gold' ? 'XAU / g' : 'XAG / g'}</span>
+          <span className="text-[11px] font-medium text-muted-foreground">{metal === 'gold' ? 'XAU / g' : 'XAG / g'}</span>
         </div>
-        {rate && <span className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">{rate.rate_session.toUpperCase()}</span>}
+        {rate && <span className="rounded bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{rate.rate_session.toUpperCase()}</span>}
       </div>
       <div className="grid grid-cols-2 gap-4 border-t pt-2">
         {[
@@ -48,8 +48,8 @@ function MetalRateCard({ metal, rate }) {
           ['sell', rate?.sell_per_gram],
         ].map(([k, v]) => (
           <div key={k} className="flex flex-col gap-1">
-            <span className="text-sm text-muted-foreground">{cur ? t(`dashboard.${k}In`, { currency: cur }) : t(`dashboard.${k}`)}</span>
-            <span className="text-right text-2xl font-semibold tabular-nums">{v == null ? '—' : money(v)}</span>
+            <span className="text-xs font-medium text-muted-foreground">{cur ? t(`dashboard.${k}In`, { currency: cur }) : t(`dashboard.${k}`)}</span>
+            <span className="text-right text-xl font-semibold tabular-nums">{v == null ? '—' : money(v)}</span>
           </div>
         ))}
       </div>
@@ -86,18 +86,18 @@ function JewelleryRates({ rates }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
       {rates.data.map((r) => (
-        <div key={`${r.metal}-${r.purity_name}`} className="flex flex-col gap-2 rounded-lg border bg-card p-4 text-card-foreground shadow-xs">
+        <div key={`${r.metal}-${r.purity_name}`} className="flex flex-col gap-2 rounded-lg border bg-card p-4 text-card-foreground shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium">{`${r.purity_name} ${t(`metals.${r.metal}`)}`}</span>
-            <span className="text-xs text-muted-foreground">{`${r.currency_code} / g`}</span>
+            <span className="text-[11px] font-medium text-muted-foreground">{`${r.currency_code} / g`}</span>
           </div>
           <div className="flex items-baseline justify-between pt-1">
-            <span className="text-sm text-muted-foreground">{t('dashboard.sell')}</span>
-            <span className="text-base font-semibold tabular-nums">{r.sell_rate_per_g == null ? '—' : money(r.sell_rate_per_g)}</span>
+            <span className="text-xs text-muted-foreground">{t('dashboard.sell')}</span>
+            <span className="text-lg font-semibold tabular-nums">{r.sell_rate_per_g == null ? '—' : money(r.sell_rate_per_g)}</span>
           </div>
           <div className="flex items-baseline justify-between border-t pt-1.5">
             <span className="text-xs whitespace-nowrap text-muted-foreground">{t('dashboard.oldGoldBuy')}</span>
-            <span className="text-xs font-medium text-muted-foreground tabular-nums">{r.old_gold_buy_rate_per_g == null ? '—' : money(r.old_gold_buy_rate_per_g)}</span>
+            <span className="text-sm font-medium text-muted-foreground tabular-nums">{r.old_gold_buy_rate_per_g == null ? '—' : money(r.old_gold_buy_rate_per_g)}</span>
           </div>
         </div>
       ))}
@@ -155,10 +155,10 @@ function Jewellery({ d }) {
         </section>
       )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label={t('dashboard.todaySales')} lines={lines(todayTotals(d.today, 'sales', 'amount'))} />
-        {d.payments_due !== null && <Stat label={t('dashboard.paymentsDue')} lines={lines(d.payments_due, 'to_receive')} />}
-        {d.cash !== null && <Stat label={t('dashboard.cash')} lines={lines(d.cash)} />}
-        {d.approvals !== null && <Stat label={t('dashboard.pending')} lines={[{ key: 'n', text: count(d.approvals.total) }]} />}
+        <Stat large label={t('dashboard.todaySales')} lines={lines(todayTotals(d.today, 'sales', 'amount'))} />
+        {d.payments_due !== null && <Stat large label={t('dashboard.paymentsDue')} lines={lines(d.payments_due, 'to_receive')} />}
+        {d.cash !== null && <Stat large label={t('dashboard.cash')} lines={lines(d.cash)} />}
+        {d.approvals !== null && <Stat large label={t('dashboard.pending')} lines={[{ key: 'n', text: count(d.approvals.total) }]} />}
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-12">
         {d.approvals !== null && <ApprovalsPanel module="jewellery" approvals={d.approvals} className="lg:col-span-7" />}
@@ -183,15 +183,15 @@ function Loading() {
   return (
     <div className="space-y-4" aria-busy="true">
       <div className="grid gap-4 md:grid-cols-2">
-        <Skeleton className="h-36 rounded-xl" />
-        <Skeleton className="h-36 rounded-xl" />
+        <Skeleton className="h-36 rounded-lg" />
+        <Skeleton className="h-36 rounded-lg" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-28 rounded-xl" />
+          <Skeleton key={i} className="h-28 rounded-lg" />
         ))}
       </div>
-      <Skeleton className="h-64 rounded-xl" />
+      <Skeleton className="h-64 rounded-lg" />
     </div>
   );
 }
@@ -211,7 +211,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('nav.dashboard')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('nav.dashboard')}</h1>
         <div className="flex items-center gap-3">
           {q.data && module === 'bullion' && <span className="hidden text-sm text-muted-foreground sm:inline">{longDate(`${q.data.date}T12:00:00`)}</span>}
           {module === 'jewellery' && can(user, 'jewellery', 'jewellery.sale.manage') && (

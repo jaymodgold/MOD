@@ -12,10 +12,10 @@ import { apiQuery, previousPeriod } from './defs';
 // `paper` = print colours.
 
 const LINES = ['trading', 'fees', 'swap', 'commission', 'refining_fees', 'weight_loss'];
-const box = (paper) => (paper ? 'border border-neutral-300 rounded' : 'overflow-hidden rounded-xl border bg-card shadow-xs');
+const box = (paper) => (paper ? 'border border-paper-line rounded' : 'overflow-hidden rounded-xl border bg-card shadow-xs');
 const th = (paper) => (paper ? 'py-2 pr-2 font-semibold' : 'px-4 py-3 font-medium');
 const td = (paper) => (paper ? 'py-1.5 pr-2' : 'px-4 py-2.5');
-const head = (paper) => (paper ? 'border-b border-neutral-400 text-left' : 'bg-muted/50 text-left text-muted-foreground');
+const head = (paper) => (paper ? 'border-b border-paper-line text-left' : 'bg-muted/50 text-left text-muted-foreground');
 
 function Amount({ v, c }) {
   return <span className={cn('tabular-nums', Number(v) < 0 && 'text-destructive')}>{money(v ?? 0, c)}</span>;
@@ -52,7 +52,7 @@ export function ProfitLossView({ def, v, data, paper }) {
                 const was = Number(p[k] ?? 0);
                 const pct = was ? Math.round(((now - was) / Math.abs(was)) * 1000) / 10 : null;
                 return (
-                  <tr key={k} className={cn(k === 'net' && 'font-semibold', paper && 'border-b border-neutral-200')}>
+                  <tr key={k} className={cn(k === 'net' && 'font-semibold', paper && 'border-b border-paper-line')}>
                     <td className={td(paper)}>{t(`reports.pl.lines.${k}`)}</td>
                     <td className={cn(td(paper), 'text-right')}>
                       <Amount v={now} c={c.currency} />
@@ -90,7 +90,7 @@ export function ProfitLossView({ def, v, data, paper }) {
               </thead>
               <tbody className={paper ? '' : 'divide-y'}>
                 {c.months.map((m) => (
-                  <tr key={m.month} className={paper ? 'border-b border-neutral-200' : ''}>
+                  <tr key={m.month} className={paper ? 'border-b border-paper-line' : ''}>
                     <td className={td(paper)}>{m.month}</td>
                     {[...LINES, 'net'].map((k) => (
                       <td key={k} className={cn(td(paper), 'text-right', k === 'net' && 'font-semibold')}>
@@ -146,7 +146,7 @@ export function ClosingView({ data, paper }) {
           </thead>
           <tbody className={paper ? '' : 'divide-y'}>
             {data.cash.map((c) => (
-              <tr key={c.account_id} className={paper ? 'border-b border-neutral-200' : ''}>
+              <tr key={c.account_id} className={paper ? 'border-b border-paper-line' : ''}>
                 <td className={td(paper)}>
                   {c.account} <span className="text-muted-foreground">· {v(c.account_type)}</span>
                 </td>
@@ -180,7 +180,7 @@ export function ClosingView({ data, paper }) {
           </thead>
           <tbody className={paper ? '' : 'divide-y'}>
             {data.invoices.map((i) => (
-              <tr key={`${i.invoice_type}-${i.currency}`} className={paper ? 'border-b border-neutral-200' : ''}>
+              <tr key={`${i.invoice_type}-${i.currency}`} className={paper ? 'border-b border-paper-line' : ''}>
                 <td className={td(paper)}>
                   {v(i.invoice_type)} · {i.currency}
                 </td>
@@ -220,7 +220,7 @@ export function ClosingView({ data, paper }) {
           </thead>
           <tbody className={paper ? '' : 'divide-y'}>
             {data.metals.map((m) => (
-              <tr key={m.metal} className={paper ? 'border-b border-neutral-200' : ''}>
+              <tr key={m.metal} className={paper ? 'border-b border-paper-line' : ''}>
                 <td className={td(paper)}>{v(m.metal)}</td>
                 {['in_g', 'out_g', 'adjust_g'].map((k) => (
                   <td key={k} className={cn(td(paper), 'text-right tabular-nums', Number(m[k]) < 0 && 'text-destructive')}>
@@ -287,7 +287,7 @@ export function AuditView({ data, paper, page, setPage }) {
               const shown = paper || open.has(r.id);
               return (
                 <Fragment key={r.id}>
-                  <tr className={paper ? 'border-b border-neutral-200 align-top' : 'align-top'}>
+                  <tr className={paper ? 'border-b border-paper-line align-top' : 'align-top'}>
                     {!paper && (
                       <td className="pl-2 pt-1.5">
                         <Button variant="ghost" size="icon-xs" aria-label={t('reports.audit.details', { id: r.id })} aria-expanded={shown} onClick={() => toggle(r.id)}>

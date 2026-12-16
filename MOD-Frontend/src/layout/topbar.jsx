@@ -31,7 +31,7 @@ function ApprovalBell() {
 // Top bar from the Stitch dashboards. On phones the module switch drops to its own row.
 export function Topbar() {
   return (
-    <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-10 border-b bg-card">
       <div className="flex h-16 items-center gap-2 px-3 sm:gap-4 sm:px-6">
         <SidebarTrigger />
         <ModuleSwitch className="hidden md:inline-flex" />

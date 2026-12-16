@@ -32,7 +32,7 @@ function Cell({ col, row, data }) {
 export function ReportTable({ def, data, paper }) {
   const { t } = useTranslation();
   const rows = data?.rows ?? [];
-  const head = paper ? 'border-y border-neutral-400 text-left' : 'bg-muted/50 text-left text-muted-foreground';
+  const head = paper ? 'border-y border-paper-line text-left' : 'bg-muted/50 text-left text-muted-foreground';
   return (
     <div className={paper ? '' : 'overflow-hidden rounded-xl border bg-card shadow-xs'}>
       <div className="overflow-x-auto">
@@ -48,7 +48,7 @@ export function ReportTable({ def, data, paper }) {
           </thead>
           <tbody className={paper ? '' : 'divide-y'}>
             {rows.map((r, i) => (
-              <tr key={i} className={paper ? 'border-b border-neutral-200' : ''}>
+              <tr key={i} className={paper ? 'border-b border-paper-line' : ''}>
                 {def.columns.map((c) => (
                   <td key={c.key} className={cn(paper ? 'py-1.5 pr-2' : 'px-4 py-2.5', RIGHT.has(c.kind) && 'text-right tabular-nums')}>
                     <Cell col={c} row={r} data={data} />
@@ -74,7 +74,7 @@ export function ReportTable({ def, data, paper }) {
 export function ReportTotals({ def, data, paper }) {
   const { t } = useTranslation();
   if (!data) return null;
-  const box = paper ? 'rounded border border-neutral-300 p-3' : 'rounded-xl border bg-card p-4 shadow-xs';
+  const box = paper ? 'rounded border border-paper-line p-3' : 'rounded-xl border bg-card p-4 shadow-xs';
   if (def.key === 'cash-book') {
     const c = data.account?.currency_code;
     const items = [

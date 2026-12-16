@@ -15,7 +15,7 @@ import { shortDateTime } from '@/lib/format';
 
 export function Panel({ title, action, children, className }) {
   return (
-    <section className={cn('overflow-hidden rounded-lg border bg-card text-card-foreground shadow-xs', className)}>
+    <section className={cn('overflow-hidden rounded-lg border bg-card text-card-foreground shadow-sm', className)}>
       <div className="flex items-center justify-between gap-2 border-b px-5 py-4">
         <h2 className="text-base font-semibold">{title}</h2>
         {action}
@@ -30,18 +30,19 @@ export function Empty({ children }) {
 }
 
 /** A figure card; `lines` = [{ key, text }] shows one line per currency. */
-export function Stat({ label, lines, sub }) {
+export function Stat({ label, lines, sub, large }) {
+  const value = large ? 'text-2xl' : 'text-xl';
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg border bg-card p-4 text-card-foreground shadow-xs">
-      <p className="text-sm text-muted-foreground">{label}</p>
+    <div className={cn('flex flex-col rounded-lg border bg-card text-card-foreground shadow-sm', large ? 'gap-1 p-5' : 'gap-1.5 p-4')}>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       {lines.length ? (
         lines.map((l) => (
-          <p key={l.key} className="text-xl font-semibold tracking-tight whitespace-nowrap tabular-nums">
+          <p key={l.key} className={cn(value, 'font-semibold tracking-tight whitespace-nowrap tabular-nums')}>
             {l.text}
           </p>
         ))
       ) : (
-        <p className="text-xl font-semibold tracking-tight text-muted-foreground">—</p>
+        <p className={cn(value, 'font-semibold tracking-tight text-muted-foreground')}>—</p>
       )}
       {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
     </div>
@@ -68,11 +69,11 @@ export function ApprovalsPanel({ module, approvals, className }) {
       title={t('dashboard.waiting')}
       action={
         office ? (
-          <Link to={`/${module}/approvals`} className="text-sm text-muted-foreground hover:text-foreground">
+          <Link to={`/${module}/approvals`} className="text-xs font-medium text-muted-foreground hover:text-foreground">
             {t('dashboard.shown', { n: rows.length, total: approvals.total })}
           </Link>
         ) : (
-          <Link to={`/${module}/approvals`} className="text-sm text-muted-foreground hover:text-foreground">
+          <Link to={`/${module}/approvals`} className="text-xs font-medium text-muted-foreground hover:text-foreground">
             {t('dashboard.viewAll')}
           </Link>
         )
@@ -80,7 +81,7 @@ export function ApprovalsPanel({ module, approvals, className }) {
     >
       {rows.length ? (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full">
             <thead className="bg-muted/50 text-left text-muted-foreground">
               <tr className="border-b">
                 <th className="px-4 py-2.5 font-medium">{t('dashboard.type')}</th>
@@ -137,9 +138,9 @@ export function StockPanel({ rows, columns, sub, className }) {
   const { t } = useTranslation();
   const total = Object.fromEntries(columns.map((c) => [c.key, rows.reduce((sum, r) => sum + Number(r[c.key] ?? 0), 0)]));
   return (
-    <Panel className={className} title={t('dashboard.stockByOffice')} action={sub && <span className="text-xs text-muted-foreground">{sub}</span>}>
+    <Panel className={className} title={t('dashboard.stockByOffice')} action={sub && <span className="text-[11px] font-medium text-muted-foreground">{sub}</span>}>
       {rows.length ? (
-        <table className="w-full text-sm">
+        <table className="w-full">
           <thead className="bg-muted/50 text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 text-left font-medium">{t('dashboard.office')}</th>
@@ -185,9 +186,10 @@ export function StockPanel({ rows, columns, sub, className }) {
 const STATUS_TONE = {
   ordered: 'bg-secondary text-secondary-foreground',
   received: 'bg-secondary text-secondary-foreground',
-  in_progress: 'bg-warning/15 text-warning',
-  sent: 'bg-info/15 text-info',
-  ready: 'bg-success/15 text-success',
+  in_progress: 'bg-warning-soft text-warning',
+  sent: 'bg-info-soft text-info',
+  ready: 'bg-info-soft text-info',
+  completed: 'bg-secondary text-secondary-foreground',
 };
 
 export function DuePanel({ rows, today }) {
@@ -198,7 +200,7 @@ export function DuePanel({ rows, today }) {
     <Panel title={t('dashboard.due')}>
       {rows.length ? (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full">
             <thead className="bg-muted/50 text-left text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-medium">{t('dashboard.number')}</th>
@@ -233,7 +235,7 @@ export function DuePanel({ rows, today }) {
                     )}
                     <td className={cn('px-4 py-2.5 whitespace-nowrap', late && 'text-destructive')}>{shortDateTime(r.due)}</td>
                     <td className="px-4 py-2.5 text-right">
-                      <Badge variant="outline" className={cn('border-transparent', late ? 'bg-destructive/10 text-destructive' : STATUS_TONE[r.status])}>
+                      <Badge variant="outline" className={cn('border-transparent', late ? 'bg-destructive-soft text-destructive-soft-foreground' : STATUS_TONE[r.status])}>
                         {late ? t('dashboard.overdue') : t(`dashboard.statuses.${r.status}`, { defaultValue: r.status })}
                       </Badge>
                     </td>

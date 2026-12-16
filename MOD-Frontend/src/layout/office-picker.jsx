@@ -33,7 +33,7 @@ export function OfficePicker() {
   }
   return (
     <Select value={officeId == null ? ALL : String(officeId)} onValueChange={(v) => setOffice(v === ALL ? null : Number(v))}>
-      <SelectTrigger className="w-44" aria-label={t('shell.office')}>
+      <SelectTrigger className="w-44 rounded-lg bg-card data-[size=default]:h-9" aria-label={t('shell.office')}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

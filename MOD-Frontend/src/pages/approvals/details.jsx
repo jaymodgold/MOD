@@ -22,7 +22,7 @@ function Changes({ changes }) {
   return (
     <div className="overflow-hidden rounded-lg border">
       <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-left text-muted-foreground">
+        <thead className="bg-muted text-left text-xs text-muted-foreground">
           <tr>
             <th className="px-4 py-2 font-medium">{t('approvals.details.field')}</th>
             <th className="px-4 py-2 font-medium">{t('approvals.details.old')}</th>
@@ -36,7 +36,7 @@ function Changes({ changes }) {
               <tr key={k}>
                 <td className="px-4 py-2 font-medium">{k.replace(/_/g, ' ')}</td>
                 <td className="px-4 py-2 text-muted-foreground">{pair ? <s>{show(v.from)}</s> : '—'}</td>
-                <td className="px-4 py-2 break-all">{pair ? <mark className="rounded bg-warning/15 px-1 text-foreground">{show(v.to)}</mark> : show(v)}</td>
+                <td className="px-4 py-2 break-all">{pair ? <mark className="rounded bg-warning-soft/60 px-1 font-medium text-warning">{show(v.to)}</mark> : show(v)}</td>
               </tr>
             );
           })}
@@ -52,8 +52,8 @@ export function ApprovalDetails({ id, onClose, onDecide, onApprove, onCancelRequ
   const r = q.data;
   return (
     <Sheet open={!!id} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-0 sm:max-w-xl">
-        <SheetHeader className="border-b">
+      <SheetContent className="flex w-full flex-col gap-0 sm:max-w-[520px]">
+        <SheetHeader className="border-b p-6">
           {r ? (
             <>
               <SheetTitle className="flex flex-wrap items-center gap-2 text-xl">
@@ -75,10 +75,10 @@ export function ApprovalDetails({ id, onClose, onDecide, onApprove, onCancelRequ
             </>
           )}
         </SheetHeader>
-        <div className="flex-1 space-y-6 overflow-y-auto p-4">
+        <div className="flex-1 space-y-6 overflow-y-auto p-6">
           {r && (
             <>
-              <dl className="grid grid-cols-2 gap-4 rounded-lg border bg-muted/30 p-4 text-sm">
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-lg border bg-muted/40 p-4 text-sm">
                 <div>
                   <dt className="text-muted-foreground">{t('approvals.details.party')}</dt>
                   <dd className="font-medium">{r.subject?.party ?? '—'}</dd>
@@ -105,7 +105,7 @@ export function ApprovalDetails({ id, onClose, onDecide, onApprove, onCancelRequ
                 )}
               </dl>
               <section className="space-y-2">
-                <h3 className="font-semibold">{t('approvals.details.changes')}</h3>
+                <h3 className="text-base font-semibold">{t('approvals.details.changes')}</h3>
                 <Changes changes={r.proposed_changes} />
               </section>
               {r.history?.length > 0 && (
@@ -128,21 +128,21 @@ export function ApprovalDetails({ id, onClose, onDecide, onApprove, onCancelRequ
           )}
         </div>
         {r && (r.can_decide || r.can_cancel) && (
-          <SheetFooter className="flex-row justify-end gap-2 border-t">
+          <SheetFooter className="flex-row justify-end gap-3 border-t px-6 py-4">
             {r.can_decide ? (
               <>
-                <Button variant="outline" className="text-destructive" disabled={busy} onClick={() => onDecide(r.id, 'reject')}>
+                <Button size="lg" variant="outline" className="text-destructive hover:text-destructive" disabled={busy} onClick={() => onDecide(r.id, 'reject')}>
                   {t('approvals.buttons.reject')}
                 </Button>
-                <Button variant="outline" disabled={busy} onClick={() => onDecide(r.id, 'return')}>
+                <Button size="lg" variant="outline" disabled={busy} onClick={() => onDecide(r.id, 'return')}>
                   {t('approvals.buttons.return')}
                 </Button>
-                <Button disabled={busy} onClick={() => onApprove(r.id)}>
+                <Button size="lg" disabled={busy} onClick={() => onApprove(r.id)}>
                   {t('approvals.buttons.approve')}
                 </Button>
               </>
             ) : (
-              <Button variant="outline" disabled={busy} onClick={() => onCancelRequest(r.id)}>
+              <Button size="lg" variant="outline" disabled={busy} onClick={() => onCancelRequest(r.id)}>
                 {t('approvals.buttons.cancelRequest')}
               </Button>
             )}

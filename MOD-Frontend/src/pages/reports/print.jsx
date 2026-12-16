@@ -9,6 +9,7 @@ import { dateTime, longDate } from '@/lib/format';
 import { allowed, apiQuery, reportByKey, values } from './defs';
 import { ReportBody } from './body';
 import { useReport } from './use-report';
+import { PaperLogo } from '@/components/paper-logo';
 
 // A report on A4 (always light): title, filters used, totals, rows, printed time.
 
@@ -32,7 +33,7 @@ export default function ReportPrint() {
     const timer = setTimeout(() => window.print(), 300);
     return () => clearTimeout(timer);
   }, [ready, name, t]);
-  if (!ok || q.isError) return <p className="p-8 text-muted-foreground">{t('reports.notFound')}</p>;
+  if (!ok || q.isError) return <p className="p-8 text-paper-muted">{t('reports.notFound')}</p>;
   if (!ready) return <Skeleton className="m-8 h-96" />;
   const used = [
     ...(v.date ? [longDate(`${v.date}T12:00:00`)] : []),
@@ -41,19 +42,22 @@ export default function ReportPrint() {
     ...(q.data.account ? [`${q.data.account.name} (${q.data.account.currency_code})`] : []),
   ];
   return (
-    <div className="light min-h-svh bg-muted/40 py-8 text-foreground print:bg-white print:py-0" style={{ colorScheme: 'light' }}>
+    <div className="light min-h-svh bg-[#f8f9ff] py-8 text-paper-ink print:bg-white print:py-0" style={{ colorScheme: 'light' }}>
       <div className="mx-auto mb-4 flex max-w-[297mm] items-center justify-between gap-2 px-4 print:hidden">
-        <Link to={`/bullion/reports/${name}?${params}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
+        <Link to={`/bullion/reports/${name}?${params}`} className="inline-flex items-center gap-1 text-sm text-paper-muted hover:underline">
           <ArrowLeft className="size-4" /> {t(`reports.names.${name}`)}
         </Link>
         <Button onClick={() => window.print()}>
           <Printer /> {t('slip.print')}
         </Button>
       </div>
-      <article className="mx-auto max-w-[297mm] space-y-6 bg-white p-10 text-[12px] text-neutral-900 shadow-sm print:max-w-none print:p-0 print:shadow-none">
-        <header className="flex items-start justify-between gap-6 border-b border-neutral-300 pb-4">
+      <article className="mx-auto max-w-[297mm] space-y-6 bg-white p-10 text-[12px] text-paper-ink shadow-sm print:max-w-none print:p-0 print:shadow-none">
+        <header className="flex items-start justify-between gap-6 border-b border-paper-line pb-4">
           <div>
-            <p className="text-lg font-semibold">{t('slip.company')}</p>
+            <p className="flex items-center gap-2.5 text-lg font-semibold">
+              <PaperLogo />
+              {t('slip.company')}
+            </p>
             {user?.location && (
               <p>
                 {user.location.name} ({user.location.code})
@@ -63,11 +67,11 @@ export default function ReportPrint() {
           <div className="text-right">
             <h1 className="text-xl font-semibold">{t(`reports.names.${name}`)}</h1>
             {used.map((u) => (
-              <p key={u} className="text-neutral-600">
+              <p key={u} className="text-paper-muted">
                 {u}
               </p>
             ))}
-            <p className="text-neutral-500">{t('reports.printedAt', { at: dateTime(printedAt) })}</p>
+            <p className="text-paper-muted">{t('reports.printedAt', { at: dateTime(printedAt) })}</p>
           </div>
         </header>
         <ReportBody def={def} v={v} data={q.data} page={page} paper />

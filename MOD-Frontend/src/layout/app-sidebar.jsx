@@ -1,6 +1,6 @@
 import { NavLink, useLocation, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronsUpDown, LogOut } from 'lucide-react';
+import { ChevronsUpDown, Gem, LogOut } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader,
   SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, useSidebar,
@@ -22,13 +22,13 @@ function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <SidebarMenuButton size="lg" aria-label={t('shell.userMenu')}>
+        <SidebarMenuButton size="lg" aria-label={t('shell.userMenu')} className="rounded-lg hover:bg-muted">
           <Avatar className="size-8">
-            <AvatarFallback>{initials}</AvatarFallback>
+            <AvatarFallback className="bg-secondary text-xs font-medium text-foreground">{initials}</AvatarFallback>
           </Avatar>
           <div className="grid flex-1 text-left text-sm leading-tight">
             <span className="truncate font-medium">{name}</span>
-            {role && <span className="truncate text-xs text-muted-foreground">{t(`roles.${role}`, role)}</span>}
+            {role && <span className="truncate text-[11px] font-medium text-muted-foreground">{t(`roles.${role}`, role)}</span>}
           </div>
           <ChevronsUpDown className="ml-auto size-4" />
         </SidebarMenuButton>
@@ -58,12 +58,14 @@ export function AppSidebar() {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
+            <SidebarMenuButton size="lg" asChild className="gap-3 rounded-lg px-2">
               <NavLink to={`/${module}/dashboard`}>
-                <img src="/logo.png" alt="" className="size-8 rounded-lg" />
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-brand-foreground">
+                  <Gem className="size-5" strokeWidth={1.5} />
+                </span>
                 <div className="grid flex-1 text-left leading-tight">
-                  <span className="truncate font-semibold">{t('app.name')}</span>
-                  <span className="truncate text-xs text-muted-foreground">{t('shell.tagline')}</span>
+                  <span className="truncate text-lg font-semibold tracking-tight">{t('app.name')}</span>
+                  <span className="truncate text-[11px] font-medium text-muted-foreground">{t('shell.tagline')}</span>
                 </div>
               </NavLink>
             </SidebarMenuButton>
@@ -73,7 +75,7 @@ export function AppSidebar() {
       <SidebarContent>
         {menuFor(user, module).map((g, i) => (
           <SidebarGroup key={g.group ?? i}>
-            {g.group && <SidebarGroupLabel className="uppercase">{t(`nav.groups.${g.group}`)}</SidebarGroupLabel>}
+            {g.group && <SidebarGroupLabel className="h-6 px-2.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{t(`nav.groups.${g.group}`)}</SidebarGroupLabel>}
             <SidebarGroupContent>
               <SidebarMenu>
                 {g.items.map((item) => (
@@ -81,6 +83,7 @@ export function AppSidebar() {
                     <SidebarMenuButton
                       asChild
                       isActive={pathname.startsWith(`/${module}/${item.key}`)}
+                      className="h-9 gap-3 rounded-lg px-2.5 text-muted-foreground data-active:font-semibold data-active:text-primary"
                       tooltip={t(`nav.${item.key}`)}
                     >
                       <NavLink to={`/${module}/${item.key}`} onClick={() => setOpenMobile(false)}>
@@ -89,7 +92,7 @@ export function AppSidebar() {
                       </NavLink>
                     </SidebarMenuButton>
                     {item.badge === 'approvals' && inbox > 0 && (
-                      <SidebarMenuBadge className="rounded-full bg-primary text-primary-foreground">{inbox}</SidebarMenuBadge>
+                      <SidebarMenuBadge className="rounded-full bg-primary px-2 text-[11px] text-primary-foreground peer-data-active/menu-button:text-primary-foreground">{inbox}</SidebarMenuBadge>
                     )}
                   </SidebarMenuItem>
                 ))}
@@ -98,7 +101,7 @@ export function AppSidebar() {
           </SidebarGroup>
         ))}
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="border-t border-sidebar-border pt-3">
         <SidebarMenu>
           <SidebarMenuItem>
             <UserMenu />

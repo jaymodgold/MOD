@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
 import { grams, longDate, money } from '@/lib/format';
 import { pct } from './roles';
+import { PaperLogo } from '@/components/paper-logo';
 
 // Printable swap statement (Stitch "MOD Gold — Print swap statement"), A4, always light: a party's
 // approved swap charges for a metal and period, oldest first, with totals per currency.
@@ -39,7 +40,7 @@ export default function SwapStatement() {
     return () => clearTimeout(timer);
   }, [ready, party.data, t]);
 
-  if (party.isError || charges.isError || !q.party_id) return <p className="p-8 text-muted-foreground">{t('swap.statementError')}</p>;
+  if (party.isError || charges.isError || !q.party_id) return <p className="p-8 text-paper-muted">{t('swap.statementError')}</p>;
   if (!ready) return <Skeleton className="m-8 h-96" />;
   const p = party.data;
   const rows = [...charges.data].sort((a, b) => a.swap_date.localeCompare(b.swap_date) || a.id - b.id);
@@ -48,47 +49,50 @@ export default function SwapStatement() {
   const office = user?.location;
 
   return (
-    <div className="light min-h-svh bg-muted/40 py-8 text-foreground print:bg-white print:py-0" style={{ colorScheme: 'light' }}>
+    <div className="light min-h-svh bg-[#f8f9ff] py-8 text-paper-ink print:bg-white print:py-0" style={{ colorScheme: 'light' }}>
       <div className="mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-2 px-4 print:hidden">
-        <Link to="/bullion/swap" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
+        <Link to="/bullion/swap" className="inline-flex items-center gap-1 text-sm text-paper-muted hover:underline">
           <ArrowLeft className="size-4" /> {t('nav.swap')}
         </Link>
         <Button onClick={() => window.print()}>
           <Printer /> {t('slip.print')}
         </Button>
       </div>
-      <article className="mx-auto max-w-[210mm] space-y-6 bg-white p-10 text-[13px] text-neutral-900 shadow-sm print:max-w-none print:p-0 print:shadow-none">
-        <header className="flex items-start justify-between gap-6 border-b border-neutral-300 pb-4">
+      <article className="mx-auto max-w-[210mm] space-y-6 bg-white p-10 text-[13px] text-paper-ink shadow-sm print:max-w-none print:p-0 print:shadow-none">
+        <header className="flex items-start justify-between gap-6 border-b border-paper-line pb-4">
           <div>
-            <p className="text-lg font-semibold">{t('slip.company')}</p>
+            <p className="flex items-center gap-2.5 text-lg font-semibold">
+              <PaperLogo />
+              {t('slip.company')}
+            </p>
             {office && <p>{office.name} ({office.code})</p>}
           </div>
           <div className="text-right">
             <h1 className="text-xl font-semibold">{t('swap.statement')}</h1>
-            <p className="text-neutral-600">{t(`metal.${q.metal}`)}</p>
+            <p className="text-paper-muted">{t(`metal.${q.metal}`)}</p>
           </div>
         </header>
         <dl className="grid grid-cols-3 gap-x-8 gap-y-2">
           <div>
-            <dt className="text-neutral-500">{t('invoices.party')}</dt>
+            <dt className="text-paper-muted">{t('invoices.party')}</dt>
             <dd className="font-medium">
               {p.name} ({p.party_code})
             </dd>
           </div>
           <div>
-            <dt className="text-neutral-500">{t('swap.period')}</dt>
+            <dt className="text-paper-muted">{t('swap.period')}</dt>
             <dd className="font-medium">
               {longDate(`${q.from}T12:00:00`)} – {longDate(`${q.to}T12:00:00`)}
             </dd>
           </div>
           <div>
-            <dt className="text-neutral-500">{t('fixing.currency')}</dt>
+            <dt className="text-paper-muted">{t('fixing.currency')}</dt>
             <dd className="font-medium">{byCurrency.map(([c]) => c).join(', ') || '—'}</dd>
           </div>
         </dl>
         <table className="w-full border-collapse">
           <thead>
-            <tr className="border-y border-neutral-400 text-left">
+            <tr className="border-y border-paper-line text-left">
               <th className="py-2 pr-2 font-semibold">{t('fixing.date')}</th>
               <th className="py-2 pr-2 font-semibold">{t('swap.invoiceOrNet')}</th>
               <th className="py-2 pr-2 font-semibold">{t('swap.side')}</th>
@@ -100,7 +104,7 @@ export default function SwapStatement() {
           </thead>
           <tbody>
             {rows.map((c) => (
-              <tr key={c.id} className="border-b border-neutral-200">
+              <tr key={c.id} className="border-b border-paper-line">
                 <td className="py-1.5 pr-2 whitespace-nowrap">{longDate(c.swap_date)}</td>
                 <td className="py-1.5 pr-2">{c.bullion_invoice?.invoice_no ?? t('swap.bases.net_position')}</td>
                 <td className="py-1.5 pr-2">{t(`swap.sides.${c.position}`)}</td>
@@ -112,7 +116,7 @@ export default function SwapStatement() {
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={7} className="py-6 text-center text-neutral-500">
+                <td colSpan={7} className="py-6 text-center text-paper-muted">
                   {t('swap.noCharges')}
                 </td>
               </tr>
@@ -120,7 +124,7 @@ export default function SwapStatement() {
           </tbody>
           {rows.length > 0 && (
             <tfoot>
-              <tr className="border-t border-neutral-400 font-semibold">
+              <tr className="border-t border-paper-line font-semibold">
                 <td className="py-2 pr-2" colSpan={3}>
                   {t('invoices.total')}
                 </td>
@@ -131,12 +135,12 @@ export default function SwapStatement() {
             </tfoot>
           )}
         </table>
-        <p className="text-neutral-600">{t('swap.formula')}</p>
+        <p className="text-paper-muted">{t('swap.formula')}</p>
         <div className="grid grid-cols-2 gap-10 pt-12">
           {[t('swap.authorised'), t('swap.acknowledged')].map((k) => (
-            <div key={k} className="border-t border-neutral-400 pt-2">
+            <div key={k} className="border-t border-paper-line pt-2">
               <p className="font-medium">{k}</p>
-              <p className="text-neutral-600">{t('fixing.signLine')}</p>
+              <p className="text-paper-muted">{t('fixing.signLine')}</p>
             </div>
           ))}
         </div>

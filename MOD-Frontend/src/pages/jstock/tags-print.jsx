@@ -34,14 +34,14 @@ function Tag({ piece, price, size }) {
   const small = h <= 10 ? 'text-[6px]' : h >= 15 ? 'text-[8px]' : 'text-[7px]';
   return (
     <div className="flex items-center break-inside-avoid" style={{ width: `${w}mm`, height: `${h}mm` }} aria-label={piece.tag_no}>
-      <div className="flex flex-col items-center justify-center gap-[0.5mm] border border-neutral-800 px-[1mm] py-[0.5mm]" style={box}>
+      <div className="flex flex-col items-center justify-center gap-[0.5mm] border border-paper-ink px-[1mm] py-[0.5mm]" style={box}>
         <div style={{ height: `${h * 0.5}mm` }} className="flex w-full justify-center">
           <Barcode value={piece.tag_no} height={30} />
         </div>
         <p className={`${small} leading-none font-semibold`}>{piece.tag_no}</p>
       </div>
-      <div className="h-[2mm] flex-1 border-y border-dashed border-neutral-500" />
-      <div className={`flex flex-col items-center justify-center border border-neutral-800 px-[1mm] text-center leading-tight ${small}`} style={box}>
+      <div className="h-[2mm] flex-1 border-y border-dashed border-paper-line" />
+      <div className={`flex flex-col items-center justify-center border border-paper-ink px-[1mm] text-center leading-tight ${small}`} style={box}>
         <p>
           {piece.purity_name} • {Number(piece.net_weight_g).toFixed(2)} g
         </p>
@@ -69,19 +69,19 @@ export default function TagsPrint() {
   useEffect(() => {
     document.title = t('jstock.tagsTitle');
   }, [t]);
-  if (!ids.length) return <p className="p-8 text-muted-foreground">{t('jstock.noTags')}</p>;
+  if (!ids.length) return <p className="p-8 text-paper-muted">{t('jstock.noTags')}</p>;
   if (q.isPending) return <Skeleton className="m-8 h-96" />;
   if (q.isError) return <p className="p-8 text-destructive">{q.error.message}</p>;
   return (
-    <div className="min-h-svh bg-muted/40 py-6 print:bg-white print:py-0" style={{ colorScheme: 'light' }}>
+    <div className="min-h-svh bg-[#f8f9ff] py-6 print:bg-white print:py-0" style={{ colorScheme: 'light' }}>
       <style>{'@page { size: A4; margin: 10mm; }'}</style>
       <div className="mx-auto mb-4 flex max-w-[210mm] flex-wrap items-end justify-between gap-3 px-4 print:hidden">
-        <Link to="/jewellery/stock" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
+        <Link to="/jewellery/stock" className="inline-flex items-center gap-1 text-sm text-paper-muted hover:underline">
           <ArrowLeft className="size-4" /> {t('jstock.back')}
         </Link>
         <div className="flex flex-wrap items-end gap-3">
           <label className="space-y-1 text-sm">
-            <span className="block text-muted-foreground">{t('jstock.tagSize')}</span>
+            <span className="block text-paper-muted">{t('jstock.tagSize')}</span>
             <Select value={size} onValueChange={(v) => setParam('size', v)}>
               <SelectTrigger className="w-40" aria-label={t('jstock.tagSize')}>
                 <SelectValue />
@@ -96,7 +96,7 @@ export default function TagsPrint() {
             </Select>
           </label>
           <label className="space-y-1 text-sm">
-            <span className="block text-muted-foreground">{t('jstock.priceDate')}</span>
+            <span className="block text-paper-muted">{t('jstock.priceDate')}</span>
             <Input type="date" aria-label={t('jstock.priceDate')} className="w-40" value={date} onChange={(e) => e.target.value && setParam('date', e.target.value)} />
           </label>
           <Button onClick={() => window.print()}>
@@ -104,14 +104,14 @@ export default function TagsPrint() {
           </Button>
         </div>
       </div>
-      {pieces.length < ids.length && <p className="mx-auto mb-3 max-w-[210mm] px-4 text-sm text-muted-foreground print:hidden">{t('jstock.someNotTagged', { count: ids.length - pieces.length })}</p>}
-      <article className="mx-auto max-w-[210mm] bg-white p-[10mm] text-neutral-900 shadow-sm print:max-w-none print:p-0 print:shadow-none">
+      {pieces.length < ids.length && <p className="mx-auto mb-3 max-w-[210mm] px-4 text-sm text-paper-muted print:hidden">{t('jstock.someNotTagged', { count: ids.length - pieces.length })}</p>}
+      <article className="mx-auto max-w-[210mm] bg-white p-[10mm] text-paper-ink shadow-sm print:max-w-none print:p-0 print:shadow-none">
         <div className="grid grid-cols-2 justify-items-center gap-x-[8mm] gap-y-[6mm]">
           {pieces.map((p) => (
             <Tag key={p.id} piece={p} size={size} price={todaysPrice(p, rateOf.get(p.location.id), (cats.data ?? []).find((c) => c.id === p.jewellery_category.id))} />
           ))}
         </div>
-        <footer className="mt-[10mm] flex justify-between border-t border-neutral-300 pt-2 text-[10px] text-neutral-600">
+        <footer className="mt-[10mm] flex justify-between border-t border-paper-line pt-2 text-[10px] text-paper-muted">
           <span>{t('jstock.tagsFooter')}</span>
           <span>
             {t('jstock.tagsCount', { count: pieces.length })} · {TAG_SIZES[size].label} · {t('jstock.priceOn', { date })}

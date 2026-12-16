@@ -22,7 +22,7 @@ export function ModuleSwitch({ className }) {
   };
 
   return (
-    <div role="group" aria-label={t('shell.module')} className={cn('inline-flex rounded-lg border bg-muted p-1', className)}>
+    <div role="group" aria-label={t('shell.module')} className={cn('inline-flex rounded-lg border bg-muted p-0.5', className)}>
       {user.modules.map((m) => (
         <button
           key={m}
@@ -30,8 +30,8 @@ export function ModuleSwitch({ className }) {
           aria-pressed={m === module}
           onClick={() => go(m)}
           className={cn(
-            'flex-1 rounded-md px-4 py-1.5 text-sm font-medium transition-colors',
-            m === module ? 'bg-primary text-primary-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+            'flex-1 rounded-md px-3 py-1 text-sm font-medium transition-colors',
+            m === module ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
           )}
         >
           {t(`modules.${m}`)}

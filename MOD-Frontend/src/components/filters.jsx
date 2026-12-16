@@ -21,7 +21,7 @@ export function FilterSelect({ label, value, onChange, options, allLabel, noAll,
   const v = value === '' || value == null ? ALL : String(value);
   return (
     <Select value={v} onValueChange={(x) => x && onChange(x === ALL ? '' : x)}>
-      <SelectTrigger className={cn('w-full justify-start gap-1.5 bg-background data-[size=default]:h-10 sm:w-auto sm:min-w-40 [&>svg:last-child]:ml-auto', className)} aria-label={label}>
+      <SelectTrigger className={cn('w-full justify-start gap-1.5 bg-card text-xs font-medium data-[size=default]:h-9 sm:w-auto sm:min-w-40 [&>svg:last-child]:ml-auto', className)} aria-label={label}>
         <span className="text-foreground">{label}:</span>
         <SelectValue />
       </SelectTrigger>
@@ -45,7 +45,7 @@ export function DateRange({ from, to, onChange, label }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="h-10 justify-start gap-2 font-normal" aria-label={label ?? t('filters.period')}>
+        <Button variant="outline" className="h-9 justify-start gap-2 bg-card text-xs font-medium" aria-label={label ?? t('filters.period')}>
           <CalendarDays className="size-4 text-muted-foreground" />
           {text}
           <ChevronDown className="size-4 text-muted-foreground" />

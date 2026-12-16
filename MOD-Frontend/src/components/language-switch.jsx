@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
@@ -10,24 +9,22 @@ export function LanguageSwitch() {
     <div
       role="group"
       aria-label={t('language.label')}
-      className="inline-flex items-center rounded-lg border bg-card p-0.5 text-sm shadow-xs"
+      className="inline-flex items-center rounded-lg border bg-card p-0.5 text-xs"
     >
-      {['en', 'fr'].map((lng, i) => (
-        <Fragment key={lng}>
-          {i > 0 && <span aria-hidden className="px-0.5 text-border">|</span>}
-          <button
-            type="button"
-            aria-label={t(`language.${lng}`)}
-            aria-pressed={current === lng}
-            onClick={() => i18n.changeLanguage(lng)}
-            className={cn(
-              'rounded-md px-2.5 py-1 transition-colors',
-              current === lng ? 'bg-accent font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {lng.toUpperCase()}
-          </button>
-        </Fragment>
+      {['en', 'fr'].map((lng) => (
+        <button
+          key={lng}
+          type="button"
+          aria-label={t(`language.${lng}`)}
+          aria-pressed={current === lng}
+          onClick={() => i18n.changeLanguage(lng)}
+          className={cn(
+            'rounded-md px-2 py-1 font-medium transition-colors',
+            current === lng ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          {lng.toUpperCase()}
+        </button>
       ))}
     </div>
   );

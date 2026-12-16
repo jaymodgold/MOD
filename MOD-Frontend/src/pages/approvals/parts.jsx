@@ -8,22 +8,22 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/lib/utils';
 
 const ACTION_TONE = {
-  create: 'bg-info/15 text-info',
-  update: 'bg-warning/15 text-warning',
-  cancel: 'bg-destructive/10 text-destructive',
+  create: 'bg-info-soft text-info',
+  update: 'bg-warning-soft text-warning',
+  cancel: 'bg-destructive-soft text-destructive-soft-foreground',
 };
 const STATUS_TONE = {
-  pending: 'bg-secondary text-secondary-foreground',
-  approved: 'bg-info/15 text-info',
-  returned: 'bg-warning/15 text-warning',
-  rejected: 'bg-destructive/10 text-destructive',
+  pending: 'bg-warning-soft text-warning',
+  approved: 'bg-success-soft text-success',
+  returned: 'bg-info-soft text-info',
+  rejected: 'bg-destructive-soft text-destructive-soft-foreground',
   cancelled: 'bg-muted text-muted-foreground',
 };
 
 export function ActionBadge({ action }) {
   const { t } = useTranslation();
   return (
-    <Badge variant="outline" className={cn('border-transparent', ACTION_TONE[action] ?? 'bg-secondary text-secondary-foreground')}>
+    <Badge variant="outline" className={cn('rounded-md border-transparent', ACTION_TONE[action] ?? 'bg-secondary text-secondary-foreground')}>
       {t(`approvals.actions.${action}`, { defaultValue: action })}
     </Badge>
   );
@@ -86,7 +86,7 @@ export function ReasonDialog({ open, decision, pending, onCancel, onConfirm }) {
           <Button variant="outline" onClick={close}>
             {t('approvals.dialog.cancel')}
           </Button>
-          <Button variant={decision === 'reject' ? 'destructive' : 'default'} disabled={pending} onClick={submit}>
+          <Button variant={decision === 'reject' ? 'destructive-solid' : 'default'} disabled={pending} onClick={submit}>
             {t(`approvals.buttons.${decision}`)}
           </Button>
         </DialogFooter>

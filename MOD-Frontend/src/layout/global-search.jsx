@@ -76,7 +76,7 @@ export function GlobalSearch() {
         type="search"
         aria-label={t('search.label')}
         placeholder={t('search.placeholder')}
-        className="h-9 w-52 rounded-lg border bg-background pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="h-9 w-52 rounded-lg border bg-card pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         value={text}
         onChange={(e) => (setText(e.target.value), setOpen(true), setActive(0))}
         onFocus={() => setOpen(true)}

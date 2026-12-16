@@ -6,8 +6,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * MOD Gold theme: shadcn slate, dark slate primary. Colour is used only for status
- * (success, warning, info, destructive). The logo keeps its own gold/brown.
+ * MOD Gold theme: Stitch Material navy palette. Colour is used only for status
+ * (soft chips: neutral, gold, red). The logo keeps its own gold/brown.
  */
 
 @theme inline {
@@ -36,6 +36,21 @@
     --color-warning-foreground: var(--warning-foreground);
     --color-info: var(--info);
     --color-info-foreground: var(--info-foreground);
+    --color-outline: var(--outline);
+    /* Printed documents are always light: fixed Stitch colours, not theme variables. */
+    --color-paper-ink: #0b1c30;
+    --color-paper-muted: #45464d;
+    --color-paper-line: #c6c6cd;
+    --color-paper-tint: #eff4ff;
+    --color-paper-error: #ba1a1a;
+    --color-paper-warn: #574425;
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
+    --color-success-soft: var(--success-soft);
+    --color-warning-soft: var(--warning-soft);
+    --color-info-soft: var(--info-soft);
+    --color-destructive-soft: var(--destructive-soft);
+    --color-destructive-soft-foreground: var(--destructive-soft-foreground);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
@@ -59,85 +74,104 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Material navy palette from the Stitch "MOD Gold" design system (light). */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.129 0.042 264.695);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.129 0.042 264.695);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.129 0.042 264.695);
-    --primary: oklch(0.208 0.042 265.755);
-    --primary-foreground: oklch(0.984 0.003 247.858);
-    --secondary: oklch(0.968 0.007 247.896);
-    --secondary-foreground: oklch(0.208 0.042 265.755);
-    --muted: oklch(0.968 0.007 247.896);
-    --muted-foreground: oklch(0.554 0.046 257.417);
-    --accent: oklch(0.968 0.007 247.896);
-    --accent-foreground: oklch(0.208 0.042 265.755);
-    --destructive: oklch(0.577 0.245 27.325);
-    --success: oklch(0.527 0.154 150.069);
-    --success-foreground: oklch(0.982 0.018 155.826);
-    --warning: oklch(0.666 0.179 58.318);
-    --warning-foreground: oklch(0.987 0.022 95.277);
-    --info: oklch(0.546 0.245 262.881);
-    --info-foreground: oklch(0.97 0.014 254.604);
-    --border: oklch(0.929 0.013 255.508);
-    --input: oklch(0.929 0.013 255.508);
-    --ring: oklch(0.704 0.04 256.788);
-    --chart-1: oklch(0.869 0.022 252.894);
-    --chart-2: oklch(0.554 0.046 257.417);
-    --chart-3: oklch(0.446 0.043 257.281);
-    --chart-4: oklch(0.372 0.044 257.287);
-    --chart-5: oklch(0.279 0.041 260.031);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.984 0.003 247.858);
-    --sidebar-foreground: oklch(0.129 0.042 264.695);
-    --sidebar-primary: oklch(0.208 0.042 265.755);
-    --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-    --sidebar-accent: oklch(0.968 0.007 247.896);
-    --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-    --sidebar-border: oklch(0.929 0.013 255.508);
-    --sidebar-ring: oklch(0.704 0.04 256.788);
+    --background: #f8f9ff;            /* surface */
+    --foreground: #0b1c30;            /* on-surface */
+    --card: #ffffff;                  /* surface-container-lowest */
+    --card-foreground: #0b1c30;
+    --popover: #ffffff;
+    --popover-foreground: #0b1c30;
+    --primary: #131b2e;               /* primary-container: buttons, active segment */
+    --primary-foreground: #ffffff;
+    --secondary: #e5eeff;             /* surface-container */
+    --secondary-foreground: #131b2e;
+    --muted: #eff4ff;                 /* surface-container-low: table heads, hovers */
+    --muted-foreground: #45464d;      /* on-surface-variant */
+    --accent: #e5eeff;                /* active menu item, hover */
+    --accent-foreground: #131b2e;
+    --destructive: #ba1a1a;           /* error */
+    /* Status. Stitch has no green: "done" is neutral blue-grey, "waiting" is gold, "problem" is red. */
+    --success: #0b1c30;
+    --success-foreground: #ffffff;
+    --success-soft: #dce9ff;          /* surface-container-high */
+    --warning: #574425;               /* on-tertiary-fixed-variant */
+    --warning-foreground: #ffffff;
+    --warning-soft: #fcdeb5;          /* tertiary-fixed */
+    --info: #3a485b;                  /* on-secondary-fixed-variant */
+    --info-foreground: #ffffff;
+    --info-soft: #d5e3fc;             /* secondary-container */
+    --destructive-soft: #ffdad6;      /* error-container */
+    --destructive-soft-foreground: #93000a;
+    --border: #c6c6cd;                /* outline-variant */
+    --input: #c6c6cd;
+    --ring: #131b2e;
+    --chart-1: #bec6e0;
+    --chart-2: #7c839b;
+    --chart-3: #565e74;
+    --chart-4: #3f465c;
+    --chart-5: #131b2e;
+    --radius: 0.5rem;                 /* Stitch: cards and buttons 8px */
+    --outline: #76777d;               /* silver dot, faint marks */
+    --brand: #271901;                 /* tertiary-container: logo tile */
+    --brand-foreground: #dec29a;      /* tertiary-fixed-dim */
+    --sidebar: #ffffff;
+    --sidebar-foreground: #45464d;
+    --sidebar-primary: #131b2e;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e5eeff;
+    --sidebar-accent-foreground: #131b2e;
+    --sidebar-border: #c6c6cd;
+    --sidebar-ring: #131b2e;
 }
 
+/* Dark: Stitch only specifies inverse-surface (#213145) for sidebar and top bar; the rest is derived from the same navy. */
 .dark {
-    --background: oklch(0.129 0.042 264.695);
-    --foreground: oklch(0.984 0.003 247.858);
-    --card: oklch(0.208 0.042 265.755);
-    --card-foreground: oklch(0.984 0.003 247.858);
-    --popover: oklch(0.208 0.042 265.755);
-    --popover-foreground: oklch(0.984 0.003 247.858);
-    --primary: oklch(0.929 0.013 255.508);
-    --primary-foreground: oklch(0.208 0.042 265.755);
-    --secondary: oklch(0.279 0.041 260.031);
-    --secondary-foreground: oklch(0.984 0.003 247.858);
-    --muted: oklch(0.279 0.041 260.031);
-    --muted-foreground: oklch(0.704 0.04 256.788);
-    --accent: oklch(0.279 0.041 260.031);
-    --accent-foreground: oklch(0.984 0.003 247.858);
-    --destructive: oklch(0.704 0.191 22.216);
-    --success: oklch(0.723 0.192 149.579);
-    --success-foreground: oklch(0.266 0.065 152.934);
-    --warning: oklch(0.769 0.188 70.08);
-    --warning-foreground: oklch(0.279 0.077 45.635);
-    --info: oklch(0.707 0.165 254.624);
-    --info-foreground: oklch(0.282 0.091 267.935);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.551 0.027 264.364);
-    --chart-1: oklch(0.869 0.022 252.894);
-    --chart-2: oklch(0.704 0.04 256.788);
-    --chart-3: oklch(0.554 0.046 257.417);
-    --chart-4: oklch(0.446 0.043 257.281);
-    --chart-5: oklch(0.372 0.044 257.287);
-    --sidebar: oklch(0.208 0.042 265.755);
-    --sidebar-foreground: oklch(0.984 0.003 247.858);
-    --sidebar-primary: oklch(0.929 0.013 255.508);
-    --sidebar-primary-foreground: oklch(0.208 0.042 265.755);
-    --sidebar-accent: oklch(0.279 0.041 260.031);
-    --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.551 0.027 264.364);
+    --background: #0b1c30;
+    --foreground: #eaf1ff;            /* inverse-on-surface */
+    --card: #213145;                  /* inverse-surface */
+    --card-foreground: #eaf1ff;
+    --popover: #213145;
+    --popover-foreground: #eaf1ff;
+    --primary: #bec6e0;               /* inverse-primary */
+    --primary-foreground: #131b2e;
+    --secondary: #2f4158;
+    --secondary-foreground: #eaf1ff;
+    --muted: #2a3b51;
+    --muted-foreground: #b9c7df;      /* secondary-fixed-dim */
+    --accent: #2f4158;
+    --accent-foreground: #eaf1ff;
+    --destructive: #ffb4ab;
+    --success: #eaf1ff;
+    --success-foreground: #0b1c30;
+    --success-soft: #34475f;
+    --warning: #fcdeb5;
+    --warning-foreground: #271901;
+    --warning-soft: #4a3a22;
+    --info: #d5e3fc;
+    --info-foreground: #0d1c2e;
+    --info-soft: #3a485b;
+    --destructive-soft: #5c1a16;
+    --destructive-soft-foreground: #ffdad6;
+    --border: rgb(255 255 255 / 14%);
+    --input: rgb(255 255 255 / 18%);
+    --ring: #bec6e0;
+    --chart-1: #eaf1ff;
+    --chart-2: #bec6e0;
+    --chart-3: #9aa3bd;
+    --chart-4: #7c839b;
+    --chart-5: #565e74;
+    --outline: #9aa3bd;
+    --brand: #271901;
+    --brand-foreground: #dec29a;
+    --sidebar: #213145;
+    --sidebar-foreground: #b9c7df;
+    --sidebar-primary: #bec6e0;
+    --sidebar-primary-foreground: #131b2e;
+    --sidebar-accent: #2f4158;
+    --sidebar-accent-foreground: #eaf1ff;
+    --sidebar-border: rgb(255 255 255 / 14%);
+    --sidebar-ring: #bec6e0;
 }
 
 @layer base {
@@ -149,6 +183,17 @@
   }
   html {
     @apply font-sans;
+  }
+  /* Stitch lists: compact 12px table text inside the app (print pages sit outside <main>). */
+  main table {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+  main thead th {
+    font-weight: 500;
+  }
+  main tbody tr:hover {
+    background-color: color-mix(in oklab, var(--muted) 50%, transparent);
   }
   /* Money and weights line up in columns. */
   .tabular,

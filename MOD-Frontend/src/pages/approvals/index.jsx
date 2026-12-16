@@ -78,28 +78,28 @@ export default function Approvals() {
   const actionsFor = (r) =>
     tab === 'waiting' ? (
           <>
-            <Button size="sm" disabled={busy} onClick={() => approve(r.id)}>
+            <Button size="xs" disabled={busy} onClick={() => approve(r.id)}>
               {t('approvals.buttons.approve')}
             </Button>
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => setAsking({ id: r.id, decision: 'return' })}>
+            <Button size="xs" variant="outline" disabled={busy} onClick={() => setAsking({ id: r.id, decision: 'return' })}>
               {t('approvals.buttons.return')}
             </Button>
-            <Button size="sm" variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={busy} onClick={() => setAsking({ id: r.id, decision: 'reject' })}>
+            <Button size="xs" variant="outline" className="border-destructive text-destructive hover:bg-destructive-soft hover:text-destructive" disabled={busy} onClick={() => setAsking({ id: r.id, decision: 'reject' })}>
               {t('approvals.buttons.reject')}
             </Button>
           </>
         ) : tab === 'mine' && ['pending', 'returned'].includes(r.status) ? (
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => cancel.mutate(r.id)}>
+          <Button size="xs" variant="outline" disabled={busy} onClick={() => cancel.mutate(r.id)}>
             {t('approvals.buttons.cancelRequest')}
           </Button>
         ) : (
-          <Button size="sm" variant="ghost" onClick={() => setParam('id', String(r.id))}>
+          <Button size="xs" variant="ghost" onClick={() => setParam('id', String(r.id))}>
             {t('dashboard.open')}
           </Button>
         );
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('nav.approvals')}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t('nav.approvals')}</h1>
 
       <Tabs value={tab} onValueChange={switchTab}>
         <TabsList>
@@ -147,7 +147,7 @@ export default function Approvals() {
       </div>
 
       {tab === 'waiting' && selected.size > 0 && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 shadow-xs">
+        <div className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-2.5 shadow-sm">
           <span className="font-medium">{t('approvals.selected', { count: selected.size })}</span>
           <Button disabled={busy} onClick={() => bulk.mutate([...selected], { onSuccess: () => setSelected(new Set()) })}>
             <Check /> {t('approvals.buttons.approveSelected')}
@@ -155,7 +155,7 @@ export default function Approvals() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg border bg-card shadow-xs">
+      <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
         {list.isPending ? (
           <div className="space-y-2 p-4">
             {[1, 2, 3].map((i) => (
@@ -194,7 +194,7 @@ export default function Approvals() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left text-muted-foreground">
+                <thead className="bg-muted text-left text-xs text-muted-foreground">
                   <tr>
                     {tab === 'waiting' && (
                       <th className="w-10 px-4 py-3">
@@ -226,7 +226,7 @@ export default function Approvals() {
                 </thead>
                 <tbody className="divide-y">
                   {rows.map((r) => (
-                    <tr key={r.id} className="hover:bg-muted/30">
+                    <tr key={r.id}>
                       {tab === 'waiting' && (
                         <td className="px-4 py-3">
                           <Checkbox aria-label={t('approvals.select', { id: r.id })} checked={selected.has(r.id)} onCheckedChange={() => toggle(r.id)} />
