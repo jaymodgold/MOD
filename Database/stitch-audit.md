@@ -30,6 +30,9 @@ Users, Offices, Suppliers & customers, Agents, Receptions, Invoices, Stock count
 ### Unfixed invoice and reception piece: what was wording and what was not (commit `0220903`)
 Only two things were wording or a control: the invoice form label **"Pricing mode"** (the list filter and column keep "Pricing") and the lab report file, now Stitch's dashed drop zone "Click to upload or drag and drop PDF, PNG or JPG up to 10 MB". **Everything else in this group is a feature we do not have, or a design the owner replaced, so it was not changed:** Print and Export PDF (no printed invoice page); the History tab; "Schedule fixing" inside the Fixings tab (we have "Fix price" in the header); "+ Add line" (Stitch adds manual service lines, we add bars with a picker and have fee fields); "Post Invoice" (we have no draft-then-post step); the invoice line columns (Type, Description, Value source, Net g, Premium/g, Charges: ours is the bars table); the reception piece panel (Save draft, Complete reception, Declared Net, Office Net, Add piece, "Measurement & Assay", "Piece type": bars replaced pieces on 2026-12-11 and a reception has no draft state). Waiting for the owner to say which of these to build.
 
+### Swap, transfer and refining headings (commit `d13498c`)
+Checked first against all our code: several flagged texts were false alarms (for example Inventory's "Gold · Bar (g)" columns already exist, built from two words). **Changed:** Swap waiting charges "AM/PM rate per g" and "Swap % yearly"; Swap rates "Long % p.a.", "Short % p.a." and "Effective date"; Transfers list "Date", "Sent weight g", "Received weight g" and "Status"; Refining list "Silver recovered g"; French equivalents. **Kept on purpose:** Refining "Input / Output / Loss fine g" (more exact than Stitch's "g"); the transfer print note and detail "Metal · type". **Not wording, not changed:** Swap positions columns Free days left and Today's expected charge, the "New swap" and "Daily charges" buttons; the Rate change history table with "Changed by"; Swap history "Decided by"; Transfers as one row per transfer with separate From and To columns (ours is one row per piece); Confirm arrival "Report a problem"; Inventory "Refiner" column; Refining job "New stock code".
+
 ## A. Style differences that affect many screens (shared parts)
 | Element | Stitch (most common) | Ours | Difference |
 |---|---|---|---|
@@ -88,20 +91,20 @@ Only wording differences that look real are listed. "Not in our code" means the 
 - **#71 Party ledger**: column: Metal balance g; filter: All metals
 - **#73 Print payment receipt**: title: MOD Gold and Jewellery; column: Invoice number; column: Previously paid; column: Balance remaining
 - **#74 Print fixing confirmation**: title: MOD Gold and Jewellery; heading: Invoices allocated; column: Invoice number; column: Previously fixed g
-- **#83 Inventory**: column: Gold · Bar (g); column: Gold · Scrap (g); column: Gold · Sample (g); column: Silver · Bar (g); column: Silver · Scrap (g); column: Silver · Sample (g); column: Refiner; button: New transfer
+- **#83 Inventory**: column: Gold · Bar (g); column: Gold · Scrap (g); column: Gold · Sample (g); column: Silver · Bar (g); column: Silver · Scrap (g); column: Silver · Sample (g); column: Refiner; button: New transfer — false alarm for the Gold · Bar (g) columns (they exist); "Refiner" is new data
 - **#84 Stock piece details**: column: Metal & Type; button: + New Stock Piece
-- **#85 Transfers**: column: Sent weight g; column: Actions
+- **#85 Transfers**: column: Sent weight g; column: Actions — **column headings fixed** (`d13498c`); one row per transfer and the From / To columns are structure
 - **#86 New transfer**: column: Metal & Type; placeholder: Filter stock code... — **filter placeholder fixed** (`8fbd381`); the scan box and Metal & Type column are still different
-- **#87 Confirm transfer arrival**: column: Sent weight g; button: Report a problem; placeholder: Scan barcode or enter stock code... — placeholder **not fixed**: needs a new field or search, not wording
+- **#87 Confirm transfer arrival**: column: Sent weight g; button: Report a problem; placeholder: Scan barcode or enter stock code... — placeholder **not fixed**: needs a new field or search, not wording — not wording: "Report a problem" is a feature
 - **#88 Stock adjustment**: column: Metal & Purity; button: Stock adjustment; button: New piece
-- **#89 Refining jobs**: column: Input g; column: Output g; column: Gold recovered g; column: Silver recovered g; placeholder: Filter by job number, refinery... — placeholder **not fixed**: needs a new field or search, not wording
+- **#89 Refining jobs**: column: Input g; column: Output g; column: Gold recovered g; column: Silver recovered g; placeholder: Filter by job number, refinery... — placeholder **not fixed**: needs a new field or search, not wording — **"Silver recovered g" fixed** (`d13498c`); "Input / Output / Loss fine g" kept (more exact)
 - **#90 Refining job**: column: Gold fine g; column: Silver g; column: New stock code; placeholder: Scan barcode or enter stock code... — placeholder **not fixed**: needs a new field or search, not wording
-- **#96 Swap charges waiting**: column: Unfixed g; column: AM/PM rate per g; column: Swap % yearly
-- **#97 Swap positions**: column: Unfixed g; column: Free days left; column: Today's expected charge; button: New swap; button: Daily charges
-- **#98 Swap history**: column: Decided by
-- **#99 Swap rates and party settings**: heading: Rate change; column: Long % p.a.; column: Short % p.a.; column: Effective date; column: Changed by; placeholder: Leave empty to use default — **placeholder fixed** (`8fbd381`)
+- **#96 Swap charges waiting**: column: Unfixed g; column: AM/PM rate per g; column: Swap % yearly — **fixed** (`d13498c`)
+- **#97 Swap positions**: column: Unfixed g; column: Free days left; column: Today's expected charge; button: New swap; button: Daily charges — not wording: new columns and buttons
+- **#98 Swap history**: column: Decided by — not wording: needs a "Decided by" column
+- **#99 Swap rates and party settings**: heading: Rate change; column: Long % p.a.; column: Short % p.a.; column: Effective date; column: Changed by; placeholder: Leave empty to use default — **placeholder fixed** (`8fbd381`) — **Long / Short % p.a. and Effective date fixed** (`d13498c`); the history table and "Changed by" are new data
 - **#100 Print swap statement**: title: MOD Gold and Jewellery
-- **#102 Swap history**: column: Decided by
+- **#102 Swap history**: column: Decided by — not wording: needs a "Decided by" column
 - **#104 Jewellery stock (photos)**: placeholder: Scan tag or barcode... — placeholder **not fixed**: needs a new field or search, not wording
 - **#105 Jewellery weight stock**: column: Today's value; column: Actions; button: Export CSV; button: Stock adjustment; button: Reset; placeholder: Filter by office, category, metal...; filter: All categories — placeholder **not fixed**: needs a new field or search, not wording
 - **#107 Add many pieces**: heading: Batch defaults — applied to all rows; column: Tag no (auto)
@@ -138,7 +141,7 @@ Match on wording (no difference found): #1 Sign in, #2 Sign in, #3 Bullion Dashb
 - **#77 Unfixed invoice (tablet)**: column: Gross / Net g; column: Rate/g; button: Print; button: + Add line; button: History — not wording: same as #64
 - **#79 New price fixing (tablet)**: column: Allocate g
 - **#81 New payment (tablet)**: column: Payment limit; column: Exchange rate; label: Counterparty type
-- **#91 Inventory (tablet)**: heading: Totals by Office & Type; column: Gold · Bar (g); column: Gold · Scrap (g); column: Silver · Bar (g); column: Silver · Scrap (g); button: + New transfer
+- **#91 Inventory (tablet)**: heading: Totals by Office & Type; column: Gold · Bar (g); column: Gold · Scrap (g); column: Silver · Bar (g); column: Silver · Scrap (g); button: + New transfer — same as #83
 - **#94 Confirm arrival (tablet)**: column: Sent weight (g); placeholder: Scan barcode or enter stock code... — placeholder **not fixed**: needs a new field or search, not wording
 - **#95 Refining job (tablet)**: column: Gold fine g; column: Silver g; column: New stock code; placeholder: Scan barcode or enter stock code... — placeholder **not fixed**: needs a new field or search, not wording
 - **#110 Count stock list (tablet)**: column: Lot / Category; column: Expected Qty; column: Counted Qty; column: Expected Grams; column: Counted Grams — placeholder **not fixed**: needs a new field or search, not wording
