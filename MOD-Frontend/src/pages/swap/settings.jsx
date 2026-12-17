@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
@@ -85,7 +86,7 @@ export function SettingDialog({ open, onClose, party, current }) {
     <FormDialog open={open} title={party ? t('swap.settingsFor', { name: party.name }) : t('swap.newSetting')} description={t('swap.settingsText')} onClose={onClose} saving={save.isPending} saveLabel={t('setup.save')} onSubmit={submit}>
       {!party && (
         <Field id="sw_party" label={t('invoices.party')} error={errors.party_id}>
-          <Pick id="sw_party" value={v.party_id} onChange={set('party_id')} options={(parties.data ?? []).map((p) => ({ value: String(p.id), label: `${p.name} (${p.party_code})` }))} placeholder={t('swap.pickParty')} />
+          <SearchSelect id="sw_party" value={v.party_id} onChange={set('party_id')} options={(parties.data ?? []).map((p) => partyOptionsOf([p])[0])} placeholder={t('swap.pickParty')} />
         </Field>
       )}
       <Field id="sw_metal" label={t('reception.metal')}>

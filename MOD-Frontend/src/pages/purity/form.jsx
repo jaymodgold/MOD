@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
 import { grams } from '@/lib/format';
@@ -175,7 +176,7 @@ function Editor({ report }) {
       items: rows.map((r) => ({ reception_item_id: r.reception_item_id, buyer_weight_g: r.buyer_weight_g || null })),
     });
   };
-  const partyOptions = (parties.data ?? []).filter((p) => p.approval_status !== 'rejected' && p.party_type !== 'supplier').map((p) => ({ value: String(p.id), label: `${p.name} (${p.party_code})` }));
+  const partyOptions = (parties.data ?? []).filter((p) => p.approval_status !== 'rejected' && p.party_type !== 'supplier').map((p) => partyOptionsOf([p])[0]);
   if (report && !partyOptions.some((o) => o.value === String(report.party.id))) partyOptions.push({ value: String(report.party.id), label: report.party.name });
   const back = isNew ? '/bullion/lab?tab=purity' : `/bullion/lab/purity/${report.id}`;
 
@@ -188,7 +189,7 @@ function Editor({ report }) {
 
       <section className="grid gap-4 rounded-lg border bg-card shadow-sm p-5 sm:grid-cols-2 lg:grid-cols-3">
         <Field id="party_id" label={t('invoices.customer')} error={errors.party_id}>
-          <Pick id="party_id" value={v.party_id} onChange={set('party_id')} options={partyOptions} placeholder={t('purity.pickCustomer')} invalid={!!errors.party_id} />
+          <SearchSelect id="party_id" value={v.party_id} onChange={set('party_id')} options={partyOptions} placeholder={t('purity.pickCustomer')} invalid={!!errors.party_id} />
         </Field>
         {allOffices && (
           <Field id="location_id" label={t('reception.office')} error={errors.location_id} hint={isNew ? undefined : t('reception.fixed')}>

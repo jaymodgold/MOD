@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
 import { grams, longDate, money } from '@/lib/format';
@@ -157,7 +158,7 @@ export default function PaymentFormPage() {
     });
   };
 
-  const partyOptions = (parties.data ?? []).filter((p) => p.approval_status !== 'rejected').map((p) => ({ value: String(p.id), label: `${p.name} (${p.party_code})` }));
+  const partyOptions = (parties.data ?? []).filter((p) => p.approval_status !== 'rejected').map((p) => partyOptionsOf([p])[0]);
   const unit = (x) => (isMetal ? `${grams(x)} g` : money(x, currency));
 
   return (
@@ -178,11 +179,11 @@ export default function PaymentFormPage() {
         </Field>
         {v.who === 'party' ? (
           <Field id="party_id" label={t('invoices.party')} error={errors.party_id}>
-            <Pick id="party_id" value={v.party_id} onChange={(x) => (set('party_id')(x), setAlloc(null))} options={partyOptions} placeholder={t('reception.pickSupplier')} invalid={!!errors.party_id} />
+            <SearchSelect id="party_id" value={v.party_id} onChange={(x) => (set('party_id')(x), setAlloc(null))} options={partyOptions} placeholder={t('reception.pickSupplier')} invalid={!!errors.party_id} />
           </Field>
         ) : (
           <Field id="agent_id" label={t('parties.agent')} error={errors.agent_id} hint={t('payments.agentHint')}>
-            <Pick id="agent_id" value={v.agent_id} onChange={set('agent_id')} options={(agents.data ?? []).map((a) => ({ value: String(a.id), label: `${a.name} (${a.agent_code})` }))} placeholder={t('payments.pickAgent')} invalid={!!errors.agent_id} />
+            <SearchSelect id="agent_id" value={v.agent_id} onChange={set('agent_id')} options={(agents.data ?? []).map((a) => ({ value: String(a.id), label: `${a.name} (${a.agent_code})` }))} placeholder={t('payments.pickAgent')} invalid={!!errors.agent_id} />
           </Field>
         )}
         {allOffices && (

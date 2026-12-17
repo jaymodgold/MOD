@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
@@ -32,13 +33,15 @@ const orNull = (v) => (v === '' || v == null ? null : v);
 // Server rule codes → the field they belong to.
 const FIELD_OF = { PARTY_INACTIVE: 'party_id',OFFICE_INACTIVE: 'location_id', OFFICE_REQUIRED: 'location_id', INVENTORY_ONLY_OFFICE: 'entry_type' };
 
-function Choice({ name, control, label, options, disabled, rules, error, placeholder }) {
+function Choice({ name, control, label, options, disabled, rules, error, placeholder, search }) {
   return (
     <Controller
       name={name}
       control={control}
       rules={rules}
-      render={({ field }) => (
+      render={({ field }) => search ? (
+        <SearchSelect id={name} value={field.value} onChange={field.onChange} options={options} placeholder={placeholder} ariaLabel={label} invalid={!!error} disabled={disabled} />
+      ) : (
         <Select value={field.value || undefined} onValueChange={(v) => v && field.onChange(v === NONE ? '' : v)} disabled={disabled}>
           <SelectTrigger id={name} className="w-full" aria-label={label} aria-invalid={!!error}>
             <SelectValue placeholder={placeholder} />
@@ -131,7 +134,7 @@ export default function ReceptionFormPage() {
 
   if (!isNew && existing.isPending) return <Skeleton className="h-60" />;
   const req = { required: t('signIn.required') };
-  const partyOptions = (parties.data ?? []).filter((p) => p.approval_status !== 'rejected').map((p) => ({ value: String(p.id), label: `${p.name} (${p.party_code})` }));
+  const partyOptions = (parties.data ?? []).filter((p) => p.approval_status !== 'rejected').map((p) => partyOptionsOf([p])[0]);
   if (existing.data && !partyOptions.some((o) => o.value === String(existing.data.party.id))) {
     partyOptions.push({ value: String(existing.data.party.id), label: existing.data.party.name });
   }
@@ -202,7 +205,7 @@ export default function ReceptionFormPage() {
             <Field id="party_id" label={t('reception.supplier')} error={errors.party_id?.message}>
               <div className="flex gap-2">
                 <div className="min-w-0 flex-1">
-                  <Choice name="party_id" control={control} label={t('reception.supplier')} options={partyOptions} rules={req} error={errors.party_id} placeholder={t('reception.pickSupplier')} />
+                  <Choice search name="party_id" control={control} label={t('reception.supplier')} options={partyOptions} rules={req} error={errors.party_id} placeholder={t('reception.pickSupplier')} />
                 </div>
                 {can(user, 'bullion', 'parties.manage') && (
                   <Button type="button" variant="outline" asChild>

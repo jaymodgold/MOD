@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
@@ -214,7 +215,7 @@ function InvoiceForm() {
   const req = { required: t('signIn.required') };
   const dec4 = { pattern: { value: DEC4, message: t('invoices.bad4') } };
   const dec2 = { pattern: { value: DEC2, message: t('invoices.bad2') } };
-  const partyOptions = (parties.data ?? []).filter((p) => p.approval_status !== 'rejected' && p.party_type !== (sale ? 'supplier' : 'customer')).map((p) => ({ value: String(p.id), label: `${p.name} (${p.party_code})` }));
+  const partyOptions = (parties.data ?? []).filter((p) => p.approval_status !== 'rejected' && p.party_type !== (sale ? 'supplier' : 'customer')).map((p) => partyOptionsOf([p])[0]);
   if (inv && !partyOptions.some((o) => o.value === String(inv.party.id))) partyOptions.push({ value: String(inv.party.id), label: inv.party.name });
   const pickerReady = (sale || !!partyId) && !!officeId;
 
@@ -249,12 +250,12 @@ function InvoiceForm() {
             </Field>
             <Field id="party_id" label={sale ? t('invoices.customer') : t('invoices.supplier')} error={errors.party_id?.message} hint={!isNew && Number(inv?.fixed_weight_g ?? 0) > 0 ? t('invoices.partyLocked') : undefined}>
               <Controller name="party_id" control={control} rules={req} render={({ field }) => (
-                <Pick id="party_id" value={field.value} onChange={(v) => (field.onChange(v), v !== field.value && setRows([]))} options={partyOptions} placeholder={sale ? t('invoices.pickCustomer') : t('reception.pickSupplier')} invalid={!!errors.party_id} />
+                <SearchSelect id="party_id" value={field.value} onChange={(v) => (field.onChange(v), v !== field.value && setRows([]))} options={partyOptions} placeholder={sale ? t('invoices.pickCustomer') : t('reception.pickSupplier')} invalid={!!errors.party_id} />
               )} />
             </Field>
             <Field id="agent_id" label={t('parties.agent')}>
               <Controller name="agent_id" control={control} render={({ field }) => (
-                <Pick id="agent_id" value={field.value} onChange={field.onChange} placeholder={t('parties.direct')} options={[{ value: NONE, label: t('parties.direct') }, ...(agents.data ?? []).map((a) => ({ value: String(a.id), label: `${a.name} (${a.agent_code})` }))]} />
+                <SearchSelect id="agent_id" value={field.value} onChange={field.onChange} placeholder={t('parties.direct')} options={[{ value: NONE, label: t('parties.direct') }, ...(agents.data ?? []).map((a) => ({ value: String(a.id), label: `${a.name} (${a.agent_code})` }))]} />
               )} />
             </Field>
             {allOffices && (

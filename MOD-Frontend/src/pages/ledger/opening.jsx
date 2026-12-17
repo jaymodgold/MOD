@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchSelect } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
 import { Field, FormDialog } from '../setup/common';
@@ -103,7 +104,7 @@ export function OpeningDialog({ kind: initialKind = 'party', who, onClose }) {
             <Segmented label={t('ledger.who')} value={v.kind} onChange={(x) => setV((o) => ({ ...o, kind: x, id: '' }))} options={['party', 'agent'].map((k) => ({ value: k, label: t(`ledger.kinds.${k}`) }))} />
           </Field>
           <Field id="op_who" label={party ? t('invoices.party') : t('parties.agent')} error={errors.id}>
-            <Pick id="op_who" value={v.id} onChange={set('id')} options={(list.data ?? []).map((p) => ({ value: String(p.id), label: `${p.name} (${p.party_code ?? p.agent_code})` }))} placeholder={party ? t('swap.pickParty') : t('payments.pickAgent')} />
+            <SearchSelect id="op_who" value={v.id} onChange={set('id')} options={(list.data ?? []).map((p) => ({ value: String(p.id), label: `${p.name} (${p.party_code ?? p.agent_code})` }))} placeholder={party ? t('swap.pickParty') : t('payments.pickAgent')} />
           </Field>
         </>
       )}

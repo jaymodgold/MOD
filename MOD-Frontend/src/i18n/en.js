@@ -1,6 +1,7 @@
 export default {
   time: { today: 'Today', yesterday: 'Yesterday' },
   filters: { all: 'All', from: 'From', until: 'To', anyDate: 'Any date', period: 'Period', clear: 'Clear dates' },
+  searchSelect: { search: 'Search…', none: 'Nothing found' },
   app: { name: 'MOD Gold' },
   language: { label: 'Language', en: 'English', fr: 'Français' },
   signIn: {

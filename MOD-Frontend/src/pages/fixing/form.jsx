@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
 import { grams, money, shortDate } from '@/lib/format';
@@ -141,7 +142,7 @@ export default function FixingFormPage() {
   const needType = v.fixing_type === 'buy' ? 'supplier' : 'customer';
   const partyOptions = (parties.data ?? [])
     .filter((p) => p.approval_status !== 'rejected' && (p.party_type === 'both' || p.party_type === needType))
-    .map((p) => ({ value: String(p.id), label: `${p.name} (${p.party_code})` }));
+    .map((p) => partyOptionsOf([p])[0]);
   const applyRate = (r) => (setV((o) => ({ ...o, rate_per_g: String(Number(r.rate_per_g)), metal_rate_id: r.metal_rate_id })), setErrors((e) => ({ ...e, rate_per_g: undefined })));
   const needsApproval = !(user?.roles ?? []).some((r) => r.code === 'ADMIN' || r.code === 'FINANCE_MANAGER');
   const suggestions = [
@@ -168,7 +169,7 @@ export default function FixingFormPage() {
           <Segmented label={t('reception.metal')} value={v.metal} onChange={reset('metal')} options={['gold', 'silver'].map((x) => ({ value: x, label: t(`metal.${x}`) }))} />
         </Field>
         <Field id="party_id" label={t('invoices.party')} error={errors.party_id}>
-          <Pick id="party_id" value={v.party_id} onChange={reset('party_id')} options={partyOptions} placeholder={v.fixing_type === 'buy' ? t('reception.pickSupplier') : t('fixing.pickCustomer')} invalid={!!errors.party_id} />
+          <SearchSelect id="party_id" value={v.party_id} onChange={reset('party_id')} options={partyOptions} placeholder={v.fixing_type === 'buy' ? t('reception.pickSupplier') : t('fixing.pickCustomer')} invalid={!!errors.party_id} />
         </Field>
         {allOffices && (
           <Field id="location_id" label={t('reception.office')} error={errors.location_id}>

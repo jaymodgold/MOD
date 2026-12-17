@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
@@ -132,7 +133,7 @@ export default function NewJob() {
             )}
           </Field>
           <Field id="job_refinery" label={t('refining.refinery')}>
-            <Pick id="job_refinery" value={refinery} onChange={setRefinery} options={[{ value: NONE, label: t('refining.noRefinery') }, ...(parties.data ?? []).map((p) => ({ value: String(p.id), label: `${p.name} (${p.party_code})` }))]} />
+            <SearchSelect id="job_refinery" value={refinery} onChange={setRefinery} options={[{ value: NONE, label: t('refining.noRefinery') }, ...(parties.data ?? []).map((p) => partyOptionsOf([p])[0])]} />
           </Field>
           <Field id="job_date" label={t('refining.startDate')}>
             <Input id="job_date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
