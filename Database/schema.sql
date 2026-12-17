@@ -2223,6 +2223,15 @@ ALTER TABLE weight_type ADD CONSTRAINT ck_weight_type_weight CHECK (weight_g > 0
 ALTER TABLE weight_type ADD CONSTRAINT fk_weight_type_created_by FOREIGN KEY (created_by) REFERENCES "user" (id);
 ALTER TABLE weight_type ADD CONSTRAINT fk_weight_type_updated_by FOREIGN KEY (updated_by) REFERENCES "user" (id);
 
+-- B22 (2026-12-17): rates quoted for a weight type (see migrations/2026-12-17_b22_rate_weight_type.sql)
+
+ALTER TABLE bullion_metal_rate ADD COLUMN weight_type_id integer;
+ALTER TABLE bullion_metal_rate ADD COLUMN rate_weight_g numeric(14,4);
+
+ALTER TABLE bullion_metal_rate ADD CONSTRAINT fk_bullion_metal_rate_weight_type_id FOREIGN KEY (weight_type_id) REFERENCES weight_type (id);
+ALTER TABLE bullion_metal_rate ADD CONSTRAINT ck_bullion_metal_rate_weight CHECK (rate_weight_g IS NULL OR rate_weight_g > 0);
+ALTER TABLE bullion_metal_rate ADD CONSTRAINT ck_bullion_metal_rate_weight_pair CHECK ((weight_type_id IS NULL) = (rate_weight_g IS NULL));
+
 -- ======================================================================
 -- Roles
 -- ======================================================================

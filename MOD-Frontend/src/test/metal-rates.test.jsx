@@ -18,7 +18,8 @@ const lastGold = {
 
 describe('bullion metal rates', () => {
   const user = admin(['bullion'], ['bullion.rates.view', 'bullion.rates.manage']);
-  const routes = (calls) => ({
+  const routes = (calls, weights = []) => ({
+    'GET /weight-types?status=active&page_size=200': () => [200, { total: weights.length, data: weights }],
     'GET /bullion/metal-rates?metal=gold&location_id=company&currency_code=XOF&page_size=1': () => [200, { total: 1, data: [lastGold] }],
     'GET /bullion/metal-rates?metal=silver&location_id=company&currency_code=XOF&page_size=1': () => [200, { total: 0, data: [] }],
     'POST /bullion/metal-rates/batch': (b) => (calls.push(b), [201, { data: [] }]),
@@ -47,6 +48,52 @@ describe('bullion metal rates', () => {
       expect.objectContaining({ metal: 'gold', location_id: null, currency_code: 'XOF', rate_unit: 'gram', buy_rate: '40250', sell_rate: '40700' }),
     ]);
     expect(['am', 'pm']).toContain(calls[0].rates[0].rate_session);
+  });
+
+  it('asks which weight type the rate is for, shows the rate per gram and saves the weight type', async () => {
+    const calls = [];
+    const bar = { id: 4, name: '100 g bar', weight_g: '100.0000', is_active: true };
+    mockApi({
+      'GET /auth/me': () => [200, { user }],
+      'GET /approvals/counts': () => [200, { data: { inbox: 0, returned: 0 } }],
+      'GET /currencies': () => [200, { data: [xof] }],
+      'GET /locations?status=active': () => [200, { data: [bko] }],
+      ...routes(calls, [bar]),
+    }, { prefix: 'GET /bullion/metal-rates?metal=gold&location_id=company&currency_code=XOF&from=', reply: () => [200, { total: 1, data: [lastGold] }] });
+    renderApp('/bullion/metal-rates');
+    const ue = userEvent.setup();
+    await ue.click(await screen.findByRole('combobox', { name: 'Gold weight type' }));
+    // with a weight type in Setup, the old ounce / tola / kg units are not offered
+    expect(screen.queryByRole('option', { name: 'ounce' })).not.toBeInTheDocument();
+    await ue.click(await screen.findByRole('option', { name: '100 g bar (100 g)' }));
+    await ue.type(screen.getByLabelText('Gold buy'), '8500000');
+    expect(screen.getByText('= 85,000.0000 per gram')).toBeInTheDocument();
+    await ue.type(screen.getByLabelText('Gold sell'), '8550000');
+    await ue.click(screen.getByRole('button', { name: 'Save rates' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].rates[0]).toEqual(expect.objectContaining({ metal: 'gold', rate_unit: 'gram', weight_type_id: 4, buy_rate: '8500000', sell_rate: '8550000' }));
+  });
+
+  it('offers the old units while there are no weight types, and no weight type id is sent for a gram', async () => {
+    const calls = [];
+    mockApi({
+      'GET /auth/me': () => [200, { user }],
+      'GET /approvals/counts': () => [200, { data: { inbox: 0, returned: 0 } }],
+      'GET /currencies': () => [200, { data: [xof] }],
+      'GET /locations?status=active': () => [200, { data: [bko] }],
+      ...routes(calls),
+    }, { prefix: 'GET /bullion/metal-rates?metal=gold&location_id=company&currency_code=XOF&from=', reply: () => [200, { total: 1, data: [lastGold] }] });
+    renderApp('/bullion/metal-rates');
+    const ue = userEvent.setup();
+    await ue.click(await screen.findByRole('combobox', { name: 'Gold weight type' }));
+    expect(await screen.findByRole('option', { name: 'tola' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'gram' })).toBeInTheDocument();
+    await ue.click(screen.getByRole('option', { name: 'gram' }));
+    await ue.type(screen.getByLabelText('Gold buy'), '40250');
+    await ue.type(screen.getByLabelText('Gold sell'), '40700');
+    await ue.click(screen.getByRole('button', { name: 'Save rates' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].rates[0].weight_type_id).toBeUndefined();
   });
 
   it('lists the history with who entered each rate', async () => {

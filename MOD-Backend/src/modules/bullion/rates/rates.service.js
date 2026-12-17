@@ -2,7 +2,7 @@ import { prisma } from '../../../config/prisma.js';
 import { writeAudit } from '../../../utils/audit.js';
 import { badRequest, conflict } from '../../../utils/errors.js';
 import { dayRange, localDate } from '../../../utils/time.js';
-import { ratePerGram } from '../../../utils/weights.js';
+import { ratePerGram, ratePerGramOfWeight } from '../../../utils/weights.js';
 import { assertCurrency } from '../../shared/currencies/currencies.service.js';
 
 /*
@@ -17,6 +17,9 @@ const select = {
   location_id: true,
   currency_code: true,
   rate_unit: true,
+  weight_type_id: true,
+  rate_weight_g: true,
+  weight_type: { select: { id: true, name: true } },
   rate_session: true,
   buy_rate: true,
   sell_rate: true,
@@ -26,6 +29,10 @@ const select = {
   user_bullion_metal_rate_created_byTouser: { select: { id: true, first_name: true, last_name: true } },
 };
 
+// A rate quoted for a weight type is divided by that weight's grams (copied onto the rate); an older
+// rate uses its unit.
+const perGram = (rate, row) => (row.rate_weight_g != null ? ratePerGramOfWeight(rate, row.rate_weight_g) : ratePerGram(rate, row.rate_unit));
+
 function present(row) {
   if (!row) return null;
   const { user_bullion_metal_rate_created_byTouser: created_by, ...rest } = row;
@@ -33,13 +40,23 @@ function present(row) {
     ...rest,
     created_by,
     scope: row.location_id ? 'office' : 'company',
-    buy_per_gram: ratePerGram(row.buy_rate, row.rate_unit).toString(),
-    sell_per_gram: ratePerGram(row.sell_rate, row.rate_unit).toString(),
+    rate_weight_g: row.rate_weight_g == null ? null : String(row.rate_weight_g),
+    buy_per_gram: perGram(row.buy_rate, row).toString(),
+    sell_per_gram: perGram(row.sell_rate, row).toString(),
   };
 }
 
 async function checkRate(tx, r) {
   await assertCurrency(tx, r.currency_code);
+  if (r.weight_type_id) {
+    const w = await tx.weight_type.findUnique({ where: { id: r.weight_type_id } });
+    if (!w) throw badRequest('BAD_REFERENCE', 'Weight type not found.');
+    if (!w.is_active) throw badRequest('WEIGHT_TYPE_INACTIVE', `Weight type ${w.name} is not active.`);
+    r.rate_weight_g = w.weight_g;
+    r.rate_unit = 'gram'; // the weight type replaces the unit
+  } else {
+    r.weight_type_id = null;
+  }
   if (r.location_id) {
     const office = await tx.location.findUnique({ where: { id: r.location_id }, select: { is_active: true, currency_code: true, code: true } });
     if (!office) throw badRequest('BAD_REFERENCE', 'Office not found.');

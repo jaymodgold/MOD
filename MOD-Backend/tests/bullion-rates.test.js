@@ -156,3 +156,44 @@ describe('bullion metal rates', () => {
     assert.equal((await sales.get('/api/bullion/metal-rates').set('X-Module', 'bullion')).status, 403);
   });
 });
+
+describe('rates quoted for a weight type (B22)', () => {
+  test('the rate is divided by the weight type grams; the grams are copied onto the rate', async () => {
+    const bar = (await admin.post('/api/weight-types').send({ name: '100 g bar', weight_g: '100' })).body.data;
+    const res = await admin.post('/api/bullion/metal-rates').send(rate({ weight_type_id: bar.id, buy_rate: '8500000', sell_rate: '8550000', effective_at: '2026-12-09T07:00:00Z' }));
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const r = res.body.data;
+    assert.equal(r.buy_per_gram, '85000');
+    assert.equal(r.sell_per_gram, '85500');
+    assert.equal(r.rate_weight_g, '100');
+    assert.deepEqual(r.weight_type, { id: bar.id, name: '100 g bar' });
+    // changing the weight type later never changes the saved rate
+    await admin.patch('/api/weight-types/' + bar.id).send({ weight_g: '50' });
+    const again = (await admin.get('/api/bullion/metal-rates?metal=gold&currency_code=XOF&page_size=50')).body.data.find((x) => x.id === r.id);
+    assert.equal(again.buy_per_gram, '85000');
+    assert.equal(again.rate_weight_g, '100');
+  });
+
+  test('a weight type rate feeds the day lookup per gram; old rates keep their unit', async () => {
+    const kg = (await admin.post('/api/weight-types').send({ name: '1 kg bar', weight_g: '1000' })).body.data;
+    await admin.post('/api/bullion/metal-rates').send(rate({ metal: 'silver', weight_type_id: kg.id, buy_rate: '1000000', sell_rate: '1100000', effective_at: '2026-12-10T07:00:00Z' }));
+    await admin.post('/api/bullion/metal-rates').send(rate({ metal: 'silver', rate_session: 'pm', rate_unit: 'tola', buy_rate: '11663.8', sell_rate: '12830.18', effective_at: '2026-12-10T08:00:00Z' }));
+    const am = (await admin.get('/api/bullion/metal-rates/lookup?metal=silver&currency_code=XOF&at=2026-12-10T07:30:00Z')).body.data;
+    assert.equal(am.rate.buy_per_gram, '1000');
+    assert.equal(am.rate.weight_type.name, '1 kg bar');
+    const pm = (await admin.get('/api/bullion/metal-rates/lookup?metal=silver&currency_code=XOF&at=2026-12-10T09:00:00Z')).body.data;
+    assert.equal(pm.rate.buy_per_gram, '1000');
+    assert.equal(pm.rate.weight_type, null);
+    assert.equal(pm.rate.rate_weight_g, null);
+  });
+
+  test('refuses an unknown or inactive weight type; no weight type behaves as before', async () => {
+    assert.equal((await admin.post('/api/bullion/metal-rates').send(rate({ weight_type_id: 99999, effective_at: '2026-12-11T07:00:00Z' }))).body.error.code, 'BAD_REFERENCE');
+    const off = (await admin.post('/api/weight-types').send({ name: 'Old bar', weight_g: '10' })).body.data;
+    await admin.patch('/api/weight-types/' + off.id).send({ is_active: false });
+    assert.equal((await admin.post('/api/bullion/metal-rates').send(rate({ weight_type_id: off.id, effective_at: '2026-12-11T07:00:00Z' }))).body.error.code, 'WEIGHT_TYPE_INACTIVE');
+    const plain = await admin.post('/api/bullion/metal-rates').send(rate({ effective_at: '2026-12-11T07:00:00Z' }));
+    assert.equal(plain.status, 201);
+    assert.equal(plain.body.data.weight_type, null);
+  });
+});

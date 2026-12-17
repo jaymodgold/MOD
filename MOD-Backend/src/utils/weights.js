@@ -17,6 +17,9 @@ export function ratePerGram(rate, unit) {
   return D(rate).div(grams).toDecimalPlaces(8);
 }
 
+/** A rate quoted for a weight of `grams` (a weight type), as a rate per gram. */
+export const ratePerGramOfWeight = (rate, grams) => D(rate).div(grams).toDecimalPlaces(8);
+
 /** Fine weight = net weight x purity % / 100, rounded to 3 places. */
 export const fineWeight = (net, purityPct) =>
   net == null || purityPct == null ? null : D(net).mul(purityPct).div(100).toDecimalPlaces(3);

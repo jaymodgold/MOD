@@ -804,6 +804,11 @@ Full accounting (chart of accounts, journals) is not included.
   and must be added again. Balances in the list and on the profile come from the current
   module's ledger, money per currency (never converted), positive when they owe us.
 
+### Weight types and metal rates (decided 2026-12-17, pieces B21 and B22)
+- Weight types (Setup, bullion menu) are a list of names with a weight in grams only, kept by the Inventory Manager and Admin without approval.
+- A bullion metal rate is typed for a weight type (or for 1 gram). The rate per gram is the typed rate divided by the grams of that weight type. The grams are copied onto the rate, so changing a weight type later never changes a saved rate.
+- Only while no weight type exists, the old units (ounce, tola, kg) are still offered. Rates saved before this keep working by their unit.
+
 ## 5. Roles and approvals
 
 | Role | Sees | Creates and edits | Approves |

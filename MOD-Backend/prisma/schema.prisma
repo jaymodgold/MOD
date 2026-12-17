@@ -440,6 +440,8 @@ model bullion_metal_rate {
   currency_code                            String
   rate_unit                                String
   rate_session                             String
+  weight_type_id                           Int?
+  rate_weight_g                            Decimal?                    @db.Decimal(14, 4)
   buy_rate                                 Decimal                     @db.Decimal(18, 4)
   sell_rate                                Decimal                     @db.Decimal(18, 4)
   effective_at                             DateTime                    @db.Timestamptz(6)
@@ -453,6 +455,7 @@ model bullion_metal_rate {
   user_bullion_metal_rate_created_byTouser user?                       @relation("bullion_metal_rate_created_byTouser", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_metal_rate_created_by")
   currency                                 currency                    @relation(fields: [currency_code], references: [code], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_metal_rate_currency_code")
   location                                 location?                   @relation(fields: [location_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_metal_rate_location_id")
+  weight_type                              weight_type?                @relation(fields: [weight_type_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_metal_rate_weight_type_id")
   user_bullion_metal_rate_updated_byTouser user?                       @relation("bullion_metal_rate_updated_byTouser", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_metal_rate_updated_by")
   bullion_swap_charge                      bullion_swap_charge[]
 
@@ -2390,12 +2393,13 @@ model delivery_party {
 }
 
 model weight_type {
-  id         Int      @id @default(autoincrement())
-  name       String   @unique(map: "uq_weight_type_name")
-  weight_g   Decimal  @db.Decimal(14, 4)
-  is_active  Boolean  @default(true)
-  created_at DateTime @default(now()) @db.Timestamptz(6)
-  updated_at DateTime @default(now()) @db.Timestamptz(6)
-  created_by Int?
-  updated_by Int?
+  id                 Int                  @id @default(autoincrement())
+  name               String               @unique(map: "uq_weight_type_name")
+  weight_g           Decimal              @db.Decimal(14, 4)
+  is_active          Boolean              @default(true)
+  created_at         DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime             @default(now()) @db.Timestamptz(6)
+  created_by         Int?
+  updated_by         Int?
+  bullion_metal_rate bullion_metal_rate[]
 }

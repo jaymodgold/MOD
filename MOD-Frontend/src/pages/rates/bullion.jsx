@@ -25,9 +25,18 @@ const METALS = [
   { metal: 'gold', fineness: '999.9' },
   { metal: 'silver', fineness: '999.0' },
 ];
-const UNITS = Object.keys(GRAMS_PER_UNIT);
+const OLD_UNITS = ['ounce', 'tola', 'kg'];
 const RATE_RE = /^\d+(\.\d{1,4})?$/;
 const fmt = (n, d = 2) => Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// The rate is typed for a weight type from Setup (a number of grams), or for 1 gram. Choice values:
+// 'gram', 'w<id>' (a weight type) and, only while no weight type exists, the old units. The rate per
+// gram is the typed rate divided by the grams of the choice.
+const gramsOf = (choice, weights) => (choice.startsWith('w') ? Number(weights.find((w) => 'w' + w.id === choice)?.weight_g ?? 1) : GRAMS_PER_UNIT[choice]);
+
+function useWeights() {
+  return useQuery({ queryKey: ['weight-types', 'active'], queryFn: async () => (await api('/weight-types?status=active&page_size=200')).data, staleTime: 60_000 });
+}
 
 function useScopes() {
   const { user } = useAuth();
@@ -53,11 +62,11 @@ function useLast(metal, scope, currency) {
   });
 }
 
-function SheetRow({ m, scope, currency, row, onChange, readOnly, card }) {
+function SheetRow({ m, scope, currency, row, onChange, readOnly, card, weights }) {
   const { t } = useTranslation();
   const last = useLast(m.metal, scope, currency).data;
   // Compare in the unit being typed, through the per-gram value.
-  const g = GRAMS_PER_UNIT[row.unit];
+  const g = gramsOf(row.unit, weights);
   const lastBuy = last ? Number(last.buy_per_gram) * g : null;
   const lastSell = last ? Number(last.sell_per_gram) * g : null;
   const diff = (typed, prev) => (RATE_RE.test(typed) && prev != null ? Number(typed) - prev : null);
@@ -74,29 +83,41 @@ function SheetRow({ m, scope, currency, row, onChange, readOnly, card }) {
   );
   const unit = (
     <Select value={row.unit} onValueChange={(v) => onChange({ ...row, unit: v })} disabled={readOnly}>
-      <SelectTrigger className="w-28" aria-label={t('metal.unitFor', { metal: name })}>
+      <SelectTrigger className="w-44" aria-label={t('metal.unitFor', { metal: name })}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {UNITS.map((u) => (
-          <SelectItem key={u} value={u}>
-            {t(`metal.units.${u}`)}
+        <SelectItem value="gram">{t('metal.units.gram')}</SelectItem>
+        {weights.map((w) => (
+          <SelectItem key={w.id} value={'w' + w.id}>
+            {w.name} ({fmt(w.weight_g, 4).replace(/\.?0+$/, '')} g)
           </SelectItem>
         ))}
+        {!weights.length &&
+          OLD_UNITS.map((u) => (
+            <SelectItem key={u} value={u}>
+              {t(`metal.units.${u}`)}
+            </SelectItem>
+          ))}
       </SelectContent>
     </Select>
   );
   const input = (k) => (
-    <Input
-      inputMode="decimal"
-      className={cn('tabular-nums', card ? 'w-full' : 'w-32')}
-      aria-label={t(`metal.${k}For`, { metal: name })}
-      aria-invalid={!!row[k] && !RATE_RE.test(row[k])}
-      value={row[k]}
-      disabled={readOnly}
-      placeholder={k === 'buy' ? (lastBuy != null ? fmt(lastBuy) : '') : lastSell != null ? fmt(lastSell) : ''}
-      onChange={(e) => onChange({ ...row, [k]: e.target.value.trim() })}
-    />
+    <>
+      <Input
+        inputMode="decimal"
+        className={cn('tabular-nums', card ? 'w-full' : 'w-32')}
+        aria-label={t(`metal.${k}For`, { metal: name })}
+        aria-invalid={!!row[k] && !RATE_RE.test(row[k])}
+        value={row[k]}
+        disabled={readOnly}
+        placeholder={k === 'buy' ? (lastBuy != null ? fmt(lastBuy) : '') : lastSell != null ? fmt(lastSell) : ''}
+        onChange={(e) => onChange({ ...row, [k]: e.target.value.trim() })}
+      />
+      {g !== 1 && RATE_RE.test(row[k]) && Number(row[k]) > 0 && (
+        <p className="mt-1 text-xs tabular-nums text-muted-foreground">{t('metal.perGram', { value: fmt(Number(row[k]) / g, 4) })}</p>
+      )}
+    </>
   );
   const lastRate = last ? (
     <>
@@ -168,6 +189,7 @@ function SheetRow({ m, scope, currency, row, onChange, readOnly, card }) {
 
 function RateSheet({ manage, scopes }) {
   const { t } = useTranslation();
+  const weights = useWeights().data ?? [];
   const phone = usePhone();
   const qc = useQueryClient();
   const base = scopes.currencies.find((c) => c.is_base)?.code;
@@ -191,7 +213,8 @@ function RateSheet({ manage, scopes }) {
             metal: m.metal,
             location_id: office ? office.id : null,
             currency_code: currency,
-            rate_unit: rows[m.metal].unit,
+            rate_unit: rows[m.metal].unit.startsWith('w') ? 'gram' : rows[m.metal].unit,
+            ...(rows[m.metal].unit.startsWith('w') && { weight_type_id: Number(rows[m.metal].unit.slice(1)) }),
             rate_session: session,
             buy_rate: rows[m.metal].buy,
             sell_rate: rows[m.metal].sell,
@@ -262,6 +285,7 @@ function RateSheet({ manage, scopes }) {
             currency={currency}
             row={rows[m.metal]}
             readOnly={!manage}
+            weights={weights}
             onChange={(r) => setRows({ ...rows, [m.metal]: r })}
           />
         );
@@ -327,7 +351,7 @@ function History({ scopes }) {
     { key: 'session', label: t('metal.col.session'), render: (r) => t(`metal.session.${r.rate_session}`) },
     { key: 'metal', label: t('metal.col.metal'), render: (r) => t(`metal.${r.metal}`) },
     { key: 'scope', label: t('metal.scope'), tablet: false, render: (r) => r.location?.name ?? t('metal.companyRate') },
-    { key: 'unit', label: t('metal.col.unit'), render: (r) => t(`metal.units.${r.rate_unit}`) },
+    { key: 'unit', label: t('metal.col.unit'), render: (r) => (r.weight_type ? `${r.weight_type.name} (${fmt(r.rate_weight_g, 4).replace(/\.?0+$/, '')} g)` : t(`metal.units.${r.rate_unit}`)) },
     { key: 'buy', label: t('metal.col.buy'), className: 'text-right tabular-nums', render: (r) => fmt(r.buy_rate, 4) },
     { key: 'sell', label: t('metal.col.sell'), className: 'text-right tabular-nums', render: (r) => fmt(r.sell_rate, 4) },
     { key: 'by', label: t('rates.enteredBy'), tablet: false, render: (r) => (r.created_by ? `${r.created_by.first_name} ${r.created_by.last_name}` : '—') },

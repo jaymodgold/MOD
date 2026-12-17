@@ -12,6 +12,7 @@ export const rateBody = z.object({
   location_id: z.coerce.number().int().positive().nullish(), // empty = company rate
   currency_code: currencyCode,
   rate_unit: z.enum(['gram', 'ounce', 'tola', 'kg']),
+  weight_type_id: z.coerce.number().int().positive().nullish(), // the rate is for this weight type (Setup); its grams are copied onto the rate
   rate_session: session,
   buy_rate: positiveRate,
   sell_rate: positiveRate,
