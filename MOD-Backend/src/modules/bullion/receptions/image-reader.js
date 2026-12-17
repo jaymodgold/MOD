@@ -5,10 +5,6 @@
 // the New reception form opens filled in, the user checks and corrects every value, then saves as usual.
 // Prices, bases and amounts on the paper are not reception data; they come back as `notes`.
 import { Router } from 'express';
-import Anthropic from '@anthropic-ai/sdk';
-import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
-import multer from 'multer';
 import { z } from 'zod';
 import { env } from '../../../config/env.js';
 import { prisma } from '../../../config/prisma.js';
@@ -16,11 +12,10 @@ import { signedIn } from '../../../middlewares/auth.js';
 import { requirePermission } from '../../../middlewares/permission.js';
 import { PERMISSIONS } from '../../../permissions/permissions.js';
 import { writeAudit } from '../../../utils/audit.js';
-import { AppError, badRequest } from '../../../utils/errors.js';
+import { aiLimiter, contentOf, readFilesFrom, readStructured, setAiClient, sniff } from '../../../utils/ai.js';
+import { badRequest } from '../../../utils/errors.js';
 
-const MAX_FILES = 6;
-const MAX_FILE_BYTES = 5 * 1024 * 1024; // the API takes images up to 5 MB each
-const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
+export { setAiClient, sniff };
 
 // ---- what Claude must return ----------------------------------------------------------------------
 
@@ -76,49 +71,12 @@ Rules:
 
 // ---- the model call -------------------------------------------------------------------------------
 
-let client = null;
-/** For tests: replace the Claude client with a fake. */
-export function setAiClient(fake) {
-  client = fake;
-}
-function getClient() {
-  if (client) return client;
-  if (!env.ANTHROPIC_API_KEY) {
-    throw new AppError(503, 'AI_NOT_CONFIGURED', 'Reading images is not switched on yet: the Claude API key is missing on the server.');
-  }
-  client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 120_000 });
-  return client;
-}
-
-async function askClaude(files) {
-  const content = files.map((f) =>
-    f.kind === 'pdf'
-      ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: f.buffer.toString('base64') } }
-      : { type: 'image', source: { type: 'base64', media_type: f.mime, data: f.buffer.toString('base64') } }
-  );
-  content.push({ type: 'text', text: 'Read this delivery and fill in the draft.' });
-  let res;
-  try {
-    res = await getClient().beta.messages.parse({
-      model: env.AI_MODEL,
-      max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      system: SYSTEM,
-      output_config: { effort: env.AI_EFFORT, format: zodOutputFormat(readingSchema) },
-      messages: [{ role: 'user', content }],
-    });
-  } catch (err) {
-    if (err instanceof AppError) throw err;
-    if (err?.status === 429) throw new AppError(429, 'AI_BUSY', 'The reading service is busy. Try again in a minute.');
-    if (err?.status === 401 || err?.status === 403) throw new AppError(503, 'AI_NOT_CONFIGURED', 'The Claude API key on the server was refused.');
-    console.error('Claude image reading failed:', err?.status, err?.message);
-    throw new AppError(502, 'AI_FAILED', 'The image could not be read. Try again, or enter the reception by hand.');
-  }
-  if (res.stop_reason === 'refusal') throw new AppError(422, 'AI_REFUSED', 'The image could not be read. Enter the reception by hand.');
-  if (!res.parsed_output) throw new AppError(502, 'AI_FAILED', 'The image could not be read. Try again, or enter the reception by hand.');
-  return { reading: res.parsed_output, usage: res.usage, model: res.model ?? env.AI_MODEL };
-}
+/** Reads files into a raw reading (used by the route and by the real-paper test script). */
+export const askClaude = async (files) => {
+  const content = [...contentOf(files), { type: 'text', text: 'Read this delivery and fill in the draft.' }];
+  const { parsed, usage, model } = await readStructured({ system: SYSTEM, content, schema: readingSchema });
+  return { reading: parsed, usage, model };
+};
 
 // ---- turning the reading into a draft -------------------------------------------------------------
 
@@ -246,50 +204,12 @@ export function buildDraft(reading, matches) {
   };
 }
 
-// ---- files ----------------------------------------------------------------------------------------
-
-/** The real type from the first bytes (the browser's label is not trusted). */
-export function sniff(buf) {
-  if (buf.length < 12) return null;
-  if (buf[0] === 0x89 && buf.toString('latin1', 1, 4) === 'PNG') return { kind: 'image', mime: 'image/png' };
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { kind: 'image', mime: 'image/jpeg' };
-  if (buf.toString('latin1', 0, 4) === 'GIF8') return { kind: 'image', mime: 'image/gif' };
-  if (buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') return { kind: 'image', mime: 'image/webp' };
-  if (buf.toString('latin1', 0, 4) === '%PDF') return { kind: 'pdf', mime: 'application/pdf' };
-  return null;
-}
-
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES, files: MAX_FILES } });
-const uploadFiles = (req, res, next) =>
-  upload.array('files', MAX_FILES)(req, res, (err) => {
-    if (!err) return next();
-    if (err.code === 'LIMIT_FILE_SIZE') return next(badRequest('FILE_TOO_BIG', 'Each image can be at most 5 MB. Take the photo at a lower size.'));
-    if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') return next(badRequest('TOO_MANY_FILES', `Send at most ${MAX_FILES} images at a time.`));
-    return next(badRequest('UPLOAD_FAILED', err.message));
-  });
-
 // ---- route (mounted at /bullion/receptions/read-image, before the reception routes) ---------------
-
-const limiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: env.AI_READ_LIMIT_PER_HOUR,
-  standardHeaders: true,
-  legacyHeaders: false,
-  keyGenerator: (req) => (req.user ? `u${req.user.id}` : ipKeyGenerator(req.ip)),
-  handler: (_req, res) => res.status(429).json({ error: { code: 'AI_LIMIT', message: 'Too many images read this hour. Try again later.' } }),
-});
 
 const router = Router();
 router.use(signedIn);
-router.post('/', requirePermission(PERMISSIONS.BULLION_RECEPTION_MANAGE, 'bullion'), limiter, uploadFiles, async (req, res) => {
-  const raw = req.files ?? [];
-  if (!raw.length) throw badRequest('NO_FILES', 'Choose at least one image.');
-  if (raw.reduce((t, f) => t + f.size, 0) > MAX_TOTAL_BYTES) throw badRequest('FILE_TOO_BIG', 'The images are too big together (20 MB at most).');
-  const files = raw.map((f) => {
-    const type = sniff(f.buffer);
-    if (!type) throw badRequest('BAD_FILE_TYPE', `${f.originalname}: use a JPG, PNG, WEBP or GIF picture, or a PDF.`);
-    return { ...type, buffer: f.buffer, name: f.originalname };
-  });
+router.post('/', requirePermission(PERMISSIONS.BULLION_RECEPTION_MANAGE, 'bullion'), aiLimiter(), ...readFilesFrom({ maxFiles: 6, maxPdfMb: 20 }), async (req, res) => {
+  const files = req.readFiles;
   const { reading, usage, model } = await askClaude(files);
   const matches = await matchParties([reading.party_name, reading.issuer_name], reading.party_phone);
   const draft = buildDraft(reading, matches);

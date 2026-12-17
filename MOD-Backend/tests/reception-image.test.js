@@ -270,6 +270,32 @@ describe('checks and failures', () => {
   });
 });
 
+describe('the reason is told when Claude cannot be used', () => {
+  const apiError = (status, message) => Object.assign(new Error(message), { status, name: 'APIError', error: { error: { message } } });
+  test('a refused request, an unknown model, no credit, a busy service and an empty answer each say what happened', async () => {
+    const fresh = await t.login(await t.user({ roles: [['INVENTORY_MANAGER', 'bullion']], location_id: bko.id })); // its own hourly limit
+    // an earlier test removed the fake client to test "no key"; put one back
+    setAiClient({ beta: { messages: { parse: async (req) => (calls.push(req), answer instanceof Error ? Promise.reject(answer) : answer) } } });
+    reset(apiError(400, 'output_config.format: unsupported schema'));
+    let r = await read(fresh);
+    assert.equal(r.body.error.code, 'AI_REQUEST');
+    assert.match(r.body.error.message, /unsupported schema/);
+    reset(apiError(404, 'model: claude-opus-5-5'));
+    r = await read(fresh);
+    assert.equal(r.body.error.code, 'AI_MODEL');
+    assert.match(r.body.error.message, /claude-opus-5-5/);
+    reset(apiError(400, 'Your credit balance is too low to access the Anthropic API.'));
+    r = await read(fresh);
+    assert.equal(r.body.error.code, 'AI_NO_CREDIT');
+    reset(apiError(529, 'Overloaded'));
+    assert.equal((await read(fresh)).body.error.code, 'AI_BUSY');
+    reset({ stop_reason: 'max_tokens', parsed_output: null, usage: {} });
+    r = await read(fresh);
+    assert.equal(r.body.error.code, 'AI_FAILED');
+    assert.match(r.body.error.message, /Claude stopped: max_tokens/);
+  });
+});
+
 describe('helpers', () => {
   test('sniff trusts the bytes, not the name', () => {
     assert.equal(sniff(png()).mime, 'image/png');
