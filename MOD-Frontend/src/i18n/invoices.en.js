@@ -22,6 +22,7 @@ export default {
     supplier: "Supplier",
     typeCol: "Type",
     pricing: "Pricing",
+    pricingMode: "Pricing mode",
     fineG: "Fine g",
     unfixedG: "Unfixed g",
     total: "Total",

@@ -25,6 +25,8 @@ describe('Stitch search wording', () => {
     ['transfer.search', 'Filter stock code...'],
     ['lab.remarksHint', 'Enter assay observations or sample notes...'],
     ['swap.emptyDefault', 'Leave empty to use default'],
+    ['invoices.pricingMode', 'Pricing mode'],
+    ['lab.dropFiles', 'Click to upload or drag and drop PDF, PNG or JPG up to 10 MB'],
   ];
   it.each(en)('%s reads as in Stitch', (key, text) => {
     expect(i18n.t(key, { lng: 'en' })).toBe(text);

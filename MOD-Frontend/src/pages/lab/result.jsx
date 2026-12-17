@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ArrowLeft, Paperclip, Printer, X } from 'lucide-react';
+import { ArrowLeft, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { previewTest } from '../reception/calc';
+import { PickFiles } from '../reception/pick-files';
 
 // Lab result for one queued piece (Stitch "Lab work queue" right side / "Lab result (phone)").
 // Reports are never edited: a retest is a new report. Empty values show in grey what the server
@@ -67,7 +68,6 @@ function Summary({ title, gross, purity, fine }) {
 export function ResultForm({ piece, onBack, onSaved, canEdit }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const fileInput = useRef(null);
   const [files, setFiles] = useState([]);
   const metal = piece.reception.metal;
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm({ defaultValues: blank });
@@ -206,29 +206,7 @@ export function ResultForm({ piece, onBack, onSaved, canEdit }) {
 
         <div className="space-y-2">
           <p className="text-sm font-medium">{t('lab.reportFile')}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-              <Paperclip /> {t('lab.addFile')}
-            </Button>
-            <input
-              ref={fileInput}
-              type="file"
-              multiple
-              accept=".pdf,.jpg,.jpeg,.png"
-              className="sr-only"
-              aria-label={t('files.choose')}
-              onChange={(e) => (setFiles((f) => [...f, ...e.target.files]), (e.target.value = ''))}
-            />
-            {files.map((f, i) => (
-              <span key={`${f.name}-${i}`} className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs">
-                {f.name}
-                <button type="button" aria-label={t('files.remove', { name: f.name })} onClick={() => setFiles((x) => x.filter((_, j) => j !== i))}>
-                  <X className="size-3" />
-                </button>
-              </span>
-            ))}
-            <span className="text-xs text-muted-foreground">{t('files.types', { mb: 10 })}</span>
-          </div>
+          <PickFiles files={files} onChange={setFiles} text={t('lab.dropFiles')} />
         </div>
         <Field id="remarks" label={t('reception.remarks')}>
           <Textarea id="remarks" rows={2} placeholder={t('lab.remarksHint')} {...register('remarks')} />

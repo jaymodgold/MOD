@@ -243,9 +243,9 @@ function InvoiceForm() {
                 <Segmented label={t('reception.metal')} value={field.value} onChange={isNew ? (v) => (field.onChange(v), setRows([])) : () => {}} options={['gold', 'silver'].map((m) => ({ value: m, label: t(`metal.${m}`) }))} />
               )} />
             </Field>
-            <Field id="pricing_type" label={t('invoices.pricing')} hint={isNew ? undefined : t('reception.fixed')}>
+            <Field id="pricing_type" label={t('invoices.pricingMode')} hint={isNew ? undefined : t('reception.fixed')}>
               <Controller name="pricing_type" control={control} render={({ field }) => (
-                <Segmented label={t('invoices.pricing')} value={field.value} onChange={isNew ? field.onChange : () => {}} options={['fixed', 'unfixed'].map((p) => ({ value: p, label: t(`invoices.pricingType.${p}`) }))} />
+                <Segmented label={t('invoices.pricingMode')} value={field.value} onChange={isNew ? field.onChange : () => {}} options={['fixed', 'unfixed'].map((p) => ({ value: p, label: t(`invoices.pricingType.${p}`) }))} />
               )} />
             </Field>
             <Field id="party_id" label={sale ? t('invoices.customer') : t('invoices.supplier')} error={errors.party_id?.message} hint={!isNew && Number(inv?.fixed_weight_g ?? 0) > 0 ? t('invoices.partyLocked') : undefined}>

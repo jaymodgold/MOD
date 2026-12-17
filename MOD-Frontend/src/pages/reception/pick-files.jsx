@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
 
-export function PickFiles({ files, onChange }) {
+export function PickFiles({ files, onChange, text }) {
   const { t } = useTranslation();
   const input = useRef(null);
   const [over, setOver] = useState(false);
@@ -26,7 +26,7 @@ export function PickFiles({ files, onChange }) {
         className={cn('flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-3 text-sm text-muted-foreground transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', over && 'border-primary bg-primary/5')}
       >
         <FileUp className="size-4" />
-        {t('reception.dropFiles')}
+        {text ?? t('reception.dropFiles')}
         <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" aria-label={t('files.choose')} onChange={(e) => (add(e.target.files), (e.target.value = ''))} />
       </div>
       {files.length > 0 && (

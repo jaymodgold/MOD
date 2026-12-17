@@ -25,6 +25,7 @@ export default {
     externalLab: 'External lab name',
     externalHint: 'Leave empty if tested here',
     remarksHint: 'Enter assay observations or sample notes...',
+    dropFiles: 'Click to upload or drag and drop PDF, PNG or JPG up to 10 MB',
     f: {
       gross_weight_g: 'Gross g', net_weight_g: 'Net g', water_weight_g: 'Weight in water g', density: 'Density', purity_pct: 'Purity %',
       karat: 'Karat', fine_weight_g: 'Fine g', silver_pct: 'Silver %', copper_pct: 'Copper %', other_metals_pct: 'Other %',
