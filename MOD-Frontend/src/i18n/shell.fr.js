@@ -48,6 +48,7 @@ export default {
     offices: 'Agences',
     departments: 'Départements',
     labs: 'Laboratoires',
+    'weight-types': 'Types de poids',
     'delivery-parties': 'Livreurs et destinataires',
     'ledger-import': 'Import du registre',
     currencies: 'Devises',

@@ -48,6 +48,7 @@ export default {
     offices: 'Offices',
     departments: 'Departments',
     labs: 'Laboratories',
+    'weight-types': 'Weight types',
     'delivery-parties': 'Delivery parties',
     'ledger-import': 'Ledger import',
     currencies: 'Currencies',

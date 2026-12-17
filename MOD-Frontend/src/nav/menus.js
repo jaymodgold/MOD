@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, BadgeCheck, ScanLine, FlaskConical, ReceiptText, Scale, Banknote, Landmark, BookOpen,
   ArrowLeftRight, Archive, Truck, Flame, TrendingUp, Users, Headset, UserCog, Building2, Coins,
-  ShoppingCart, PenTool, Wrench, Recycle, Undo2, ShoppingBag, Package, ClipboardCheck, Tags, Network, Microscope, FileBarChart, DatabaseBackup } from 'lucide-react';
+  ShoppingCart, PenTool, Wrench, Recycle, Undo2, ShoppingBag, Package, ClipboardCheck, Tags, Network, Ruler, Microscope, FileBarChart, DatabaseBackup } from 'lucide-react';
 
 // Sidebar menus per module, as in the Stitch dashboards. `perm` hides an item from users
 // without that permission in the module. Paths are /<module>/<key>.
@@ -20,7 +20,7 @@ const setup = (rates) => ({
     { key: 'users', icon: UserCog, perm: 'users.manage' },
     { key: 'offices', icon: Building2, perm: 'setup.view' },
     { key: 'departments', icon: Network, perm: 'setup.view' },
-    ...(rates === 'bullion.rates.view' ? [{ key: 'labs', icon: Microscope, perm: 'labs.view' }, { key: 'delivery-parties', icon: Truck, perm: 'bullion.stock.view' }, { key: 'ledger-import', icon: DatabaseBackup, perm: 'users.manage', admin: true }] : []),
+    ...(rates === 'bullion.rates.view' ? [{ key: 'labs', icon: Microscope, perm: 'labs.view' }, { key: 'weight-types', icon: Ruler, perm: 'weight_types.view' }, { key: 'delivery-parties', icon: Truck, perm: 'bullion.stock.view' }, { key: 'ledger-import', icon: DatabaseBackup, perm: 'users.manage', admin: true }] : []),
     { key: 'currencies', icon: Coins, perm: 'setup.view' },
   ],
 });

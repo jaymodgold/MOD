@@ -15,6 +15,7 @@ import auditRoutes from './modules/shared/audit/audit.routes.js';
 import partiesRoutes from './modules/shared/parties/parties.routes.js';
 import agentsRoutes from './modules/shared/agents/agents.routes.js';
 import labsRoutes from './modules/shared/labs/labs.js';
+import weightTypeRoutes from './modules/shared/weight-types/weight-types.js';
 import deliveryPartyRoutes from './modules/shared/delivery-parties/delivery-parties.js';
 import bullionDeliveryRoutes from './modules/bullion/stock/deliveries.js';
 import { currenciesRouter, exchangeRatesRouter } from './modules/shared/currencies/currencies.routes.js';
@@ -77,6 +78,7 @@ export function createApp() {
   api.use('/dashboard', dashboardRoutes);
   api.use('/agents', agentsRoutes);
   api.use('/labs', labsRoutes);
+  api.use('/weight-types', weightTypeRoutes);
   api.use('/delivery-parties', deliveryPartyRoutes);
   api.use('/currencies', currenciesRouter);
   api.use('/exchange-rates', exchangeRatesRouter);

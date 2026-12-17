@@ -2388,3 +2388,14 @@ model delivery_party {
   user_delivery_party_created_byTouser                              user?              @relation("delivery_party_created_byTouser", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_delivery_party_created_by")
   user_delivery_party_updated_byTouser                              user?              @relation("delivery_party_updated_byTouser", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_delivery_party_updated_by")
 }
+
+model weight_type {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique(map: "uq_weight_type_name")
+  weight_g   Decimal  @db.Decimal(14, 4)
+  is_active  Boolean  @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_by Int?
+  updated_by Int?
+}
