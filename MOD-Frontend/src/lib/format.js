@@ -14,17 +14,6 @@ export function grams(value, digits = 3) {
   return new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(value ?? 0));
 }
 
-/** Troy ounces: at least 2, at most 4 decimals ("100.00", "40.5" shows as "40.50", "0.3333"). */
-export function ounces(value) {
-  return new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(Number(value ?? 0));
-}
-
-/** A rate per ounce keeps up to 4 decimals ("USD 2,652.1667"); money() would cut it to 2. */
-export function rate(value, currency) {
-  const text = ounces(value);
-  return currency ? `${currency} ${text}` : text;
-}
-
 export function count(value) {
   return new Intl.NumberFormat(locale()).format(Number(value ?? 0));
 }

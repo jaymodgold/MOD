@@ -31,7 +31,6 @@ export default {
     reception: 'Réception',
     lab: 'Rapports labo',
     invoices: 'Factures',
-    'metal-lots': 'Lots de métal',
     fixing: 'Fixation des prix',
     payments: 'Paiements',
     'cash-bank': 'Caisse & banque',

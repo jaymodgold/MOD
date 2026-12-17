@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, BadgeCheck, ScanLine, FlaskConical, ReceiptText, Scale, Banknote, Landmark, BookOpen,
   ArrowLeftRight, Archive, Truck, Flame, TrendingUp, Users, Headset, UserCog, Building2, Coins,
-  ShoppingCart, PenTool, Wrench, Recycle, Undo2, ShoppingBag, Package, ClipboardCheck, Tags, Network, Layers, Microscope, FileBarChart, DatabaseBackup } from 'lucide-react';
+  ShoppingCart, PenTool, Wrench, Recycle, Undo2, ShoppingBag, Package, ClipboardCheck, Tags, Network, Microscope, FileBarChart, DatabaseBackup } from 'lucide-react';
 
 // Sidebar menus per module, as in the Stitch dashboards. `perm` hides an item from users
 // without that permission in the module. Paths are /<module>/<key>.
@@ -35,7 +35,6 @@ export const MENUS = {
         { key: 'lab', icon: FlaskConical, perm: 'bullion.reception.view' },
         { key: 'invoices', icon: ReceiptText, perm: 'bullion.invoice.view' },
         { key: 'fixing', icon: Scale, perm: 'bullion.fixing.view' },
-        { key: 'metal-lots', icon: Layers, perm: 'bullion.lot.view' },
       ],
     },
     {

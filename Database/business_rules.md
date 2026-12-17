@@ -804,12 +804,6 @@ Full accounting (chart of accounts, journals) is not included.
   and must be added again. Balances in the list and on the profile come from the current
   module's ledger, money per currency (never converted), positive when they owe us.
 
-### Metal lots (decided 2026-12-17, piece B21)
-- A metal lot records metal in troy ounces (1 oz = 31.1034768 g) with one or more rate lines (ounces and rate per ounce each). Total ounces, average rate and value are worked out from the lines.
-- Part of a lot can be given to suppliers/customers as a share in ounces. The shares may not add up to more than the lot; the rest stays free. A party can be on many lots, and a lot can have many parties.
-- A lot is a record only: it does not move stock, invoices, payments or the party ledger. It can be edited while open and is cancelled with a reason. Numbered <OFFICE>-ML-<year>-00001.
-- Accounts, Finance Manager and Admin create and edit lots (no approval); Inventory roles can view their own office.
-
 ## 5. Roles and approvals
 
 | Role | Sees | Creates and edits | Approves |

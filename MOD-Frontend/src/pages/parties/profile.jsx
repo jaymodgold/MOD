@@ -12,14 +12,13 @@ import { PartySwap } from '../swap/settings';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { grams, money, ounces, rate, shortDate } from '@/lib/format';
+import { grams, money, shortDate } from '@/lib/format';
 import { InvoiceStatus } from '../invoices/parts';
 import { cn } from '@/lib/utils';
 import { usePhone } from '@/lib/use-media';
 import { ApprovalBadge, Signed } from './parts';
 import { entries, LEDGER_PERM } from './helpers';
 import { Table } from '../setup/common';
-import { LotStatus } from '../lots/list';
 
 // Supplier/customer profile from the Stitch design ("MOD Gold — Supplier profile"): balance cards,
 // Unfixed grams (bullion), Edit and Print statement; tabs Details, Ledger, Invoices, Payments, Swap settings.
@@ -247,23 +246,6 @@ function PartyInvoices({ partyId }) {
   return <Table columns={columns} rows={q.data ?? []} loading={q.isPending} empty={t('invoices.empty')} onRowClick={(i) => navigate(`/bullion/invoices/${i.id}`)} rowLabel={(i) => i.invoice_no} />;
 }
 
-/** The metal lots this party is on (newest first) with its own share in ounces; opens each lot. */
-function PartyLots({ partyId }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const q = useQuery({ queryKey: ['lots', 'list', 'party', partyId], queryFn: async () => (await api(`/bullion/metal-lots?party_id=${partyId}&page_size=50`)).data });
-  const columns = [
-    { key: 'no', label: t('lot.no'), title: true, render: (l) => <span className="font-medium">{l.lot_no}</span> },
-    { key: 'date', label: t('lot.date'), render: (l) => shortDate(l.lot_date) },
-    { key: 'metal', label: t('lot.metal'), tablet: false, render: (l) => t(`metal.${l.metal}`) },
-    { key: 'oz', label: t('lot.oz'), tablet: false, className: 'text-right tabular-nums', render: (l) => ounces(l.totals.weight_oz) },
-    { key: 'avg', label: t('lot.avgRate'), className: 'text-right tabular-nums', render: (l) => rate(l.totals.average_rate_per_oz, l.currency_code) },
-    { key: 'share', label: t('lot.partyShare'), className: 'text-right tabular-nums', render: (l) => ounces(l.party_weight_oz) },
-    { key: 'status', label: t('setup.status'), render: (l) => <LotStatus status={l.status} /> },
-  ];
-  return <Table columns={columns} rows={q.data ?? []} loading={q.isPending} empty={t('lot.noLotsOfParty')} onRowClick={(l) => navigate(`/bullion/metal-lots/${l.id}`)} rowLabel={(l) => l.lot_no} />;
-}
-
 /** The party's bullion payments (newest first), opening each one. */
 function PartyPayments({ partyId }) {
   const { t } = useTranslation();
@@ -291,7 +273,6 @@ export default function PartyProfile() {
   const swap = module === 'bullion' && can(user, 'bullion', 'bullion.swap.view');
   const docs = module === 'bullion' && can(user, 'bullion', 'bullion.invoice.view');
   const pays = module === 'bullion' && can(user, 'bullion', 'bullion.payment.view');
-  const lots = module === 'bullion' && can(user, 'bullion', 'bullion.lot.view');
   const unfixedQ = useQuery({
     queryKey: ['parties', 'unfixed', id],
     queryFn: async () => {
@@ -362,7 +343,6 @@ export default function PartyProfile() {
           {ledger && <TabsTrigger value="ledger">{t('parties.ledger')}</TabsTrigger>}
           {docs && <TabsTrigger value="invoices">{t('nav.invoices')}</TabsTrigger>}
           {pays && <TabsTrigger value="payments">{t('nav.payments')}</TabsTrigger>}
-          {lots && <TabsTrigger value="lots">{t('lot.lotsOfParty')}</TabsTrigger>}
           {swap && <TabsTrigger value="swap">{t('parties.swapSettings')}</TabsTrigger>}
         </TabsList>
         {docs && (
@@ -373,11 +353,6 @@ export default function PartyProfile() {
         {pays && (
           <TabsContent value="payments" className="pt-4">
             <PartyPayments partyId={party.id} />
-          </TabsContent>
-        )}
-        {lots && (
-          <TabsContent value="lots" className="pt-4">
-            <PartyLots partyId={party.id} />
           </TabsContent>
         )}
         {swap && (

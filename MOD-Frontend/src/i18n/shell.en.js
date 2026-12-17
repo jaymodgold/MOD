@@ -31,7 +31,6 @@ export default {
     reception: 'Reception',
     lab: 'Lab reports',
     invoices: 'Invoices',
-    'metal-lots': 'Metal lots',
     fixing: 'Price fixing',
     payments: 'Payments',
     'cash-bank': 'Cash & bank',
