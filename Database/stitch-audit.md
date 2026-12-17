@@ -33,6 +33,12 @@ Only two things were wording or a control: the invoice form label **"Pricing mod
 ### Swap, transfer and refining headings (commit `d13498c`)
 Checked first against all our code: several flagged texts were false alarms (for example Inventory's "Gold · Bar (g)" columns already exist, built from two words). **Changed:** Swap waiting charges "AM/PM rate per g" and "Swap % yearly"; Swap rates "Long % p.a.", "Short % p.a." and "Effective date"; Transfers list "Date", "Sent weight g", "Received weight g" and "Status"; Refining list "Silver recovered g"; French equivalents. **Kept on purpose:** Refining "Input / Output / Loss fine g" (more exact than Stitch's "g"); the transfer print note and detail "Metal · type". **Not wording, not changed:** Swap positions columns Free days left and Today's expected charge, the "New swap" and "Daily charges" buttons; the Rate change history table with "Changed by"; Swap history "Decided by"; Transfers as one row per transfer with separate From and To columns (ours is one row per piece); Confirm arrival "Report a problem"; Inventory "Refiner" column; Refining job "New stock code".
 
+### Print headers (commit `0b1bb88`)
+The flag "MOD Gold and Jewellery" on every print screen was a **false alarm**: all printed pages already show the logo and that name (the text lives in the reception texts, which the check did not search for those screens). **Changed:** payment receipt: heading "Invoices covered" above the table, first column "Invoice number", last column "Balance remaining"; fixing confirmation: heading "Invoices allocated", first column "Invoice number"; swap statement: column "Rate per g" (it had been changed to "AM/PM rate per g" by mistake in `d13498c`, which belongs to the waiting-charges table only); French equivalents. **Not changed, not wording:** the "Previously paid" and "Previously fixed g" columns (the earlier amounts depend on whether the payment or fixing was already approved, so a wrong number could print); the lab report as one wide row of results (ours is a vertical list); the reception slip piece columns (bars replaced pieces); the printed invoice, piece labels and the jewellery printouts (not built).
+
+### Wording groups: done
+All wording groups of this audit are now done: shared styles, reports, search placeholders, the invoice / reception piece group, swap / transfer / refining headings and print headers. What is left is **not wording** and waits for the owner's decisions: the structural report items, the printed invoice and its History tab, manual invoice lines, a reception draft state, new columns on swap positions and inventory, and the unbuilt jewellery screens.
+
 ## A. Style differences that affect many screens (shared parts)
 | Element | Stitch (most common) | Ours | Difference |
 |---|---|---|---|
@@ -81,7 +87,7 @@ Only wording differences that look real are listed. "Not in our code" means the 
 - **#48 Receptions**: placeholder: Search receptions by number, supplier... — **placeholder fixed** (`8fbd381`)
 - **#50 Reception piece panel**: column: Declared Net (g); column: Office Net (g); button: Save draft; button: Complete reception — not wording: the piece panel was replaced by bars (2026-12-11)
 - **#51 Lab work queue**: label: Click to upload or drag and drop PDF, PNG or JPG up to 10 MB; placeholder: Enter assay observations or sample notes... — **remarks placeholder fixed** (`8fbd381`); the upload text is still different — upload box **fixed** (`0220903`)
-- **#57 Print lab report**: title: MOD Gold and Jewellery
+- **#57 Print lab report**: title: MOD Gold and Jewellery — false alarm (the name is printed); the one-row results table is structure
 - **#64 Unfixed purchase invoice**: column: Gross g; column: Rate/g; column: Premium/g; button: Print; button: + Add line; button: History; button: Schedule fixing; label: Pricing mode — label "Pricing mode" **fixed** (`0220903`); the rest is features not built (see the section above)
 - **#65 Invoice line and margin history**: column: Reception / Piece; column: Gross (g); column: Rate/g; button: Export PDF; button: Post Invoice; button: + Add line — not wording: features not built (Export PDF, Post Invoice, manual lines)
 - **#67 New price fixing**: column: Allocate g
@@ -89,8 +95,8 @@ Only wording differences that look real are listed. "Not in our code" means the 
 - **#69 New payment**: column: Payment limit; column: Exchange rate; label: Counterparty type; label: Stock piece; filter: Select bar / piece...
 - **#70 Cash and bank**: column: Payment number
 - **#71 Party ledger**: column: Metal balance g; filter: All metals
-- **#73 Print payment receipt**: title: MOD Gold and Jewellery; column: Invoice number; column: Previously paid; column: Balance remaining
-- **#74 Print fixing confirmation**: title: MOD Gold and Jewellery; heading: Invoices allocated; column: Invoice number; column: Previously fixed g
+- **#73 Print payment receipt**: title: MOD Gold and Jewellery; column: Invoice number; column: Previously paid; column: Balance remaining — **headings and column names fixed** (`0b1bb88`); "Previously paid" not added (depends on approval state)
+- **#74 Print fixing confirmation**: title: MOD Gold and Jewellery; heading: Invoices allocated; column: Invoice number; column: Previously fixed g — **heading and column name fixed** (`0b1bb88`); "Previously fixed g" not added
 - **#83 Inventory**: column: Gold · Bar (g); column: Gold · Scrap (g); column: Gold · Sample (g); column: Silver · Bar (g); column: Silver · Scrap (g); column: Silver · Sample (g); column: Refiner; button: New transfer — false alarm for the Gold · Bar (g) columns (they exist); "Refiner" is new data
 - **#84 Stock piece details**: column: Metal & Type; button: + New Stock Piece
 - **#85 Transfers**: column: Sent weight g; column: Actions — **column headings fixed** (`d13498c`); one row per transfer and the From / To columns are structure
@@ -103,7 +109,7 @@ Only wording differences that look real are listed. "Not in our code" means the 
 - **#97 Swap positions**: column: Unfixed g; column: Free days left; column: Today's expected charge; button: New swap; button: Daily charges — not wording: new columns and buttons
 - **#98 Swap history**: column: Decided by — not wording: needs a "Decided by" column
 - **#99 Swap rates and party settings**: heading: Rate change; column: Long % p.a.; column: Short % p.a.; column: Effective date; column: Changed by; placeholder: Leave empty to use default — **placeholder fixed** (`8fbd381`) — **Long / Short % p.a. and Effective date fixed** (`d13498c`); the history table and "Changed by" are new data
-- **#100 Print swap statement**: title: MOD Gold and Jewellery
+- **#100 Print swap statement**: title: MOD Gold and Jewellery — false alarm (the name is printed); **"Rate per g" restored** (`0b1bb88`)
 - **#102 Swap history**: column: Decided by — not wording: needs a "Decided by" column
 - **#104 Jewellery stock (photos)**: placeholder: Scan tag or barcode... — placeholder **not fixed**: needs a new field or search, not wording
 - **#105 Jewellery weight stock**: column: Today's value; column: Actions; button: Export CSV; button: Stock adjustment; button: Reset; placeholder: Filter by office, category, metal...; filter: All categories — placeholder **not fixed**: needs a new field or search, not wording
