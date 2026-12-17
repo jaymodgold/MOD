@@ -19,7 +19,10 @@ The owner's rule: every screen must look the same as its Stitch design (project 
 | Built screens with at least one difference | 84 (desktop 48, tablet 23, phone 13) |
 
 ## Fixed on 2026-12-17 (commit `51abe3d`)
-The shared style differences below were fixed in the code: page title letter spacing (31 titles), table header padding `py-2.5`, 40px default buttons, inputs and selects, the radius steps (4px / 6px / 12px), and the Sign in for tablet and desktop. Left on purpose: table body weight and padding (Stitch is split about 50/50 on both). Not yet looked at in a browser. Rows below are marked **Fixed**. The wording differences in section D are **not** fixed yet.
+The shared style differences below were fixed in the code: page title letter spacing (31 titles), table header padding `py-2.5`, 40px default buttons, inputs and selects, the radius steps (4px / 6px / 12px), and the Sign in for tablet and desktop. Left on purpose: table body weight and padding (Stitch is split about 50/50 on both). Not yet looked at in a browser. Rows below are marked **Fixed**. Reports wording was fixed afterwards (commit `6000ba2`, see below); the other wording differences in section D are **not** fixed yet.
+
+### Reports wording fixed (commit `6000ba2`)
+Report centre title and subtitle; page titles "Bullion positions", "Bullion stock valuation", "Bullion profit and losses"; Stitch subtitles on Positions, Profit and losses, Cash and bank book, Daily closing and Audit log; buttons "Print / PDF" and "Excel"; filters "All parties / metals / offices / users / record types / actions"; one **Date range** control (Period on Profit and losses) instead of two date boxes; Positions columns Party, Long g, Short g, Net g; cash book column "Payment no"; Profit and losses "Line item", "Current / Previous period (currency)", headings "Profit and loss statement" and "Monthly breakdown", short month headers; audit log column "Record" and filter "Record type"; French equivalents. **Still different (structure or data, waiting for the owner's decision):** positions value/margin/swap columns; Purchases and sales as a grouped summary with chart; stock valuation market value and difference; Party balances with ageing; cash book Reset / Apply and Description; daily closing split into Sales and Purchases tables with opening / closing stock; the "Premiums & fees" label; the jewellery reports.
 
 ## A. Style differences that affect many screens (shared parts)
 | Element | Stitch (most common) | Ours | Difference |
@@ -97,15 +100,15 @@ Only wording differences that look real are listed. "Not in our code" means the 
 - **#105 Jewellery weight stock**: column: Today's value; column: Actions; button: Export CSV; button: Stock adjustment; button: Reset; placeholder: Filter by office, category, metal...; filter: All categories
 - **#107 Add many pieces**: heading: Batch defaults — applied to all rows; column: Tag no (auto)
 - **#109 Stock counts**: placeholder: Filter by count number or staff...
-- **#131 Report centre**: heading: Daily sales; heading: Stock and ageing
-- **#132 Report: bullion positions**: column: Provisional value; column: Margin held; column: Unpaid swap; button: Print / PDF; filter: All parties; filter: All metals
-- **#133 Report: purchases and sales**: heading: Bought vs. Sold (fine g); heading: Breakdown by Party; column: Purchases g; column: Avg buy rate; column: Purchase value; column: Sales g; column: Avg sell rate; column: Sales value; button: Print / PDF; label: Group by; filter: All parties; filter: All metals
-- **#134 Report: bullion stock valuation**: title: Bullion stock valuation; column: Market value; column: Difference; column: Uncosted unfixed g; button: Print / PDF; label: As of date; filter: All metals
-- **#135 Report: bullion profit and losses**: title: Bullion profit and losses; heading: Profit and loss statement; heading: Monthly breakdown; column: Line item; column: Premiums & fees; button: Print / PDF; filter: All metals
-- **#140 Report: party balances**: column: Gold g; column: Silver g; column: 0-30d; column: 31-60d; column: 61-90d; column: >90d; button: Print / PDF; label: Party type; label: As of date; filter: All modules; filter: All types
-- **#141 Report: cash and bank book**: heading: Cash & bank book; button: Print / PDF; button: Reset; button: Apply
-- **#142 Report: daily closing**: heading: Purchases and receptions; heading: Metal in and out in grams with closing stock; column: Channel; column: Net grams; column: Metal value; column: Making charges; column: Collected; column: Metal / Purity; column: Opening stock (g); column: Metal in (g); column: Metal out (g); column: Closing stock (g); button: Print / PDF
-- **#143 Report: audit log**: button: Print / PDF; filter: All users; filter: All record types; filter: All actions
+- **#131 Report centre**: **fixed** (title, subtitle). Remaining: headings Daily sales; Stock and ageing (jewellery reports, not built)
+- **#132 Report: bullion positions**: **wording fixed.** Remaining: columns Provisional value; Margin held; Unpaid swap (new data); we have an extra Invoices column
+- **#133 Report: purchases and sales**: **title and buttons fixed.** Remaining (a grouped summary report, not the invoice register we have): headings Bought vs. Sold (fine g); Breakdown by Party; columns Purchases g; Avg buy rate; Purchase value; Sales g; Avg sell rate; Sales value; label Group by
+- **#134 Report: bullion stock valuation**: **title, buttons and filters fixed.** Remaining: columns Market value; Difference; Uncosted unfixed g; Type; label As of date
+- **#135 Report: bullion profit and losses**: **title, headings, columns, buttons fixed.** Remaining: label "Premiums & fees" (kept "Fees charged": different meaning)
+- **#140 Report: party balances**: **not built as a report** (ours opens the Party ledger). Stitch has ageing columns 0-30d, 31-60d, 61-90d, >90d, Gold g, Silver g, labels Party type, As of date, filters All modules, All types
+- **#141 Report: cash and bank book**: **buttons and column name fixed.** Remaining: heading Cash & bank book; buttons Reset; Apply; a Description column (we show Method and Reference instead)
+- **#142 Report: daily closing**: **subtitle fixed.** Remaining (structure): headings Purchases and receptions; Metal in and out in grams with closing stock; separate Sales table; columns Channel; Net grams; Metal value; Making charges; Collected; Opening stock (g); Metal in (g); Metal out (g); Closing stock (g)
+- **#143 Report: audit log**: **fixed** (Print / PDF, filter wording, Record column)
 
 Match on wording (no difference found): #1 Sign in, #2 Sign in, #3 Bullion Dashboard, #8 Jewellery Dashboard, #12 Approvals, #15 Departments + new department panel, #16 Change password, #17 Approvals history, #33 Currencies & exchange rates, #49 New reception, #56 Print reception slip, #63 Bullion invoices, #66 Price fixing, #103 Jewellery categories, #106 Add jewellery piece, #108 Print jewellery tags.
 
