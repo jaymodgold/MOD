@@ -1,7 +1,7 @@
 # MOD Gold: project context
 
 Read this first when continuing the project. It records what was decided, what exists and what is
-next. Last updated: 2026-12-16.
+next. Last updated: 2026-12-17.
 
 ## 1. The project
 An ERP for a gold and silver business with two modules, **bullion** and **jewellery**, in one
@@ -21,13 +21,13 @@ gold rates, agents (brokers).
 
 ## 3. Current status
 
-| Item | State (2026-12-16) |
+| Item | State (2026-12-17) |
 |---|---|
 | `schema.sql` | Master design, PostgreSQL; grows with each piece through `Database/migrations/` (appended before "-- Roles") |
 | `business_rules.md` | Current; each decided rule is marked with its date and piece |
 | Part A, backend (`MOD-Backend/`) | **Done and approved** (A1–A14, bullion and jewellery; node:test on PGlite) |
 | Part B, frontend (`MOD-Frontend/`) | Bullion **done and approved** through B17 (shell, dashboards, approvals, Setup, every bullion screen, ledger features B14–B17). Jewellery: only Metal rates and Categories built; the rest show "Coming soon" — **next** |
-| Part C, hosting and go-live | Started: demo deployment for internal testing (see "Update 2026-12-16" in section 7); production hosting not decided |
+| Part C, hosting and go-live | Started: demo deployment for internal testing (see "Update 2026-12-16" and "Update 2026-12-17" in section 7); production hosting not decided |
 | Ledger import on a real backup | Waiting for the owner's backup file (`node scripts/ledger-preview.js <file>`) |
 | `mod_gold.json` | The design-tool diagram; not kept in step since Part B |
 | Root `README.md` | Title only ("Gold-Bullion-erp") |
@@ -808,16 +808,28 @@ was undone the same day). Applied to the local Docker database and to the TiDB c
 `tidb-test` container was not touched. `mod_gold.json` not updated. The Render demo redeploys from the
 connected repository; the `deploy` remote (`jaymodgold/MOD`) has a different history and was not pushed.
 
-### Still to do (2026-12-16)
+### Update 2026-12-17
+All of this is on `main` in both GitHub repos (`origin` = Dansoko-dev/Gold-Bullion-erp, `deploy` = jaymodgold/MOD), latest commit `e689c93` (then this file). Tests: backend 264, frontend 214 (run the frontend with `--maxWorkers=4`: at full parallelism the first test of several files can time out under load). Many files use CRLF line endings: edit them with a line-ending-aware script, not plain string replace. No Stitch designs exist for B21-B24; the screens follow the existing list/form layouts.
+- **Searchable party selector** (`components/search-select.jsx`, `SearchSelect`, `partyOptionsOf`): type to find a party by name, code, phone or city (any word order, no accents/case). Used by reception, invoices, payments, fixing, purity, refining, swap settings and opening balance (party and agent pickers). Not changed: the party filter dropdowns on swap history/positions and the reports. Each picker still loads only the first 200 active parties.
+- **Metal lots: built, then rolled back at the owner's request.** Commit `bc2b054`, reverted by `0eff711` (kept in history, not rewritten). The owner's real intent is still unknown (ounces with several rates linked to parties?); ask before rebuilding anything like it.
+- **B21 Weight types** (`a306e17`): Setup list in the bullion menu, a name and a weight in **grams only**. Table `weight_type`, API `/api/weight-types`, permissions `weight_types.view` (everyone) and `weight_types.manage` (Inventory Manager, Admin), no approval. Migration `2026-12-17_b21_weight_types.sql`. Page `pages/setup/weight-types.jsx`.
+- **B22 Metal rates ask for a weight type** (`3f366cb`): on the bullion rate sheet the Unit dropdown became **Weight type**: Gram always, then the active weight types; the old ounce/tola/kg appear only while no weight type exists. Per gram = typed rate / grams of the weight type. `bullion_metal_rate` gained `weight_type_id` and `rate_weight_g` (grams copied at save time, so later edits of the type never change a saved rate); old rates keep their `rate_unit`. The conversion is in `rates.service.js` (`perGram`). Bullion only; jewellery sheet untouched. Migration `2026-12-17_b22_rate_weight_type.sql`.
+- **B23 Party currency rates** (`3a7d66e`): a bullion party can have its own exchange rate per currency (1 unit = X base) from a date; the newest started one stays in force; no party rate = the company same-day rate (`lookupPartyRate` in `bullion/party-rates/party-rates.js`). Used when a bullion payment in one currency is allocated to an invoice in another (`payments.service.js` `exchangeRate`); a rate typed on the payment still wins; saved allocations keep their rate. Table `bullion_party_exchange_rate`, API `/api/bullion/party-exchange-rates` (+ `/lookup`), permissions `bullion.party_rate.view/manage` (Accounts, Finance Manager, Admin). Screen: "Currency rates" tab on the bullion party profile. Bullion only. Migration `2026-12-17_b23_party_exchange_rates.sql`.
+- **B24 Create a reception from an image** (`e689c93`): button on New reception; the user adds photos/screenshots/PDFs (up to 6, 5 MB each), Claude (`claude-opus-5-5`, `@anthropic-ai/sdk`, structured output) reads them into a **draft** (date, supplier match, agreed carat, bars with weight, carat, density, water weight) that fills the form for the user to check and save; the images are attached on save. Backend `bullion/receptions/image-reader.js` (`POST /api/bullion/receptions/read-image`, same permission as creating a reception, 30 readings per user per hour, audit action `ai_read`). The reading is cross-checked against the paper: pure = weight x carat / 24, density = weight / eaux, printed totals and bar count. "Eaux" on the papers is the weight lost in water, so the stored weight in water is the dry weight less the eaux. Needs `ANTHROPIC_API_KEY` (optional `AI_MODEL`, `AI_EFFORT`, `AI_READ_LIMIT_PER_HOUR`) set only in the environment (Render), never in a file; without it the button reports "not switched on yet". **Only tested with a fake Claude: not yet run against the real API.** The owner's key was due on 2026-12-18; then test with real papers (they have more samples), and watch for Vercel's timeout on a 20-60 s read (fix: a background job). Rules are in `business_rules.md`.
+- **Hosting:** migrations B21-B23 were applied to the TiDB cloud database on 2026-12-17 (no URL in any file). They are **not yet applied to the local Docker database**. `DEPLOY.md` and `docker-compose.tidb.yml` were committed (`2270395`). The live demo (Vercel + Render) must deploy Render before Vercel when a change adds API fields.
+- **Open question:** the owner said bullion and jewellery parties are "totally different", but the database has one shared `party` table (with a ledger per module). Not changed; ask whether the two lists should be made fully separate before building anything that depends on it.
+
+### Still to do (2026-12-17)
 1. Finish the Stitch alignment of the remaining bullion screens and close the Group 3 review (known gaps:
    no invoice print page, fixing list has no Party filter).
 2. Jewellery screens (backend approved in A10-A13), one piece at a time. Built: Metal rates, Categories,
    stock, add pieces and tags, stock counts (B20, in review). Still to build: transfers, purchases
    (category totals, tagging) and fixing, sales, orders, repairs, old gold, returns, payments and
    instalments, cash & bank and ledger, reports. These still show "Coming soon".
-3. Demo deployment pieces (TiDB, Render, Vercel), then production hosting.
+3. Demo deployment pieces (TiDB, Render, Vercel), then production hosting. Add the Claude API key on Render and test Create from image on real papers. Apply migrations B21-B23 to the local Docker database.
 4. Ledger import check on the owner's real backup (waiting for the file).
-5. Housekeeping: root `README.md`, `mod_gold.json`, `APP_TIMEZONE` (still UTC).
+5. Housekeeping: root `README.md`, `mod_gold.json` (not updated since Part B; the new tables are missing), `APP_TIMEZONE` (still UTC).
+6. Ask the owner: where else weight types should show (last-rate column, dashboard rate cards, jewellery sheet), what the metal lots idea really was, and whether bullion and jewellery parties should be separate lists.
 
 ### Earlier list (2026-12-12, superseded by the one above)
 1. Jewellery screens (backend approved in A10–A13), one piece at a time: stock (pieces, weight
