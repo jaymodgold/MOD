@@ -24,6 +24,7 @@ export default {
     result: 'Résultat du labo',
     externalLab: 'Laboratoire externe',
     externalHint: 'Vide si testé ici',
+    remarksHint: 'Saisissez les observations d’essai ou des notes sur l’échantillon...',
     f: {
       gross_weight_g: 'Brut g', net_weight_g: 'Net g', water_weight_g: "Poids dans l'eau g", density: 'Densité', purity_pct: 'Pureté %',
       karat: 'Carat', fine_weight_g: 'Fin g', silver_pct: 'Argent %', copper_pct: 'Cuivre %', other_metals_pct: 'Autres %',

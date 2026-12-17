@@ -4,7 +4,7 @@ export default {
     subtitle: 'Manage commission agents, rates, and unpaid balances.',
     new: 'New agent',
     edit: 'Edit agent',
-    search: 'Search code, name, phone or email',
+    search: 'Search agents by code, name, or phone...',
     empty: 'No agents match.',
     notFound: 'This agent was not found, or you cannot see it.',
     code: 'Code',

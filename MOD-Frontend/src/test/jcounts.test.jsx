@@ -81,7 +81,7 @@ describe('counting', () => {
     const state = { lines: [piece(1, 'R-1'), piece(2, 'R-2'), lot()] };
     const calls = setup(state);
     renderApp('/jewellery/stock-counts/4');
-    const scan = await screen.findByLabelText('Scan tag or barcode…');
+    const scan = await screen.findByLabelText('Scan tag or barcode...');
     await userEvent.type(scan, 'nope{Enter}');
     expect(await screen.findByText(/not on this count/)).toBeInTheDocument();
     await userEvent.clear(scan);

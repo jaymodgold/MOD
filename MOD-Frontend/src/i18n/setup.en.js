@@ -14,7 +14,7 @@ export default {
   users: {
     new: 'New user',
     edit: 'Edit user',
-    search: 'Search name or username',
+    search: 'Search by name, username, or email...',
     empty: 'No users match.',
     name: 'Name',
     firstName: 'First name',
@@ -51,7 +51,7 @@ export default {
     no: 'No',
     new: 'New office',
     edit: 'Edit office',
-    search: 'Search offices',
+    search: 'Search offices by code, name, city...',
     empty: 'No offices yet.',
     code: 'Code',
     name: 'Name',

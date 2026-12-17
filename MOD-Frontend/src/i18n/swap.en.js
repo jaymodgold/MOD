@@ -79,7 +79,7 @@ export default {
     session: "Rate session",
     ownLong: "Own long % (optional)",
     ownShort: "Own short % (optional)",
-    emptyDefault: "Empty: default rate.",
+    emptyDefault: "Leave empty to use default",
     currencyHint: "Net position is charged in this currency.",
     baseCurrency: "Base currency",
     badDays: "Whole days, 0 or more.",

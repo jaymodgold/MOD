@@ -10,7 +10,7 @@ export default {
     newPurchase: "New purchase",
     edit: "Edit {{no}}",
     editShort: "Edit",
-    search: "Search number or supplier/customer",
+    search: 'Search invoices by number, party...',
     empty: "No invoices yet.",
     notFound: "This invoice was not found.",
     allOf: "All ({{what}})",

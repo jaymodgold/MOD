@@ -102,11 +102,11 @@ export function SettingDialog({ open, onClose, party, current }) {
         <Field id="sw_session" label={t('swap.session')}>
           <Segmented label={t('swap.session')} value={v.rate_session} onChange={set('rate_session')} options={['am', 'pm'].map((s) => ({ value: s, label: s.toUpperCase() }))} />
         </Field>
-        <Field id="sw_long" label={t('swap.ownLong')} hint={t('swap.emptyDefault')} error={errors.long_pct}>
-          <Input id="sw_long" inputMode="decimal" value={v.long_pct} onChange={(e) => set('long_pct')(e.target.value.replace(',', '.'))} />
+        <Field id="sw_long" label={t('swap.ownLong')} error={errors.long_pct}>
+          <Input id="sw_long" inputMode="decimal" placeholder={t('swap.emptyDefault')} value={v.long_pct} onChange={(e) => set('long_pct')(e.target.value.replace(',', '.'))} />
         </Field>
-        <Field id="sw_short" label={t('swap.ownShort')} hint={t('swap.emptyDefault')} error={errors.short_pct}>
-          <Input id="sw_short" inputMode="decimal" value={v.short_pct} onChange={(e) => set('short_pct')(e.target.value.replace(',', '.'))} />
+        <Field id="sw_short" label={t('swap.ownShort')} error={errors.short_pct}>
+          <Input id="sw_short" inputMode="decimal" placeholder={t('swap.emptyDefault')} value={v.short_pct} onChange={(e) => set('short_pct')(e.target.value.replace(',', '.'))} />
         </Field>
       </div>
       {v.swap_basis === 'net_position' && (

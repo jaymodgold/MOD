@@ -7,7 +7,7 @@ export default {
     created: 'Réception {{no}} enregistrée.',
     editDetails: 'Modifier {{no}}',
     editShort: 'Modifier',
-    search: 'Rechercher numéro ou fournisseur/client',
+    search: 'Rechercher des réceptions par numéro, fournisseur...',
     empty: 'Aucune réception ne correspond.',
     notFound: "Cette réception est introuvable ou vous n'y avez pas accès.",
     number: 'Numéro',

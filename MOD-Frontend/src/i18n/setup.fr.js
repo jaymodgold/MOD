@@ -14,7 +14,7 @@ export default {
   users: {
     new: 'Nouvel utilisateur',
     edit: "Modifier l'utilisateur",
-    search: "Rechercher nom ou identifiant",
+    search: 'Rechercher par nom, identifiant ou e-mail...',
     empty: 'Aucun utilisateur trouvé.',
     name: 'Nom',
     firstName: 'Prénom',
@@ -51,7 +51,7 @@ export default {
     no: 'Non',
     new: 'Nouvelle agence',
     edit: "Modifier l'agence",
-    search: 'Rechercher une agence',
+    search: 'Rechercher des bureaux par code, nom, ville...',
     empty: 'Aucune agence pour le moment.',
     code: 'Code',
     name: 'Nom',

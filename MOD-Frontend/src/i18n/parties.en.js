@@ -8,7 +8,7 @@ export default {
     unfixedGrams: 'Unfixed grams',
     printStatement: 'Print statement',
     swapSettings: 'Swap settings',
-    search: 'Search code, name, phone, email or city',
+    search: 'Search by code, name, phone...',
     empty: 'No suppliers or customers match.',
     notFound: 'This supplier/customer was not found, or you cannot see it.',
     code: 'Code',

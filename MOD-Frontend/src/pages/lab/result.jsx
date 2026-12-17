@@ -231,7 +231,7 @@ export function ResultForm({ piece, onBack, onSaved, canEdit }) {
           </div>
         </div>
         <Field id="remarks" label={t('reception.remarks')}>
-          <Textarea id="remarks" rows={2} {...register('remarks')} />
+          <Textarea id="remarks" rows={2} placeholder={t('lab.remarksHint')} {...register('remarks')} />
         </Field>
       </fieldset>
 

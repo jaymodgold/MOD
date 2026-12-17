@@ -8,7 +8,7 @@ export default {
     unfixedGrams: 'Grammes non fixés',
     printStatement: 'Imprimer le relevé',
     swapSettings: 'Paramètres de swap',
-    search: 'Rechercher code, nom, téléphone, e-mail ou ville',
+    search: 'Rechercher par code, nom, téléphone...',
     empty: 'Aucun fournisseur ou client trouvé.',
     notFound: "Ce fournisseur/client est introuvable, ou vous n'y avez pas accès.",
     code: 'Code',

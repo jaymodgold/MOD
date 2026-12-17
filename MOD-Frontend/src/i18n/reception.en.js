@@ -7,7 +7,7 @@ export default {
     created: 'Reception {{no}} saved.',
     editDetails: 'Edit {{no}}',
     editShort: 'Edit details',
-    search: 'Search number or supplier/customer',
+    search: 'Search receptions by number, supplier...',
     empty: 'No receptions match.',
     notFound: 'This reception was not found, or you cannot see it.',
     number: 'Number',

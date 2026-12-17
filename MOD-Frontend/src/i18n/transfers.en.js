@@ -19,7 +19,7 @@ export default {
     pickOffice: 'Choose an office',
     remarks: 'Remarks',
     available: 'Available pieces',
-    search: 'Search code or serial',
+    search: 'Filter stock code...',
     noAvailable: 'No in-stock pieces here.',
     inTransfer: 'In this transfer',
     nothingPicked: 'Tick pieces on the left to add them.',

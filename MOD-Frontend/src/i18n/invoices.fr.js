@@ -10,7 +10,7 @@ export default {
     newPurchase: "Nouvel achat",
     edit: "Modifier {{no}}",
     editShort: "Modifier",
-    search: "Rechercher un numéro ou un fournisseur/client",
+    search: 'Rechercher des factures par numéro, tiers...',
     empty: "Aucune facture pour l’instant.",
     notFound: "Facture introuvable.",
     allOf: "Tous ({{what}})",

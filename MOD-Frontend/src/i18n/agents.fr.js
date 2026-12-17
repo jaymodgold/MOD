@@ -4,7 +4,7 @@ export default {
     subtitle: 'Gérer les agents commissionnés, leurs taux et les commissions dues.',
     new: 'Nouvel agent',
     edit: "Modifier l'agent",
-    search: 'Rechercher code, nom, téléphone ou e-mail',
+    search: 'Rechercher des agents par code, nom ou téléphone...',
     empty: 'Aucun agent ne correspond.',
     notFound: "Cet agent est introuvable ou vous n'y avez pas accès.",
     code: 'Code',

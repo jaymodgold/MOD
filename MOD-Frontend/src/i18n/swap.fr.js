@@ -79,7 +79,7 @@ export default {
     session: "Séance du cours",
     ownLong: "Long % propre (facultatif)",
     ownShort: "Court % propre (facultatif)",
-    emptyDefault: "Vide : taux par défaut.",
+    emptyDefault: "Laisser vide pour utiliser le taux par défaut",
     currencyHint: "La position nette est facturée dans cette devise.",
     baseCurrency: "Devise de base",
     badDays: "Nombre entier de jours, 0 ou plus.",

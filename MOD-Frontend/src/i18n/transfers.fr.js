@@ -18,7 +18,7 @@ export default {
     pickOffice: 'Choisir un bureau',
     remarks: 'Remarques',
     available: 'Pièces disponibles',
-    search: 'Chercher code ou n° de série',
+    search: 'Filtrer par code de stock...',
     noAvailable: 'Aucune pièce en stock ici.',
     inTransfer: 'Dans ce transfert',
     nothingPicked: 'Cochez des pièces à gauche pour les ajouter.',
