@@ -38,14 +38,14 @@ export function FilterSelect({ label, value, onChange, options, allLabel, noAll,
 }
 
 /** One button with the period ("Oct 1 – Oct 28, 2024" or "Any date"); From / To inside. Values YYYY-MM-DD. */
-export function DateRange({ from, to, onChange, label }) {
+export function DateRange({ from, to, onChange, label, className }) {
   const { t } = useTranslation();
   const day = (d) => shortDate(`${d}T12:00:00`);
   const text = from && to ? `${day(from).replace(/,? \d{4}$/, (y) => (from.slice(0, 4) === to.slice(0, 4) ? '' : y))} – ${day(to)}` : from ? `${t('filters.from')} ${day(from)}` : to ? `${t('filters.until')} ${day(to)}` : t('filters.anyDate');
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="h-9 justify-start gap-2 bg-card text-xs font-medium" aria-label={label ?? t('filters.period')}>
+        <Button variant="outline" className={cn('h-9 justify-start gap-2 bg-card text-xs font-medium', className)} aria-label={label ?? t('filters.period')}>
           <CalendarDays className="size-4 text-muted-foreground" />
           {text}
           <ChevronDown className="size-4 text-muted-foreground" />

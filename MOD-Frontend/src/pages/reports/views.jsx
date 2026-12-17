@@ -36,14 +36,16 @@ export function ProfitLossView({ def, v, data, paper }) {
     const p = before.data?.currencies?.find((x) => x.currency === c.currency)?.lines ?? {};
     return (
       <section key={c.currency} className="space-y-4" aria-label={`${t('reports.names.profit-loss')} ${c.currency}`}>
-        <h2 className="font-semibold">{c.currency}</h2>
+        <h2 className="font-semibold">
+          {t('reports.pl.statement')} <span className="font-normal text-muted-foreground">· {c.currency}</span>
+        </h2>
         <div className={box(paper)}>
           <table className="w-full text-sm">
             <thead className={head(paper)}>
               <tr>
                 <th className={th(paper)}>{t('reports.pl.line')}</th>
-                <th className={cn(th(paper), 'text-right')}>{t('reports.pl.current')}</th>
-                <th className={cn(th(paper), 'text-right')}>{t('reports.pl.previous')}</th>
+                <th className={cn(th(paper), 'text-right')}>{t('reports.pl.current')} ({c.currency})</th>
+                <th className={cn(th(paper), 'text-right')}>{t('reports.pl.previous')} ({c.currency})</th>
                 <th className={cn(th(paper), 'text-right')}>{t('reports.pl.change')}</th>
               </tr>
             </thead>
@@ -76,6 +78,7 @@ export function ProfitLossView({ def, v, data, paper }) {
             <AlertTriangle className="size-4 text-warning" /> {t('reports.pl.unvalued', { count: c.unvalued.invoices, fine: grams(c.unvalued.fine_g) })}
           </p>
         )}
+        <h3 className="font-semibold">{t('reports.pl.monthly')}</h3>
         <div className={box(paper)}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -84,7 +87,7 @@ export function ProfitLossView({ def, v, data, paper }) {
                   <th className={th(paper)}>{t('reports.pl.month')}</th>
                   {[...LINES, 'net'].map((k) => (
                     <th key={k} className={cn(th(paper), 'text-right')}>
-                      {t(`reports.pl.lines.${k}`)}
+                      {t(`reports.pl.short.${k}`, { defaultValue: t(`reports.pl.lines.${k}`) })}
                     </th>
                   ))}
                 </tr>

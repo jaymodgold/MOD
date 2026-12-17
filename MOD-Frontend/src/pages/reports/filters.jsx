@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
+import { DateRange } from '@/components/filters';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
@@ -18,7 +19,7 @@ function Lab({ label, children }) {
   );
 }
 
-function Pick({ label, value, onChange, options, all = true, placeholder }) {
+function Pick({ label, value, onChange, options, all = true, allLabel, placeholder }) {
   const { t } = useTranslation();
   return (
     <Lab label={label}>
@@ -27,7 +28,7 @@ function Pick({ label, value, onChange, options, all = true, placeholder }) {
         <SelectValue placeholder={placeholder ?? label} />
       </SelectTrigger>
       <SelectContent position="popper">
-        {all && <SelectItem value={ALL}>{t('invoices.allOf', { what: label })}</SelectItem>}
+        {all && <SelectItem value={ALL}>{allLabel ?? t('invoices.allOf', { what: label })}</SelectItem>}
         {options.map(([v, l]) => (
           <SelectItem key={v} value={v}>
             {l}
@@ -57,11 +58,17 @@ export function Filters({ def, v, set }) {
       )}
       {has('period') && (
         <>
-          <Lab label={t('reports.from')}>
-            <Input type="date" aria-label={t('reports.from')} className="w-full" value={v.from} onChange={(e) => set('from', e.target.value)} />
-          </Lab>
-          <Lab label={t('reports.to')}>
-            <Input type="date" aria-label={t('reports.to')} className="w-full" value={v.to} onChange={(e) => set('to', e.target.value)} />
+          <Lab label={def.key === 'profit-loss' ? t('reports.period') : t('reports.dateRange')}>
+            <DateRange
+              from={v.from}
+              to={v.to}
+              label={def.key === 'profit-loss' ? t('reports.period') : t('reports.dateRange')}
+              className="h-10 w-full"
+              onChange={({ from, to }) => {
+                set('from', from ?? '');
+                set('to', to ?? '');
+              }}
+            />
           </Lab>
         </>
       )}
@@ -70,15 +77,15 @@ export function Filters({ def, v, set }) {
           <Input type="date" aria-label={t('reports.date')} className="w-full" value={v.date} onChange={(e) => set('date', e.target.value)} />
         </Lab>
       )}
-      {has('user') && <Pick label={t('reports.audit.user')} value={v.user} onChange={(x) => set('user', x)} options={(facets.data?.users ?? []).map((u) => [String(u.id), u.name])} />}
-      {has('table') && <Pick label={t('reports.audit.record')} value={v.table} onChange={(x) => set('table', x)} options={(facets.data?.tables ?? []).map((x) => [x, t(`reports.audit.tables.${x}`, { defaultValue: x.replaceAll('_', ' ') })])} />}
-      {has('action') && <Pick label={t('reports.audit.action')} value={v.action} onChange={(x) => set('action', x)} options={(facets.data?.actions ?? []).map((x) => [x, t(`reports.audit.actions.${x}`, { defaultValue: x.replaceAll('_', ' ') })])} />}
-      {has('invoice_type') && <Pick label={t('reports.col.invoice_type')} value={v.invoice_type} onChange={(x) => set('invoice_type', x)} options={['purchase', 'sale'].map((x) => [x, val(t, x)])} />}
-      {has('status') && <Pick label={t('reports.col.status')} value={v.status} onChange={(x) => set('status', x)} options={['provisional', 'final', 'cancelled'].map((x) => [x, val(t, x)])} />}
-      {has('metal') && <Pick label={t('reports.col.metal')} value={v.metal} onChange={(x) => set('metal', x)} options={['gold', 'silver'].map((x) => [x, val(t, x)])} />}
-      {has('held') && <Pick label={t('reports.col.owner')} value={v.held} onChange={(x) => set('held', x)} options={['company', 'others'].map((x) => [x, t(`reports.held.${x}`)])} />}
-      {has('party') && <Pick label={t('reports.col.party')} value={v.party} onChange={(x) => set('party', x)} options={(parties.data ?? []).map((p) => [String(p.id), p.name])} />}
-      {has('office') && allOffices && <Pick label={t('reports.col.office')} value={v.office} onChange={(x) => set('office', x)} options={(offices.data ?? []).map((o) => [String(o.id), o.code])} />}
+      {has('user') && <Pick label={t('reports.audit.user')} allLabel={t('reports.all.users')} value={v.user} onChange={(x) => set('user', x)} options={(facets.data?.users ?? []).map((u) => [String(u.id), u.name])} />}
+      {has('table') && <Pick label={t('reports.audit.recordType')} allLabel={t('reports.all.records')} value={v.table} onChange={(x) => set('table', x)} options={(facets.data?.tables ?? []).map((x) => [x, t(`reports.audit.tables.${x}`, { defaultValue: x.replaceAll('_', ' ') })])} />}
+      {has('action') && <Pick label={t('reports.audit.action')} allLabel={t('reports.all.actions')} value={v.action} onChange={(x) => set('action', x)} options={(facets.data?.actions ?? []).map((x) => [x, t(`reports.audit.actions.${x}`, { defaultValue: x.replaceAll('_', ' ') })])} />}
+      {has('invoice_type') && <Pick label={t('reports.col.invoice_type')} allLabel={t('reports.all.types')} value={v.invoice_type} onChange={(x) => set('invoice_type', x)} options={['purchase', 'sale'].map((x) => [x, val(t, x)])} />}
+      {has('status') && <Pick label={t('reports.col.status')} allLabel={t('reports.all.statuses')} value={v.status} onChange={(x) => set('status', x)} options={['provisional', 'final', 'cancelled'].map((x) => [x, val(t, x)])} />}
+      {has('metal') && <Pick label={t('reports.col.metal')} allLabel={t('reports.all.metals')} value={v.metal} onChange={(x) => set('metal', x)} options={['gold', 'silver'].map((x) => [x, val(t, x)])} />}
+      {has('held') && <Pick label={t('reports.col.owner')} allLabel={t('reports.all.stock')} value={v.held} onChange={(x) => set('held', x)} options={['company', 'others'].map((x) => [x, t(`reports.held.${x}`)])} />}
+      {has('party') && <Pick label={t('reports.col.party')} allLabel={t('reports.all.parties')} value={v.party} onChange={(x) => set('party', x)} options={(parties.data ?? []).map((p) => [String(p.id), p.name])} />}
+      {has('office') && allOffices && <Pick label={t('reports.col.office')} allLabel={t('reports.all.offices')} value={v.office} onChange={(x) => set('office', x)} options={(offices.data ?? []).map((o) => [String(o.id), o.code])} />}
     </div>
   );
 }

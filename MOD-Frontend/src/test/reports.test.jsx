@@ -113,3 +113,36 @@ describe('reports', () => {
     expect(screen.getByRole('cell', { name: 'Gold Supplier' })).toBeInTheDocument();
   });
 });
+
+describe('report wording as Stitch (B24 follow-up)', () => {
+  it('positions: Stitch title, subtitle, columns, buttons and filter wording', async () => {
+    setup();
+    renderApp('/bullion/reports/positions');
+    expect(await screen.findByRole('heading', { name: 'Bullion positions' })).toBeInTheDocument();
+    expect(screen.getByText(/Net physical & unallocated bullion exposure by counterparty as of/)).toBeInTheDocument();
+    for (const h of ['Party', 'Metal', 'Long g', 'Short g', 'Net g']) expect(await screen.findByRole('columnheader', { name: h })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Print \/ PDF/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Excel$/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Report centre/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Party' }));
+    expect(await screen.findByRole('option', { name: 'All parties' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Metal' }));
+    expect(await screen.findByRole('option', { name: 'All metals' })).toBeInTheDocument();
+  });
+
+  it('a period report has one Date range control, not two date boxes', async () => {
+    setup();
+    renderApp('/bullion/reports/purchases-sales');
+    await screen.findByRole('heading', { name: 'Purchases and sales' });
+    expect(screen.getByRole('button', { name: 'Date range' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
+  });
+
+  it('the centre and the other report pages carry the Stitch titles', async () => {
+    setup();
+    renderApp('/bullion/reports');
+    expect(await screen.findByRole('heading', { name: 'Report centre' })).toBeInTheDocument();
+    expect(screen.getByText(/Generate and export operational, inventory, and financial reports/)).toBeInTheDocument();
+  });
+});

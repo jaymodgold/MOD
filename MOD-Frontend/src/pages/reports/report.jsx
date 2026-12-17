@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Download, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/auth/use-auth';
+import { shortDate } from '@/lib/format';
 import { PageHeader } from '../setup/common';
 import { allowed, apiQuery, reportByKey, values } from './defs';
 import { Filters } from './filters';
@@ -16,6 +18,7 @@ export default function Report() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { name } = useParams();
+  const [today] = useState(() => shortDate(new Date()));
   const [params, setParams] = useSearchParams();
   const def = reportByKey(name);
   const ok = allowed(user, def);
@@ -41,8 +44,8 @@ export default function Report() {
         <ArrowLeft className="size-4" /> {t('reports.title')}
       </Link>
       <PageHeader
-        title={t(`reports.names.${def.key}`)}
-        subtitle={t(`reports.about.${def.key}`)}
+        title={t(`reports.titles.${def.key}`)}
+        subtitle={t(`reports.about.${def.key}`, { date: today })}
         action={
           ready && (
             <div className="flex gap-2">
