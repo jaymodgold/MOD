@@ -42,7 +42,7 @@ npm run create-admin
 The admin must change the password at first sign-in.
 
 ### Optional: demo data
-Same shell (so `DATABASE_URL` is still set), then `npm run seed:demo`. It adds about a month of activity in offices BKO and KYS and prints one shared password for the demo logins **once**; copy it. It only adds data. Run it once per database, on a freshly loaded schema.
+Same shell (so `DATABASE_URL` is still set), then `npm run seed:demo`. It adds about a month of activity in offices BKO and KYS and prints one shared password for the demo logins **once**; copy it. It only adds data. Run it once per database, on a freshly loaded schema.  
 
 ## 2. Backend (Render)
 New → **Web Service** → connect the GitHub repo.

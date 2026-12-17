@@ -1,0 +1,15 @@
+# Local TiDB for the tidb-test branch (development + tests). Start with:
+#   docker compose -f docker-compose.tidb.yml up -d
+# MySQL protocol on host port 4400 (4000 is the backend's HTTP port). User: root, no password.
+services:
+  tidb:
+    image: pingcap/tidb:latest
+    restart: unless-stopped
+    command: ["--store=unistore", "--path=/data", "--host=0.0.0.0"]
+    ports:
+      - "${TIDB_PORT:-4400}:4000"
+    volumes:
+      - tidb_data:/data
+
+volumes:
+  tidb_data:
