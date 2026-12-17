@@ -81,7 +81,7 @@ export default function PurityView() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{r.report_no}</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.01em]">{r.report_no}</h1>
           <LedgerRef value={r.ledger_ref} />
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {r.status === 'cancelled' ? <PurityState report={r} /> : <ReportSent sentAt={r.report_sent_at} path={`/bullion/lab/purity-reports/${r.id}/sent`} canEdit={manage} disabledReason={notReady} onDone={update} />}

@@ -206,7 +206,7 @@ export default function ReceptionView() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-[-0.01em]">
             {r.reception_no}
           </h1>
           <LedgerRef value={r.ledger_ref} />

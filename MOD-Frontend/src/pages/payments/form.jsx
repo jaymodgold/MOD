@@ -167,7 +167,7 @@ export default function PaymentFormPage() {
         <Link to={back} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="size-4" /> {fromInvoice ? t('payments.backInvoice') : t('nav.payments')}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('payments.new')}</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t('payments.new')}</h1>
       </div>
 
       <section className="grid gap-5 rounded-lg border bg-card shadow-sm p-5 sm:grid-cols-2">

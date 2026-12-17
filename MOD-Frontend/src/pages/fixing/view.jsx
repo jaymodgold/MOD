@@ -127,7 +127,7 @@ export default function FixingView() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{f.fixing_no}</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.01em]">{f.fixing_no}</h1>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <FixStatus status={f.status} />
             <Badge variant="secondary">{t(`fixing.sides.${f.fixing_type}`)}</Badge>

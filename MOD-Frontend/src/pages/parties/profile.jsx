@@ -317,7 +317,7 @@ export default function PartyProfile() {
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{party.name}</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.01em]">{party.name}</h1>
           <span className="text-sm text-muted-foreground">{party.party_code}</span>
           <Tone tone={{ supplier: 'blue', customer: 'violet', both: 'amber' }[party.party_type]}>{t(`parties.type.${party.party_type}`)}</Tone>
           <Tone>{t(`parties.entity.${party.entity_type}`)}</Tone>

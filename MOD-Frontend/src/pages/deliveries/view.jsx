@@ -74,7 +74,7 @@ export default function DeliveryView() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{d.delivery_no}</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.01em]">{d.delivery_no}</h1>
           <LedgerRef value={d.ledger_ref} />
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <DeliveryStatus status={d.status} />

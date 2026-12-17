@@ -165,7 +165,7 @@ export default function StockCount() {
               <ArrowLeft className="size-4" /> {t('jcount.title')}
             </Link>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">{t('jcount.heading', { no: c.count_no })}</h1>
+              <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t('jcount.heading', { no: c.count_no })}</h1>
               <span className="rounded-full border px-2 py-0.5 text-xs">{`${c.location.name} (${c.location.code})`}</span>
               <CountStatus status={c.status} />
             </div>

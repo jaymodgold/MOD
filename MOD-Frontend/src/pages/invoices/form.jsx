@@ -232,7 +232,7 @@ function InvoiceForm() {
         <Link to={back} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="size-4" /> {isNew ? t('nav.invoices') : inv?.invoice_no}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">{isNew ? (sale ? t('invoices.newSale') : t('invoices.newPurchase')) : t('invoices.edit', { no: inv?.invoice_no })}</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.01em]">{isNew ? (sale ? t('invoices.newSale') : t('invoices.newPurchase')) : t('invoices.edit', { no: inv?.invoice_no })}</h1>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem] lg:items-start">

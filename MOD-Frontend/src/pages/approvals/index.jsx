@@ -99,7 +99,7 @@ export default function Approvals() {
         );
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('nav.approvals')}</h1>
+      <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t('nav.approvals')}</h1>
 
       <Tabs value={tab} onValueChange={switchTab}>
         <TabsList>

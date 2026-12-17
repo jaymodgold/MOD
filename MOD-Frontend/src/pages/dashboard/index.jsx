@@ -211,7 +211,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('nav.dashboard')}</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t('nav.dashboard')}</h1>
         <div className="flex items-center gap-3">
           {q.data && module === 'bullion' && <span className="hidden text-sm text-muted-foreground sm:inline">{longDate(`${q.data.date}T12:00:00`)}</span>}
           {module === 'jewellery' && can(user, 'jewellery', 'jewellery.sale.manage') && (

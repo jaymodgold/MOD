@@ -187,7 +187,7 @@ export default function NewDelivery() {
       <Link to="/bullion/inventory?tab=deliveries" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
         <ArrowLeft className="size-4" /> {t('delivery.title')}
       </Link>
-      <h1 className="text-2xl font-semibold tracking-tight">{t('delivery.new')}</h1>
+      <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t('delivery.new')}</h1>
 
       <section className="grid gap-4 rounded-lg border bg-card shadow-sm p-5 sm:grid-cols-2 lg:grid-cols-3">
         {allOffices && (

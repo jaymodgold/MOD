@@ -59,7 +59,7 @@ export default function JewelleryPiece() {
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.01em]">{title}</h1>
           <JStockStatus status={s.status} />
         </div>
         <div className="flex gap-2">

@@ -156,7 +156,7 @@ export default function FixingFormPage() {
         <Link to={back} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="size-4" /> {fromInvoice ? t('payments.backInvoice') : t('nav.fixing')}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('fixing.newTitle')}</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t('fixing.newTitle')}</h1>
       </div>
 
       <section className="rounded-lg border bg-card shadow-sm">

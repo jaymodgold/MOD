@@ -326,7 +326,7 @@ export default function RefiningJob() {
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">{t('refining.jobTitle', { no: job.process_no })}</h1>
+            <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t('refining.jobTitle', { no: job.process_no })}</h1>
             <JobStatus status={job.status} />
           </div>
           {editing && (

@@ -219,7 +219,7 @@ export default function ReceptionFormPage() {
           <ArrowLeft className="size-4" /> {isNew ? t('nav.reception') : existing.data?.reception_no}
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{isNew ? t('reception.new') : t('reception.editDetails', { no: existing.data?.reception_no })}</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.01em]">{isNew ? t('reception.new') : t('reception.editDetails', { no: existing.data?.reception_no })}</h1>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => navigate(back)}>
               {t('setup.cancel')}

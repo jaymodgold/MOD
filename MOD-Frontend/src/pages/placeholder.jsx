@@ -13,7 +13,7 @@ export default function Placeholder() {
   if (!item || !can(user, module, item.perm)) return <Navigate to={`/${module}/dashboard`} replace />;
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t(`nav.${page}`)}</h1>
+      <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t(`nav.${page}`)}</h1>
       <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-12 text-center">
         <Construction className="size-8 text-muted-foreground" />
         <p className="font-medium">{t('shell.soon')}</p>

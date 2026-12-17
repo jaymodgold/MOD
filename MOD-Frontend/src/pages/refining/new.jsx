@@ -106,7 +106,7 @@ export default function NewJob() {
         <Link to="/bullion/refining" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="size-4" /> {t('refining.back')}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('refining.new')}</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t('refining.new')}</h1>
         <p className="text-sm text-muted-foreground">{t('refining.newSubtitle')}</p>
       </div>
       <div className="space-y-4 rounded-lg border bg-card p-5 shadow-sm">

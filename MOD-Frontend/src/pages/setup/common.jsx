@@ -19,7 +19,7 @@ export function PageHeader({ title, subtitle, action }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.01em]">{title}</h1>
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {action && <div className="[&_a]:h-10 [&_button]:h-10">{action}</div>}
@@ -114,7 +114,8 @@ export function Table({ columns, rows, loading, empty, onRowClick, rowLabel }) {
   // use tighter cells (as the Stitch invoice and payment lists do), so they fit without scrolling sideways.
   const hide = (c) => (c.wide === false ? 'hidden 2xl:table-cell' : c.tablet === false ? 'hidden lg:table-cell' : '');
   const dense = columns.length > 8;
-  const th = dense ? 'px-2.5 py-2.5' : 'px-4 py-3';
+  const th = dense ? 'px-2.5 py-2.5' : 'px-4 py-2.5';
+  const td = dense ? 'px-2.5 py-2.5' : 'px-4 py-3';
   // Stitch rows stay on one line; a column can allow wrapping with `wrap: true`.
   const nowrap = (c) => (c.wrap ? '' : 'whitespace-nowrap');
   return (
@@ -144,7 +145,7 @@ export function Table({ columns, rows, loading, empty, onRowClick, rowLabel }) {
                   onKeyDown={onRowClick && ((e) => e.key === 'Enter' && onRowClick(r))}
                 >
                   {columns.map((c) => (
-                    <td key={c.key} className={cn(th, nowrap(c), hide(c), c.className)}>
+                    <td key={c.key} className={cn(td, nowrap(c), hide(c), c.className)}>
                       {c.render(r)}
                     </td>
                   ))}
@@ -235,7 +236,7 @@ export function FormPage({ title, description, back, backLabel, onClose, onSubmi
             <ArrowLeft className="size-4" /> {backLabel}
           </button>
         )}
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.01em]">{title}</h1>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       <section className="rounded-lg border bg-card shadow-sm">

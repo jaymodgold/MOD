@@ -165,7 +165,7 @@ export default function LabLot() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{lot.lot_no}</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.01em]">{lot.lot_no}</h1>
           <LedgerRef value={lot.ledger_ref} />
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <LotStatus status={lot.status} />

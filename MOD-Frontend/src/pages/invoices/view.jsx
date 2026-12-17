@@ -269,7 +269,7 @@ export default function InvoiceView() {
               <ArrowLeft /> {t('nav.invoices')}
             </Link>
           </Button>
-          <h1 className="text-2xl font-semibold tracking-tight">{inv.invoice_no}</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.01em]">{inv.invoice_no}</h1>
           <Tone tone={sale ? 'violet' : 'blue'}>{t(`invoices.type.${inv.invoice_type}`)}</Tone>
           <Tone tone={fixed ? 'blue' : 'amber'}>{t(`invoices.pricingType.${inv.pricing_type}`)}</Tone>
           <InvoiceStatus status={inv.status} />

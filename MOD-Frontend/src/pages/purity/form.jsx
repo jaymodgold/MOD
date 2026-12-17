@@ -185,7 +185,7 @@ function Editor({ report }) {
       <Link to={back} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
         <ArrowLeft className="size-4" /> {isNew ? t('purity.title') : report.report_no}
       </Link>
-      <h1 className="text-2xl font-semibold tracking-tight">{isNew ? t('purity.new') : t('purity.edit', { no: report.report_no })}</h1>
+      <h1 className="text-2xl font-semibold tracking-[-0.01em]">{isNew ? t('purity.new') : t('purity.edit', { no: report.report_no })}</h1>
 
       <section className="grid gap-4 rounded-lg border bg-card shadow-sm p-5 sm:grid-cols-2 lg:grid-cols-3">
         <Field id="party_id" label={t('invoices.customer')} error={errors.party_id}>

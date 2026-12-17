@@ -78,7 +78,7 @@ export default function PaymentView() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{p.payment_no}</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.01em]">{p.payment_no}</h1>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <PayStatus status={p.status} />
             <Badge variant="secondary"><Direction direction={p.direction} /></Badge>

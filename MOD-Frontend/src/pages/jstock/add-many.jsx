@@ -81,7 +81,7 @@ export default function AddManyPieces() {
         <Link to="/jewellery/stock" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="size-4" /> {t('jstock.back')}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('jstock.addMany')}</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t('jstock.addMany')}</h1>
         <p className="text-sm text-muted-foreground">{t('jstock.addManyDesc')}</p>
       </div>
       <section className="space-y-4 rounded-lg border bg-card p-5 shadow-sm" aria-label={t('jstock.batch')}>

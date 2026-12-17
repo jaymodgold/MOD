@@ -100,7 +100,7 @@ export default function AgentProfile() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{agent.name}</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.01em]">{agent.name}</h1>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="font-mono text-muted-foreground">{agent.agent_code}</span>
             <ActiveBadge active={agent.is_active} />

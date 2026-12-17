@@ -119,7 +119,7 @@ export default function TransferPage() {
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-[-0.01em]">
             {tr.stock.stock_code} · {tr.from.code} → {tr.to.code}
           </h1>
           <TransferState state={tr.state} />
