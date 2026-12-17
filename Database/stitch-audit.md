@@ -27,6 +27,9 @@ Report centre title and subtitle; page titles "Bullion positions", "Bullion stoc
 ### Search placeholders fixed (commit `8fbd381`)
 Users, Offices, Suppliers & customers, Agents, Receptions, Invoices, Stock counts (search and scan box), New transfer, the lab result remarks box ("Enter assay observations or sample notes...") and the swap party rate boxes ("Leave empty to use default", now inside the box). The backend searches were checked: each covers the fields the new text names. The desktop wording is used on tablet and phone too (Stitch words a few of them slightly differently per size). **Still different (needs more than wording):** Refining jobs has no search box; Jewellery stock has no scan-tag box; New transfer and Confirm transfer arrival have no scan-barcode field in Stitch's form; the jewellery placeholders belong to screens that are not built.
 
+### Unfixed invoice and reception piece: what was wording and what was not (commit `0220903`)
+Only two things were wording or a control: the invoice form label **"Pricing mode"** (the list filter and column keep "Pricing") and the lab report file, now Stitch's dashed drop zone "Click to upload or drag and drop PDF, PNG or JPG up to 10 MB". **Everything else in this group is a feature we do not have, or a design the owner replaced, so it was not changed:** Print and Export PDF (no printed invoice page); the History tab; "Schedule fixing" inside the Fixings tab (we have "Fix price" in the header); "+ Add line" (Stitch adds manual service lines, we add bars with a picker and have fee fields); "Post Invoice" (we have no draft-then-post step); the invoice line columns (Type, Description, Value source, Net g, Premium/g, Charges: ours is the bars table); the reception piece panel (Save draft, Complete reception, Declared Net, Office Net, Add piece, "Measurement & Assay", "Piece type": bars replaced pieces on 2026-12-11 and a reception has no draft state). Waiting for the owner to say which of these to build.
+
 ## A. Style differences that affect many screens (shared parts)
 | Element | Stitch (most common) | Ours | Difference |
 |---|---|---|---|
@@ -73,11 +76,11 @@ Only wording differences that look real are listed. "Not in our code" means the 
 - **#34 Bullion metal rates**: column: Entered by; button: 30 days
 - **#35 Jewellery metal rates**: column: Entered by; button: 7 days; button: 30 days
 - **#48 Receptions**: placeholder: Search receptions by number, supplier... — **placeholder fixed** (`8fbd381`)
-- **#50 Reception piece panel**: column: Declared Net (g); column: Office Net (g); button: Save draft; button: Complete reception
-- **#51 Lab work queue**: label: Click to upload or drag and drop PDF, PNG or JPG up to 10 MB; placeholder: Enter assay observations or sample notes... — **remarks placeholder fixed** (`8fbd381`); the upload text is still different
+- **#50 Reception piece panel**: column: Declared Net (g); column: Office Net (g); button: Save draft; button: Complete reception — not wording: the piece panel was replaced by bars (2026-12-11)
+- **#51 Lab work queue**: label: Click to upload or drag and drop PDF, PNG or JPG up to 10 MB; placeholder: Enter assay observations or sample notes... — **remarks placeholder fixed** (`8fbd381`); the upload text is still different — upload box **fixed** (`0220903`)
 - **#57 Print lab report**: title: MOD Gold and Jewellery
-- **#64 Unfixed purchase invoice**: column: Gross g; column: Rate/g; column: Premium/g; button: Print; button: + Add line; button: History; button: Schedule fixing; label: Pricing mode
-- **#65 Invoice line and margin history**: column: Reception / Piece; column: Gross (g); column: Rate/g; button: Export PDF; button: Post Invoice; button: + Add line
+- **#64 Unfixed purchase invoice**: column: Gross g; column: Rate/g; column: Premium/g; button: Print; button: + Add line; button: History; button: Schedule fixing; label: Pricing mode — label "Pricing mode" **fixed** (`0220903`); the rest is features not built (see the section above)
+- **#65 Invoice line and margin history**: column: Reception / Piece; column: Gross (g); column: Rate/g; button: Export PDF; button: Post Invoice; button: + Add line — not wording: features not built (Export PDF, Post Invoice, manual lines)
 - **#67 New price fixing**: column: Allocate g
 - **#68 Payments**: column: Party or agent
 - **#69 New payment**: column: Payment limit; column: Exchange rate; label: Counterparty type; label: Stock piece; filter: Select bar / piece...
@@ -129,10 +132,10 @@ Match on wording (no difference found): #1 Sign in, #2 Sign in, #3 Bullion Dashb
 - **#46 Jewellery metal rates (tablet)**: column: Entered by; button: 7 days; button: 30 days
 - **#52 Receptions (tablet)**: column: Pieces & gross g; placeholder: Search receptions by number, supplier... — **placeholder fixed** (`8fbd381`)
 - **#53 New reception (tablet)**: button: Take photo / attach assay documents
-- **#54 Reception piece (tablet)**: heading: Measurement & Assay; label: Piece type
-- **#55 Lab work queue (tablet)**: label: Assay Certificate / Attachment; label: Click to upload or drag and drop — PDF, PNG or JPG up to 10 MB
+- **#54 Reception piece (tablet)**: heading: Measurement & Assay; label: Piece type — not wording: the piece panel was replaced by bars (2026-12-11)
+- **#55 Lab work queue (tablet)**: label: Assay Certificate / Attachment; label: Click to upload or drag and drop — PDF, PNG or JPG up to 10 MB — upload box **fixed** (`0220903`); the Assay Certificate label is still different
 - **#75 Bullion invoices (tablet)**: column: Fine g / Unfixed g
-- **#77 Unfixed invoice (tablet)**: column: Gross / Net g; column: Rate/g; button: Print; button: + Add line; button: History
+- **#77 Unfixed invoice (tablet)**: column: Gross / Net g; column: Rate/g; button: Print; button: + Add line; button: History — not wording: same as #64
 - **#79 New price fixing (tablet)**: column: Allocate g
 - **#81 New payment (tablet)**: column: Payment limit; column: Exchange rate; label: Counterparty type
 - **#91 Inventory (tablet)**: heading: Totals by Office & Type; column: Gold · Bar (g); column: Gold · Scrap (g); column: Silver · Bar (g); column: Silver · Scrap (g); button: + New transfer
@@ -150,10 +153,10 @@ Match on wording (no difference found): #5 Sign in (tablet), #6 Bullion Dashboar
 - **#45 Bullion metal rates (phone)**: heading: Today's rates
 - **#59 Receptions (phone)**: placeholder: Search receptions by number, supplier... — **placeholder fixed** (`8fbd381`)
 - **#60 New reception (phone)**: button: Take photo / attach assay documents
-- **#61 Reception piece (phone)**: label: Weight in water (g)
+- **#61 Reception piece (phone)**: label: Weight in water (g) — not wording: the piece panel was replaced by bars (2026-12-11)
 - **#62 Lab result (phone)**: label: Density (g/cm³); label: Assay Certificate / Attachment; label: Tap to upload — PDF, PNG or JPG up to 10 MB
 - **#76 Bullion invoices (phone)**: placeholder: Search invoices by number, party... — **placeholder fixed** (`8fbd381`)
-- **#78 Unfixed invoice (phone)**: heading: Assay & handling fee; button: Margin details; button: Add line
+- **#78 Unfixed invoice (phone)**: heading: Assay & handling fee; button: Margin details; button: Add line — not wording: same as #64
 - **#80 New price fixing (phone)**: label: Allocate g
 - **#93 New transfer (phone)**: heading: Scanned pieces; placeholder: Scan next piece — placeholder **not fixed**: needs a new field or search, not wording
 
