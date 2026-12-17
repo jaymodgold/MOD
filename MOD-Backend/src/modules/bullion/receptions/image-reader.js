@@ -19,40 +19,52 @@ export { setAiClient, sniff };
 
 // ---- what Claude must return ----------------------------------------------------------------------
 
+// Claude accepts at most 16 "optional" (nullable) fields in a format, and this one would have 22. So nothing is
+// nullable here: "not shown" is an empty text or a 0, and metal has "unknown". normalizeReading turns those back
+// into null before the checks. (A test keeps the count low.)
 const piece = z.object({
-  ref: z.string().nullable(),
-  weight_g: z.number().nullable(),
-  karat: z.number().nullable(),
-  pure_weight_g: z.number().nullable(),
-  eaux_g: z.number().nullable(),
-  density: z.number().nullable(),
+  ref: z.string(),
+  weight_g: z.number(),
+  karat: z.number(),
+  pure_weight_g: z.number(),
+  eaux_g: z.number(),
+  density: z.number(),
   uncertain: z.boolean(),
-  note: z.string().nullable(),
+  note: z.string(),
 });
 export const readingSchema = z.object({
   document_kind: z.enum(['supplier_invoice', 'weigh_slip', 'handwritten_note', 'other']),
-  document_date: z.string().nullable(),
-  document_number: z.string().nullable(),
-  transaction_label: z.string().nullable(),
-  issuer_name: z.string().nullable(),
-  party_name: z.string().nullable(),
-  party_phone: z.string().nullable(),
-  delivered_by_name: z.string().nullable(),
-  metal: z.enum(['gold', 'silver']).nullable(),
-  agreed_karat: z.number().nullable(),
-  agreed_purity_ppt: z.number().nullable(),
-  stated_bar_count: z.number().nullable(),
-  stated_total_weight_g: z.number().nullable(),
-  stated_total_pure_weight_g: z.number().nullable(),
-  stated_total_eaux_g: z.number().nullable(),
+  document_date: z.string(),
+  document_number: z.string(),
+  transaction_label: z.string(),
+  issuer_name: z.string(),
+  party_name: z.string(),
+  party_phone: z.string(),
+  delivered_by_name: z.string(),
+  metal: z.enum(['gold', 'silver', 'unknown']),
+  agreed_karat: z.number(),
+  agreed_purity_ppt: z.number(),
+  stated_bar_count: z.number(),
+  stated_total_weight_g: z.number(),
+  stated_total_pure_weight_g: z.number(),
+  stated_total_eaux_g: z.number(),
   pieces: z.array(piece),
-  notes: z.string().nullable(),
+  notes: z.string(),
 });
+
+const none = (v) => (v === '' || v === 0 || v === 'unknown' || v === undefined ? null : v);
+/** The reading with "not shown" as null: '' and 0 and 'unknown' become null. */
+export function normalizeReading(r) {
+  const out = { ...r, pieces: (r.pieces ?? []).map((p) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k === 'uncertain' ? Boolean(v) : none(v)]))) };
+  for (const [k, v] of Object.entries(r)) if (k !== 'pieces' && k !== 'document_kind') out[k] = none(v);
+  for (const p of out.pieces) p.uncertain = Boolean(p.uncertain);
+  return out;
+}
 
 const SYSTEM = `You read papers and screens that come with gold or silver bullion delivered to a bullion trading company in West Africa, and you fill in a structured draft of a "reception" (the record of the bars received). The papers are often in French, sometimes English: printed or typed invoices, a photo of a screen of an accounting program, a spreadsheet, or a handwritten note lying beside the bars.
 
 Rules:
-- Read only what is on the paper. Never invent a value. If something is not shown or you cannot read it, use null.
+- Read only what is on the paper. Never invent a value. If something is not shown or you cannot read it, use an empty string for text, 0 for a number, and "unknown" for the metal.
 - One entry in "pieces" per bar (ingot, lingot, barre) or table row, in the order shown. If the paper shows only a total and no individual bars, return no pieces and put the total in stated_total_weight_g.
 - Weights are in grams. "Poids", "Poids brut", "Pds", "Poid", "P" or "P:" is the weight of the bar (weight_g). "Poids pur", "P.PURE" or "Fin" is the pure (fine) weight printed for the bar (pure_weight_g): copy it, do not calculate it. "Carat", "Car" or "C" is the karat, a number up to 24 such as 22.50 (karat). Do not confuse karat with purity per thousand (995, 999.9), which goes in agreed_purity_ppt.
 - "Eau" or "Eaux" is the weight lost in water, in grams (eaux_g): copy the printed number. "Densité" or "Densite" or "D" is the density (density): copy it. Do not calculate either.
@@ -60,12 +72,12 @@ Rules:
 - Table columns can be in any order and can have other names. A row label such as "Barre 1", "Ref 3" or an "OP" number goes in ref.
 - stated_bar_count is the count printed on the paper ("Nombre Barres", "NBR DE BARRES" with a number, "(3)"). It is a number the paper states, not the count of rows you see.
 - stated_total_weight_g, stated_total_pure_weight_g and stated_total_eaux_g are the totals printed on the paper ("Poids Total", "Totaux", "Eaux Total", a written total). Never add the bars up yourself.
-- agreed_karat is set only when ONE karat is stated for the whole delivery. If the bars show different karats, leave it null and put each karat on its bar.
+- agreed_karat is set only when ONE karat is stated for the whole delivery. If the bars show different karats, leave it 0 and put each karat on its bar.
 - Base, "U/BASE", unit prices ("Prix unit."), rates, "Montant", "Total" in money, "BAMBARA", "Relicat", amounts paid and amounts written in words are prices and accounting, not reception data: never put them in pieces. Mention the important ones briefly in "notes", together with anything else notable (handwritten calculations, remarks), in the paper's language.
-- Letterhead: the company printed at the top (name, address, phones, logo) is the one that issued the paper: put it in issuer_name. party_name is the supplier or customer named on the "Mr/Me", "Client", "Informations client" or "Fournisseur" line, or a name handwritten on a note, exactly as written (join the parts if the name is split over two cells, for example "STE FANTA" and "DIABY"). If there is no such line, use null. party_phone is the phone printed next to that name, not the letterhead's phones.
+- Letterhead: the company printed at the top (name, address, phones, logo) is the one that issued the paper: put it in issuer_name. party_name is the supplier or customer named on the "Mr/Me", "Client", "Informations client" or "Fournisseur" line, or a name handwritten on a note, exactly as written (join the parts if the name is split over two cells, for example "STE FANTA" and "DIABY"). If there is no such line, leave it empty. party_phone is the phone printed next to that name, not the letterhead's phones.
 - transaction_label is the kind of document as printed ("ACHAT", "VENTE", "FACTURE D'ACHAT"). document_number is the document number as printed, with every part, for example "AC-261217-417" or "00-2026 5204".
 - document_date is the date on the paper in YYYY-MM-DD. Read day/month/year unless the paper is clearly month first. If the year has two digits, assume 20xx.
-- When you are not sure of a digit or word, still give your best reading but set uncertain to true on that bar and say why in its note.
+- When you are not sure of a digit or word, still give your best reading but set uncertain to true on that bar and say why in its note (an empty string when there is nothing to say).
 - Several images belong to the same delivery: combine them into one reading and do not repeat a bar that appears on two images.
 - metal is "gold" unless the paper clearly says silver ("argent").`;
 
@@ -75,7 +87,7 @@ Rules:
 export const askClaude = async (files) => {
   const content = [...contentOf(files), { type: 'text', text: 'Read this delivery and fill in the draft.' }];
   const { parsed, usage, model } = await readStructured({ system: SYSTEM, content, schema: readingSchema });
-  return { reading: parsed, usage, model };
+  return { reading: normalizeReading(parsed), usage, model };
 };
 
 // ---- turning the reading into a draft -------------------------------------------------------------
