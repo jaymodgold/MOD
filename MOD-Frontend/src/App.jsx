@@ -45,6 +45,9 @@ import NewDelivery from '@/pages/deliveries/new';
 import DeliveryView from '@/pages/deliveries/view';
 import DeliveryNotePrint from '@/pages/deliveries/print';
 import DeliveryParties from '@/pages/setup/delivery-parties';
+import Lots from '@/pages/lots/list';
+import LotForm from '@/pages/lots/form';
+import LotView from '@/pages/lots/view';
 import LedgerImport from '@/pages/setup/ledger-import';
 import Transfers from '@/pages/transfers';
 import NewTransfer from '@/pages/transfers/new';
@@ -156,6 +159,10 @@ export default function App() {
         <Route path="stock/:id" element={<Guard page="stock"><JewelleryPiece /></Guard>} />
         <Route path="stock-counts" element={<Guard page="stock-counts"><StockCounts /></Guard>} />
         <Route path="stock-counts/:id" element={<Guard page="stock-counts"><StockCount /></Guard>} />
+        <Route path="metal-lots" element={<Guard page="metal-lots"><Lots /></Guard>} />
+        <Route path="metal-lots/new" element={<Guard page="metal-lots"><LotForm /></Guard>} />
+        <Route path="metal-lots/:id" element={<Guard page="metal-lots"><LotView /></Guard>} />
+        <Route path="metal-lots/:id/edit" element={<Guard page="metal-lots"><LotForm /></Guard>} />
         <Route path="deliveries/new" element={<Guard page="inventory"><NewDelivery /></Guard>} />
         <Route path="deliveries/:id" element={<Guard page="inventory"><DeliveryView /></Guard>} />
         <Route path="delivery-parties" element={<Guard page="delivery-parties"><DeliveryParties /></Guard>} />

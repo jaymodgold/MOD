@@ -51,6 +51,8 @@ export const PERMISSIONS = Object.freeze({
   BULLION_STOCK_MANAGE: 'bullion.stock.manage', // transfers and adjustments
   BULLION_PROCESS_VIEW: 'bullion.process.view', // melting, refining, silver separation
   BULLION_PROCESS_MANAGE: 'bullion.process.manage', // Inventory Manager (and Admin)
+  BULLION_LOT_VIEW: 'bullion.lot.view', // metal lots (ounces with rates, shared between parties)
+  BULLION_LOT_MANAGE: 'bullion.lot.manage', // Accounts, Finance, Admin
   BULLION_SWAP_VIEW: 'bullion.swap.view',
   BULLION_SWAP_MANAGE: 'bullion.swap.manage', // party swap settings (default rates: Admin only)
   JEWELLERY_RATES_VIEW: 'jewellery.rates.view',
@@ -108,6 +110,8 @@ const ACCOUNTING = [
   P.BULLION_LEDGER_MANAGE,
   P.BULLION_STOCK_VIEW,
   P.BULLION_PROCESS_VIEW,
+  P.BULLION_LOT_VIEW,
+  P.BULLION_LOT_MANAGE,
   P.BULLION_SWAP_VIEW,
   P.BULLION_SWAP_MANAGE,
   P.JEWELLERY_STOCK_VIEW,
@@ -134,6 +138,7 @@ const INVENTORY = [
   P.BULLION_STOCK_VIEW,
   P.BULLION_STOCK_MANAGE,
   P.BULLION_PROCESS_VIEW,
+  P.BULLION_LOT_VIEW,
   P.JEWELLERY_STOCK_VIEW,
   P.JEWELLERY_STOCK_MANAGE,
   P.JEWELLERY_OLD_GOLD_VIEW,

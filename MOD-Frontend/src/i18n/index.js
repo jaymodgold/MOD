@@ -53,13 +53,15 @@ import jsEn from './jstock.en';
 import jsFr from './jstock.fr';
 import jcEn from './jcount.en';
 import jcFr from './jcount.fr';
+import lotEn from './lots.en';
+import lotFr from './lots.fr';
 
 // English by default; the user's choice is remembered in this browser.
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources: { en: { translation: { ...en, ...shellEn, ...dashEn, ...apprEn, ...setupEn, ...ratesEn, ...partiesEn, ...agentsEn, ...catsEn, ...recEn, ...labEn, ...invEn, ...payEn, ...fixEn, ...swapEn, ...cashEn, ...ledEn, ...stockEn, ...trEn, ...refEn, ...repEn, ...purEn, ...delEn, ...liEn, ...jsEn, ...jcEn } }, fr: { translation: { ...fr, ...shellFr, ...dashFr, ...apprFr, ...setupFr, ...ratesFr, ...partiesFr, ...agentsFr, ...catsFr, ...recFr, ...labFr, ...invFr, ...payFr, ...fixFr, ...swapFr, ...cashFr, ...ledFr, ...stockFr, ...trFr, ...refFr, ...repFr, ...purFr, ...delFr, ...liFr, ...jsFr, ...jcFr } } },
+    resources: { en: { translation: { ...en, ...shellEn, ...dashEn, ...apprEn, ...setupEn, ...ratesEn, ...partiesEn, ...agentsEn, ...catsEn, ...recEn, ...labEn, ...invEn, ...payEn, ...fixEn, ...swapEn, ...cashEn, ...ledEn, ...stockEn, ...trEn, ...refEn, ...repEn, ...purEn, ...delEn, ...liEn, ...jsEn, ...jcEn, ...lotEn } }, fr: { translation: { ...fr, ...shellFr, ...dashFr, ...apprFr, ...setupFr, ...ratesFr, ...partiesFr, ...agentsFr, ...catsFr, ...recFr, ...labFr, ...invFr, ...payFr, ...fixFr, ...swapFr, ...cashFr, ...ledFr, ...stockFr, ...trFr, ...refFr, ...repFr, ...purFr, ...delFr, ...liFr, ...jsFr, ...jcFr, ...lotFr } } },
     fallbackLng: 'en',
     supportedLngs: ['en', 'fr'],
     interpolation: { escapeValue: false },

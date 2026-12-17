@@ -1859,6 +1859,7 @@ model location {
   approval_request                                                                 approval_request[]
   bullion_account                                                                  bullion_account[]
   bullion_delivery                                                                 bullion_delivery[]
+  bullion_metal_lot                                                                bullion_metal_lot[]
   bullion_fixing                                                                   bullion_fixing[]
   bullion_inventory                                                                bullion_inventory[]
   bullion_inventory_movement_bullion_inventory_movement_from_location_idTolocation bullion_inventory_movement[] @relation("bullion_inventory_movement_from_location_idTolocation")
@@ -1919,6 +1920,7 @@ model party {
   updated_at                                                 DateTime                     @default(now()) @db.Timestamptz(6)
   created_by                                                 Int?
   updated_by                                                 Int?
+  bullion_metal_lot_party                                    bullion_metal_lot_party[]
   bullion_fixing                                             bullion_fixing[]
   bullion_inventory                                          bullion_inventory[]
   bullion_invoice                                            bullion_invoice[]
@@ -2387,4 +2389,53 @@ model delivery_party {
   bullion_delivery_bullion_delivery_delivered_to_idTodelivery_party bullion_delivery[] @relation("bullion_delivery_delivered_to_idTodelivery_party")
   user_delivery_party_created_byTouser                              user?              @relation("delivery_party_created_byTouser", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_delivery_party_created_by")
   user_delivery_party_updated_byTouser                              user?              @relation("delivery_party_updated_byTouser", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_delivery_party_updated_by")
+}
+
+model bullion_metal_lot {
+  id                      Int                       @id @default(autoincrement())
+  lot_no                  String                    @unique(map: "uq_bullion_metal_lot_lot_no")
+  location_id             Int
+  metal                   String
+  lot_date                DateTime                  @db.Timestamptz(6)
+  currency_code           String
+  status                  String                    @default("open")
+  cancelled_at            DateTime?                 @db.Timestamptz(6)
+  cancel_reason           String?
+  remarks                 String?
+  created_at              DateTime                  @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime                  @default(now()) @db.Timestamptz(6)
+  created_by              Int?
+  updated_by              Int?
+  location                location                  @relation(fields: [location_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_metal_lot_location_id")
+  bullion_metal_lot_line  bullion_metal_lot_line[]
+  bullion_metal_lot_party bullion_metal_lot_party[]
+
+  @@index([location_id], map: "ix_bullion_metal_lot_location_id")
+}
+
+model bullion_metal_lot_line {
+  id                Int               @id @default(autoincrement())
+  lot_id            Int
+  line_no           Int
+  weight_oz         Decimal           @db.Decimal(14, 4)
+  rate_per_oz       Decimal           @db.Decimal(18, 4)
+  note              String?
+  created_at        DateTime          @default(now()) @db.Timestamptz(6)
+  bullion_metal_lot bullion_metal_lot @relation(fields: [lot_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_metal_lot_line_lot_id")
+
+  @@unique([lot_id, line_no], map: "uq_bullion_metal_lot_line_lot_id_line_no")
+}
+
+model bullion_metal_lot_party {
+  id                Int               @id @default(autoincrement())
+  lot_id            Int
+  party_id          Int
+  weight_oz         Decimal           @db.Decimal(14, 4)
+  note              String?
+  created_at        DateTime          @default(now()) @db.Timestamptz(6)
+  bullion_metal_lot bullion_metal_lot @relation(fields: [lot_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_metal_lot_party_lot_id")
+  party             party             @relation(fields: [party_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_metal_lot_party_party_id")
+
+  @@unique([lot_id, party_id], map: "uq_bullion_metal_lot_party_lot_id_party_id")
+  @@index([party_id], map: "ix_bullion_metal_lot_party_party_id")
 }
