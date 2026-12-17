@@ -7,7 +7,7 @@ export default {
     tabs: { incoming: 'Entrants', outgoing: 'Sortants', all: 'Tous' },
     state: 'État',
     states: { waiting_approval: 'En attente d’approbation', in_transit: 'En transit', received: 'Reçu', cancelled: 'Annulé' },
-    col: { piece: 'Pièce', metal: 'Métal', route: 'De → Vers', date: 'Envoyé', sent: 'Envoyé g', received: 'Reçu g', diff: 'Écart g', state: 'État' },
+    col: { piece: 'Pièce', metal: 'Métal', route: 'De → Vers', date: 'Date', sent: 'Poids envoyé g', received: 'Poids reçu g', diff: 'Écart g', state: 'Statut' },
     empty: 'Aucun transfert.',
     sentBanner_one: '{{count}} pièce envoyée.',
     sentBanner_other: '{{count}} pièces envoyées.',

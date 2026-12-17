@@ -9,7 +9,7 @@ export default {
     status: 'Status',
     statuses: { open: 'Open', completed: 'Completed', cancelled: 'Cancelled' },
     office: 'Office',
-    col: { no: 'Number', type: 'Type', office: 'Office', refinery: 'Refinery', started: 'Started', input: 'Input fine g', output: 'Output fine g', loss: 'Loss fine g', silver: 'Silver out g', status: 'Status' },
+    col: { no: 'Number', type: 'Type', office: 'Office', refinery: 'Refinery', started: 'Started', input: 'Input fine g', output: 'Output fine g', loss: 'Loss fine g', silver: 'Silver recovered g', status: 'Status' },
     empty: 'No refining jobs.',
     inHouse: 'In house',
     // new job

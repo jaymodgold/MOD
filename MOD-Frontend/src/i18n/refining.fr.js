@@ -9,7 +9,7 @@ export default {
     status: 'Statut',
     statuses: { open: 'Ouvert', completed: 'Terminé', cancelled: 'Annulé' },
     office: 'Bureau',
-    col: { no: 'Numéro', type: 'Type', office: 'Bureau', refinery: 'Affineur', started: 'Début', input: 'Fin entré g', output: 'Fin sorti g', loss: 'Perte fin g', silver: 'Argent sorti g', status: 'Statut' },
+    col: { no: 'Numéro', type: 'Type', office: 'Bureau', refinery: 'Affineur', started: 'Début', input: 'Fin entré g', output: 'Fin sorti g', loss: 'Perte fin g', silver: 'Argent récupéré g', status: 'Statut' },
     empty: 'Aucun travail d’affinage.',
     inHouse: 'En interne',
     newSubtitle: 'Stock société d’un bureau et d’un métal. La séparation de l’argent prend de l’or.',

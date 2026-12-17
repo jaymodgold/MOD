@@ -12,7 +12,7 @@ const user = (perms) => ({
   access: { bullion: { roles: ['ADMIN'], permissions: ['dashboard.view', 'parties.view', 'users.manage', 'setup.view', ...perms], scope: { type: 'all' } } },
 });
 
-describe('Stitch search wording', () => {
+describe('Stitch wording (search boxes, labels and column headings)', () => {
   const en = [
     ['users.search', 'Search by name, username, or email...'],
     ['offices.search', 'Search offices by code, name, city...'],
@@ -26,6 +26,16 @@ describe('Stitch search wording', () => {
     ['lab.remarksHint', 'Enter assay observations or sample notes...'],
     ['swap.emptyDefault', 'Leave empty to use default'],
     ['invoices.pricingMode', 'Pricing mode'],
+    ['swap.ratePerG', 'AM/PM rate per g'],
+    ['swap.pctYear', 'Swap % yearly'],
+    ['swap.longPct', 'Long % p.a.'],
+    ['swap.shortPct', 'Short % p.a.'],
+    ['swap.effective', 'Effective date'],
+    ['transfer.col.sent', 'Sent weight g'],
+    ['transfer.col.received', 'Received weight g'],
+    ['transfer.col.date', 'Date'],
+    ['transfer.col.state', 'Status'],
+    ['refining.col.silver', 'Silver recovered g'],
     ['lab.dropFiles', 'Click to upload or drag and drop PDF, PNG or JPG up to 10 MB'],
   ];
   it.each(en)('%s reads as in Stitch', (key, text) => {
@@ -36,7 +46,7 @@ describe('Stitch search wording', () => {
     for (const [key] of en) {
       const fr = i18n.t(key, { lng: 'fr' });
       expect(fr).not.toBe(key);
-      expect(fr).not.toBe(i18n.t(key, { lng: 'en' }));
+      if (key !== 'transfer.col.date') expect(fr).not.toBe(i18n.t(key, { lng: 'en' })); // "Date" is the same word in French
     }
   });
 
