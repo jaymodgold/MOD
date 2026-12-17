@@ -77,6 +77,7 @@ export default {
     paidTo: "Paid to",
     invoiceTotal: "Invoice total",
     balanceAfter: "Balance",
+    balanceRemaining: "Balance remaining",
     receiptLine: "Allocated {{alloc}} · advance {{advance}} · total {{total}}",
     preparedBy: "Prepared by",
     approvedBy: "Approved by",

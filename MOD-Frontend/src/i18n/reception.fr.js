@@ -144,6 +144,7 @@ export default {
     printSlip: 'Imprimer le bon',
     print: 'Imprimer',
     company: 'MOD Gold and Jewellery',
+    invoiceNumber: 'N° de facture',
     title: 'Bon de réception',
     gross: 'Brut g',
     net: 'Net g',

@@ -119,6 +119,7 @@ describe('bullion swap', () => {
     expect(within(rows[2]).getByText('XOF 8,000.00')).toBeInTheDocument();
     expect(screen.getByText('2,000.000 g')).toBeInTheDocument();
     expect(screen.getByText('XOF 16,333.33')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Rate per g' })).toBeInTheDocument(); // not the waiting table's "AM/PM rate per g"
   });
 
   it('a party profile has a Swap tab with its terms', async () => {

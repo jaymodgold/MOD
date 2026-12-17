@@ -44,6 +44,7 @@ export default {
     noneWaiting: "Aucun frais de swap en attente.",
     invoiceOrNet: "Facture ou position nette",
     ratePerG: "Cours AM/PM par g",
+    ratePerGram: "Cours par g",
     pctYear: "Swap % annuel",
     grams: "Grammes",
     tile: { long: "{{metal}} long (g)", short: "{{metal}} court (g)" },

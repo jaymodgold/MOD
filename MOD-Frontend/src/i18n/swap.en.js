@@ -44,6 +44,7 @@ export default {
     noneWaiting: "No swap charges waiting.",
     invoiceOrNet: "Invoice or net position",
     ratePerG: "AM/PM rate per g",
+    ratePerGram: "Rate per g",
     pctYear: "Swap % yearly",
     grams: "Grams",
     tile: { long: "{{metal}} long (g)", short: "{{metal}} short (g)" },

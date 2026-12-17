@@ -149,6 +149,9 @@ describe('bullion price fixing', () => {
     expect(screen.getByText('BKO-PI-2026-00011')).toBeInTheDocument();
     expect(screen.getByText('300.000 g')).toBeInTheDocument(); // 750 − 450 still unfixed
     expect(screen.getByText('For Ledger Supplier')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Invoices allocated' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Invoice number' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Remaining unfixed g' })).toBeInTheDocument();
   });
 
   it('"Fix price" on an unfixed invoice fills the fixing', async () => {

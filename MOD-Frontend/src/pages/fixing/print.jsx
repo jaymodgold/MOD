@@ -85,10 +85,12 @@ export default function FixingConfirmation() {
         </div>
 
         {f.allocations.length > 0 && (
+          <>
+          <h2 className="font-semibold">{t('fixing.invoicesAllocated')}</h2>
           <table className="w-full border-collapse">
             <thead>
               <tr className="border-y border-paper-line text-left">
-                <th className="py-2 pr-2 font-semibold">{t('invoices.number')}</th>
+                <th className="py-2 pr-2 font-semibold">{t('slip.invoiceNumber')}</th>
                 <th className="py-2 pr-2 font-semibold">{t('invoices.date')}</th>
                 <th className="py-2 pr-2 text-right font-semibold">{t('fixing.fineG')}</th>
                 <th className="py-2 pr-2 text-right font-semibold">{t('fixing.thisG')}</th>
@@ -111,6 +113,7 @@ export default function FixingConfirmation() {
               ))}
             </tbody>
           </table>
+          </>
         )}
         <p className="text-paper-muted tabular-nums">
           {t('fixing.printLine', {

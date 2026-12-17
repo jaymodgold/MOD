@@ -97,7 +97,7 @@ export default function SwapStatement() {
               <th className="py-2 pr-2 font-semibold">{t('swap.invoiceOrNet')}</th>
               <th className="py-2 pr-2 font-semibold">{t('swap.side')}</th>
               <th className="py-2 pr-2 text-right font-semibold">{t('swap.grams')}</th>
-              <th className="py-2 pr-2 text-right font-semibold">{t('swap.ratePerG')}</th>
+              <th className="py-2 pr-2 text-right font-semibold">{t('swap.ratePerGram')}</th>
               <th className="py-2 pr-2 text-right font-semibold">%</th>
               <th className="py-2 text-right font-semibold">{t('payments.amount')}</th>
             </tr>

@@ -52,6 +52,7 @@ export default {
     cancelPending: "Cancellation sent for finance approval.",
     invoicesFixed: "Invoices fixed",
     thisG: "This fixing g",
+    invoicesAllocated: "Invoices allocated",
     invoiceFixing: "Invoice",
     addAlloc: "Allocate",
     autoAlloc: "Allocate the rest",

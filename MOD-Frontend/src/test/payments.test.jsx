@@ -134,5 +134,10 @@ describe('bullion payments', () => {
     expect(screen.getByText('Rue 12, Bamako, Mali')).toBeInTheDocument();
     expect(screen.getByText('BKO-PI-2026-00001')).toBeInTheDocument();
     expect(screen.getByText('Prepared by')).toBeInTheDocument();
+    // Stitch's print headings: a heading over the table, "Invoice number", "Balance remaining"
+    expect(screen.getByRole('heading', { name: 'Invoices covered' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Invoice number' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Balance remaining' })).toBeInTheDocument();
+    expect(screen.getByText('MOD Gold and Jewellery')).toBeInTheDocument();
   });
 });

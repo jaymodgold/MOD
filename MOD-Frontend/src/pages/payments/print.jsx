@@ -90,14 +90,16 @@ export default function PaymentReceipt() {
         </div>
 
         {p.allocations?.length > 0 && (
+          <>
+          <h2 className="font-semibold">{t('payments.allocations')}</h2>
           <table className="w-full border-collapse">
             <thead>
               <tr className="border-y border-paper-line text-left">
-                <th className="py-2 pr-2 font-semibold">{t('invoices.number')}</th>
+                <th className="py-2 pr-2 font-semibold">{t('slip.invoiceNumber')}</th>
                 <th className="py-2 pr-2 font-semibold">{t('invoices.date')}</th>
                 <th className="py-2 pr-2 text-right font-semibold">{t('payments.invoiceTotal')}</th>
                 <th className="py-2 pr-2 text-right font-semibold">{t('payments.thisPayment')}</th>
-                <th className="py-2 text-right font-semibold">{t('payments.balanceAfter')}</th>
+                <th className="py-2 text-right font-semibold">{t('payments.balanceRemaining')}</th>
               </tr>
             </thead>
             <tbody>
@@ -114,6 +116,7 @@ export default function PaymentReceipt() {
               ))}
             </tbody>
           </table>
+          </>
         )}
         {p.party && (
           <p className="text-paper-muted tabular-nums">

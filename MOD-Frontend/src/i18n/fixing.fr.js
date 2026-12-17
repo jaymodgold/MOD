@@ -52,6 +52,7 @@ export default {
     cancelPending: "Annulation envoyée pour approbation de la finance.",
     invoicesFixed: "Factures fixées",
     thisG: "g de cette fixation",
+    invoicesAllocated: "Factures affectées",
     invoiceFixing: "Facture",
     addAlloc: "Affecter",
     autoAlloc: "Affecter le reste",

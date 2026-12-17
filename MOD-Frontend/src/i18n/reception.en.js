@@ -144,6 +144,7 @@ export default {
     printSlip: 'Print slip',
     print: 'Print',
     company: 'MOD Gold and Jewellery',
+    invoiceNumber: 'Invoice number',
     title: 'Reception slip',
     gross: 'Gross g',
     net: 'Net g',
