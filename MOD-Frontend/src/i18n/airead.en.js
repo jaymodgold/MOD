@@ -6,6 +6,7 @@ export default {
     text: 'Add photos, screenshots or PDFs of what the supplier or customer gave you. The values are read for you to check; nothing is saved yet.',
     drop: 'Drop files here or click to choose',
     kinds: 'Photos, screenshots, handwritten notes, invoices (JPG, PNG, WEBP, PDF), up to 6 files',
+    pasteHint: 'You can also copy a screenshot or picture and press Ctrl+V.',
     choose: 'Choose images',
     camera: 'Take a photo',
     cameraInput: 'Take a photo with the camera',

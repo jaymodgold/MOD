@@ -23,6 +23,7 @@ import { Segmented } from '../rates/chart';
 import { BarsEditor } from './bars';
 import { checkBars, newBar, toPiece } from './bar-rows';
 import { ImageReadDialog } from './image-read-dialog';
+import { imagesFromClipboard } from './clipboard-images';
 
 // New reception (Stitch "MOD Gold — New reception"), a full page. Bars follow the Gold Settlement
 // Ledger: Barre 1, 2… with weight and agreed carat, typed in rows and saved with the reception; on edit only the details change (pieces are changed on the
@@ -73,6 +74,7 @@ export default function ReceptionFormPage() {
   const [barErrors, setBarErrors] = useState({});
   const [files, setFiles] = useState([]);
   const [reading, setReading] = useState(false);
+  const [pasted, setPasted] = useState([]);
   const [ai, setAi] = useState(null);
 
   const existing = useQuery({ queryKey: ['receptions', 'one', id], queryFn: async () => (await api(`/bullion/receptions/${id}`)).data, enabled: !isNew });
@@ -90,6 +92,21 @@ export default function ReceptionFormPage() {
       });
     }
   }, [existing.data, reset]);
+
+  // Ctrl+V of a picture anywhere on a new reception opens "Create from image" with it (while the dialog
+  // is open it takes the paste itself).
+  useEffect(() => {
+    if (!isNew || reading) return undefined;
+    const onPaste = (e) => {
+      const pics = imagesFromClipboard(e.clipboardData);
+      if (!pics.length) return;
+      e.preventDefault();
+      setPasted(pics);
+      setReading(true);
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [isNew, reading]);
 
   // An inventory-only office makes inventory-only receptions only.
   const office = allOffices ? offices.data?.find((o) => String(o.id) === locationId) : user?.location;
@@ -208,7 +225,7 @@ export default function ReceptionFormPage() {
               {t('setup.cancel')}
             </Button>
             {isNew && (
-              <Button type="button" variant="outline" onClick={() => setReading(true)}>
+              <Button type="button" variant="outline" onClick={() => (setPasted([]), setReading(true))}>
                 <Sparkles /> {t('aiRead.button')}
               </Button>
             )}
@@ -342,7 +359,7 @@ export default function ReceptionFormPage() {
         </section>
       )}
       {isNew && <BarsEditor title={t('bars.title')} rows={bars} onChange={setBars} defaultKarat={agreedKarat} errors={barErrors} />}
-      {reading && <ImageReadDialog parties={parties.data} onApply={applyDraft} onClose={() => setReading(false)} />}
+      {reading && <ImageReadDialog parties={parties.data} initialFiles={pasted} onApply={applyDraft} onClose={() => setReading(false)} />}
     </form>
   );
 }

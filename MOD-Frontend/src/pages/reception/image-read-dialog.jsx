@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Camera, FileUp, Loader2, Sparkles, X } from 'lucide-react';
@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { grams } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Field, FormDialog } from '../setup/common';
+import { imagesFromClipboard } from './clipboard-images';
 import { shrink } from './resize-image';
 
 // "Create from image" on a new reception: pick photos, screenshots or PDFs of what the supplier gave,
@@ -16,11 +17,11 @@ import { shrink } from './resize-image';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,application/pdf';
 
-export function ImageReadDialog({ parties, onApply, onClose }) {
+export function ImageReadDialog({ parties, initialFiles = [], onApply, onClose }) {
   const { t } = useTranslation();
   const input = useRef(null);
   const camera = useRef(null);
-  const [files, setFiles] = useState([]);
+  const [files, setFiles] = useState(() => initialFiles.slice(0, 6));
   const [over, setOver] = useState(false);
   const [draft, setDraft] = useState(null);
   const [sent, setSent] = useState([]);
@@ -28,6 +29,18 @@ export function ImageReadDialog({ parties, onApply, onClose }) {
   const [error, setError] = useState('');
 
   const add = (list) => setFiles((f) => [...f, ...Array.from(list ?? [])].slice(0, 6));
+  // Ctrl+V: a screenshot or a copied picture is added like a chosen file (only while picking).
+  useEffect(() => {
+    if (draft) return undefined;
+    const onPaste = (e) => {
+      const pics = imagesFromClipboard(e.clipboardData);
+      if (!pics.length) return;
+      e.preventDefault();
+      setFiles((f) => [...f, ...pics].slice(0, 6));
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [draft]);
   const read = useMutation({
     meta: { silent: true },
     mutationFn: async () => {
@@ -78,6 +91,7 @@ export function ImageReadDialog({ parties, onApply, onClose }) {
           <FileUp className="size-6" />
           <span>{t('aiRead.drop')}</span>
           <span className="text-xs">{t('aiRead.kinds')}</span>
+          <span className="text-xs font-medium">{t('aiRead.pasteHint')}</span>
           <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" aria-label={t('aiRead.choose')} onChange={(e) => (add(e.target.files), (e.target.value = ''))} />
         </div>
         <div className="flex flex-wrap items-center gap-2">

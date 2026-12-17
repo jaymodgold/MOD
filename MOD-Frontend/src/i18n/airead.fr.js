@@ -6,6 +6,7 @@ export default {
     text: "Ajoutez des photos, captures d'écran ou PDF de ce que le fournisseur ou le client vous a remis. Les valeurs sont lues pour que vous les vérifiiez ; rien n'est encore enregistré.",
     drop: 'Déposez les fichiers ici ou cliquez pour choisir',
     kinds: "Photos, captures d'écran, notes manuscrites, factures (JPG, PNG, WEBP, PDF), 6 fichiers au plus",
+    pasteHint: 'Vous pouvez aussi copier une capture ou une image et appuyer sur Ctrl+V.',
     choose: 'Choisir des images',
     camera: 'Prendre une photo',
     cameraInput: "Prendre une photo avec l'appareil",

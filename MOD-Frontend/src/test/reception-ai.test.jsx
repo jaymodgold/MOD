@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockApi, renderApp } from './render';
 
@@ -125,5 +125,51 @@ describe('create a reception from an image', () => {
     await ue.click(screen.getByRole('button', { name: 'Fill the reception' }));
     await screen.findByText(/Filled from the image/);
     expect(screen.getByRole('combobox', { name: 'Supplier/customer' })).toHaveTextContent('Emirates Bullion');
+  });
+});
+
+describe('pasting a picture', () => {
+  const clip = (...files) => ({ clipboardData: { files, items: [], getData: () => '' } });
+
+  it('Ctrl+V of a screenshot on a new reception opens Create from image with it', async () => {
+    const calls = setup();
+    renderApp('/bullion/reception/new');
+    await screen.findByRole('heading', { name: 'New reception' });
+    fireEvent.paste(document, clip(picture('image.png')));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/^pasted-.*\.png$/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Ctrl\+V/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Read the images' }));
+    await waitFor(() => expect(calls[0][0]).toBe('read'));
+    expect(calls[0][1]).toHaveLength(1);
+    expect(calls[0][1][0]).toMatch(/^pasted-.*\.png$/);
+  });
+
+  it('pasting inside the dialog adds more pictures; text, other files and a paste after the reading are ignored', async () => {
+    setup();
+    renderApp('/bullion/reception/new');
+    const ue = userEvent.setup();
+    await ue.click(await screen.findByRole('button', { name: /Create from image/ }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.paste(document, clip(picture('a.png')));
+    fireEvent.paste(document, clip(picture('b.png')));
+    fireEvent.paste(document, clip(new File(['x'], 'notes.txt', { type: 'text/plain' })));
+    fireEvent.paste(document, { clipboardData: { files: [], items: [], getData: () => 'just some text' } });
+    await waitFor(() => expect(within(dialog).getAllByText(/^pasted-/)).toHaveLength(2));
+    await ue.click(within(dialog).getByRole('button', { name: 'Read the images' }));
+    await screen.findByText('Check what was read');
+    fireEvent.paste(document, clip(picture('late.png')));
+    expect(screen.queryByText(/pasted-.*\.png/)).not.toBeInTheDocument();
+  });
+
+  it('reads a picture offered as a clipboard item when the files list is empty', async () => {
+    const calls = setup();
+    renderApp('/bullion/reception/new');
+    await screen.findByRole('heading', { name: 'New reception' });
+    const f = picture('x.png');
+    fireEvent.paste(document, { clipboardData: { files: [], items: [{ kind: 'file', type: 'image/png', getAsFile: () => f }], getData: () => '' } });
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Read the images' }));
+    await waitFor(() => expect(calls[0][0]).toBe('read'));
   });
 });
