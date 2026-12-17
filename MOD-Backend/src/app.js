@@ -21,6 +21,7 @@ import deliveryPartyRoutes from './modules/shared/delivery-parties/delivery-part
 import bullionDeliveryRoutes from './modules/bullion/stock/deliveries.js';
 import { currenciesRouter, exchangeRatesRouter } from './modules/shared/currencies/currencies.routes.js';
 import bullionRatesRoutes from './modules/bullion/rates/rates.routes.js';
+import receptionImageRoutes from './modules/bullion/receptions/image-reader.js';
 import bullionReceptionsRoutes from './modules/bullion/receptions/receptions.routes.js';
 import bullionLabRoutes from './modules/bullion/lab/lab.routes.js';
 import bullionInvoiceRoutes from './modules/bullion/invoices/invoices.routes.js';
@@ -85,6 +86,7 @@ export function createApp() {
   api.use('/currencies', currenciesRouter);
   api.use('/exchange-rates', exchangeRatesRouter);
   api.use('/bullion/metal-rates', bullionRatesRoutes);
+  api.use('/bullion/receptions/read-image', receptionImageRoutes);
   api.use('/bullion/receptions', bullionReceptionsRoutes);
   api.use('/bullion/lab', bullionLabRoutes);
   api.use('/bullion/invoices', bullionInvoiceRoutes);

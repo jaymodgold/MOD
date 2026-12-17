@@ -23,7 +23,8 @@ export function diffBars(items, rows) {
   };
 }
 /** Row → API piece. */
-export const toPiece = (r) => ({ item_type: 'bar', declared_gross_weight_g: r.weight, declared_karat: r.karat });
+// Water weight and density come only from an image reading; they follow the weight they were read with.
+export const toPiece = (r) => ({ item_type: 'bar', declared_gross_weight_g: r.weight, declared_karat: r.karat, ...(r.water && { declared_water_weight_g: r.water }), ...(r.density && { declared_density: r.density }) });
 
 /** Problems per row key: { weight?, karat? }. Empty when all rows are fine. */
 export function checkBars(rows, t) {

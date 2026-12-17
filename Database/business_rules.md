@@ -815,6 +815,12 @@ Full accounting (chart of accounts, journals) is not included.
 - Used when a bullion payment in one currency is allocated to an invoice in another: the party rate first, then the company rate; a rate typed on the payment still wins. A saved allocation keeps the rate it was worked out with.
 - Bullion only: jewellery does not read these rates. Accounts, Finance Manager and Admin keep them, no approval.
 
+### Create a reception from an image (decided 2026-12-17, piece B24)
+- On a new bullion reception, the user can add photos, screenshots or PDFs of what the supplier or customer gave (invoice, weigh slip, handwritten note, screen of the old program). Claude reads them and fills the form; the user checks every value and saves as usual. Nothing is saved by the reading itself. Same roles as creating a reception.
+- Read: date, supplier/customer (best matches in our list, by name or phone), agreed carat, and each bar (weight, carat, density, water weight). Prices, bases and amounts on the paper are not reception data and are only shown as notes. The paper number is added to the remarks and the images are attached to the saved reception.
+- "Eaux" on the papers is the weight lost in water, so the weight in water stored is the dry weight less the eaux; density = weight / eaux.
+- The reading is checked against the paper itself: pure weight = weight x carat / 24, density = weight / eaux, and the printed totals and bar count. A figure that does not agree is flagged so the user looks at it.
+
 ## 5. Roles and approvals
 
 | Role | Sees | Creates and edits | Approves |

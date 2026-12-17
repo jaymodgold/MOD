@@ -12,6 +12,11 @@ const schema = z.object({
   // Folder for uploaded files (outside the public web folder). Default: MOD-Backend/uploads
   UPLOAD_DIR: z.string().optional(),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(10),
+  // Reading images with Claude ("Create a reception from an image"). No key = the button says it is not switched on.
+  ANTHROPIC_API_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().trim().min(1).optional()),
+  AI_MODEL: z.string().default('claude-opus-5-5'),
+  AI_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('medium'),
+  AI_READ_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(30),
   // Scheduled jobs (daily swap + revaluation, pg-boss). Off: run another server as the job runner.
   JOBS_ENABLED: z
     .enum(['true', 'false'])

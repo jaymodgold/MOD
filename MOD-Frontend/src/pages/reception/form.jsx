@@ -15,13 +15,14 @@ import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
 import { toLocalInput } from '@/lib/format';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Printer, Sparkles, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { Field } from '../setup/common';
 import { PickFiles } from './pick-files';
 import { Segmented } from '../rates/chart';
 import { BarsEditor } from './bars';
 import { checkBars, newBar, toPiece } from './bar-rows';
+import { ImageReadDialog } from './image-read-dialog';
 
 // New reception (Stitch "MOD Gold — New reception"), a full page. Bars follow the Gold Settlement
 // Ledger: Barre 1, 2… with weight and agreed carat, typed in rows and saved with the reception; on edit only the details change (pieces are changed on the
@@ -71,12 +72,14 @@ export default function ReceptionFormPage() {
   const [bars, setBars] = useState(() => [newBar()]);
   const [barErrors, setBarErrors] = useState({});
   const [files, setFiles] = useState([]);
+  const [reading, setReading] = useState(false);
+  const [ai, setAi] = useState(null);
 
   const existing = useQuery({ queryKey: ['receptions', 'one', id], queryFn: async () => (await api(`/bullion/receptions/${id}`)).data, enabled: !isNew });
   const offices = useQuery({ queryKey: ['locations', 'active'], queryFn: async () => (await api('/locations?status=active')).data, enabled: isNew && allOffices });
   const parties = useQuery({ queryKey: ['parties', 'pick'], queryFn: async () => (await api('/parties?status=active&page_size=200')).data });
 
-  const { register, control, handleSubmit, reset, setValue, setError, formState: { errors } } = useForm({ defaultValues: { ...blank, received_at: toLocalInput() } });
+  const { register, control, handleSubmit, reset, setValue, getValues, setError, formState: { errors } } = useForm({ defaultValues: { ...blank, received_at: toLocalInput() } });
   const [locationId, agreedKarat] = useWatch({ control, name: ['location_id', 'agreed_karat'] });
   useEffect(() => {
     const r = existing.data;
@@ -139,6 +142,32 @@ export default function ReceptionFormPage() {
     partyOptions.push({ value: String(existing.data.party.id), label: existing.data.party.name });
   }
 
+  // The values read from an image fill the form; nothing is saved until the user presses Save.
+  const applyDraft = (d, sentFiles, partyId) => {
+    if (partyId) setValue('party_id', partyId, { shouldValidate: true });
+    if (d.metal) setValue('metal', d.metal);
+    if (d.document_date) setValue('received_at', `${d.document_date}T12:00`);
+    if (d.agreed_karat) setValue('agreed_karat', d.agreed_karat);
+    if (d.agreed_purity_ppt) setValue('agreed_purity_ppt', d.agreed_purity_ppt);
+    if (d.delivered_by_name) setValue('delivered_by_name', d.delivered_by_name);
+    const line = d.source_reference ? t('aiRead.source', { source: d.source_reference }) : '';
+    setValue('remarks', [getValues('remarks'), line].filter(Boolean).join('\n').slice(0, 1000));
+    setBars(
+      d.pieces.map((p) => ({
+        ...newBar(d.agreed_karat ?? ''),
+        weight: p.weight ?? '',
+        karat: p.karat ?? d.agreed_karat ?? '',
+        water: p.water_weight_g ?? '',
+        density: p.density ?? '',
+        check: p.uncertain ? p.note || true : false,
+      }))
+    );
+    setBarErrors({});
+    setFiles((f) => [...f, ...sentFiles]);
+    setAi({ warnings: d.warnings, notes: d.notes });
+    setReading(false);
+  };
+
   const submit = handleSubmit((v) => {
     if (isNew) {
       if (!bars.length) return toast.error(t('reception.needPiece'));
@@ -178,6 +207,11 @@ export default function ReceptionFormPage() {
             <Button type="button" variant="outline" onClick={() => navigate(back)}>
               {t('setup.cancel')}
             </Button>
+            {isNew && (
+              <Button type="button" variant="outline" onClick={() => setReading(true)}>
+                <Sparkles /> {t('aiRead.button')}
+              </Button>
+            )}
             {isNew ? (
               <Button type="button" variant="outline" disabled title={t('reception.printAfterSave')}>
                 <Printer /> {t('reception.printSlip')}
@@ -284,7 +318,31 @@ export default function ReceptionFormPage() {
           </div>
         </div>
       </section>
+      {ai && (
+        <section role="status" className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+          <div className="flex items-start justify-between gap-3">
+            <p className="flex items-center gap-2 font-medium">
+              <Sparkles className="size-4" /> {t('aiRead.filled')}
+            </p>
+            <button type="button" aria-label={t('setup.close')} onClick={() => setAi(null)}>
+              <X className="size-4" />
+            </button>
+          </div>
+          {ai.warnings.length > 0 && (
+            <ul className="space-y-1">
+              {ai.warnings.map((w, i) => (
+                <li key={i} className="flex gap-2">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                  {w.message}
+                </li>
+              ))}
+            </ul>
+          )}
+          {ai.notes && <p className="text-xs text-muted-foreground">{ai.notes}</p>}
+        </section>
+      )}
       {isNew && <BarsEditor title={t('bars.title')} rows={bars} onChange={setBars} defaultKarat={agreedKarat} errors={barErrors} />}
+      {reading && <ImageReadDialog parties={parties.data} onApply={applyDraft} onClose={() => setReading(false)} />}
     </form>
   );
 }

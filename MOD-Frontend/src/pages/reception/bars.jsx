@@ -37,7 +37,8 @@ function Totals({ rows, colSpan = 1 }) {
 /** With `title` the editor is a card as in Stitch ("Pieces"): title and the Add / Paste buttons in its header. */
 export function BarsEditor({ rows, onChange, defaultKarat, errors = {}, title }) {
   const { t } = useTranslation();
-  const set = (key, field, value) => onChange(rows.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
+  // Changing a weight drops the density and water weight read from an image (they belonged to the old weight); a hand edit clears the check mark.
+  const set = (key, field, value) => onChange(rows.map((r) => (r.key === key ? { ...r, [field]: value, check: false, ...(field === 'weight' && { water: '', density: '' }) } : r)));
   const add = () => onChange([...rows, newBar(defaultKarat)]);
   const remove = (key) => onChange(rows.filter((r) => r.key !== key));
   const [pasting, setPasting] = useState(false);
@@ -99,8 +100,15 @@ export function BarsEditor({ rows, onChange, defaultKarat, errors = {}, title })
             {rows.map((r, i) => {
               const p = pure(r.weight, r.karat);
               return (
-                <tr key={r.key} className="align-top">
-                  <td className="px-3 py-2.5 whitespace-nowrap">{t('bars.ref', { n: i + 1 })}</td>
+                <tr key={r.key} className={r.check ? 'bg-amber-500/10 align-top' : 'align-top'}>
+                  <td className="px-3 py-2.5 whitespace-nowrap">
+                    {t('bars.ref', { n: i + 1 })}
+                    {r.check && (
+                      <span className="ml-1 text-amber-700" role="img" aria-label={t('aiRead.check')} title={typeof r.check === 'string' ? r.check : t('aiRead.check')}>
+                        ⚠
+                      </span>
+                    )}
+                  </td>
                   <td className="w-36 px-2 py-1.5">{cell(r, 'weight', i)}</td>
                   <td className="w-28 px-2 py-1.5">{cell(r, 'karat', i)}</td>
                   <td className="px-3 py-2.5 text-right whitespace-nowrap text-muted-foreground tabular-nums">{p == null ? '—' : grams(p)}</td>
