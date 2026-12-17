@@ -18,31 +18,35 @@ The owner's rule: every screen must look the same as its Stitch design (project 
 | Built screens whose Stitch wording is all found | 33 |
 | Built screens with at least one difference | 84 (desktop 48, tablet 23, phone 13) |
 
+## Fixed on 2026-12-17 (commit `51abe3d`)
+The shared style differences below were fixed in the code: page title letter spacing (31 titles), table header padding `py-2.5`, 40px default buttons, inputs and selects, the radius steps (4px / 6px / 12px), and the Sign in for tablet and desktop. Left on purpose: table body weight and padding (Stitch is split about 50/50 on both). Not yet looked at in a browser. Rows below are marked **Fixed**. The wording differences in section D are **not** fixed yet.
+
 ## A. Style differences that affect many screens (shared parts)
 | Element | Stitch (most common) | Ours | Difference |
 |---|---|---|---|
-| Page title | headline-md: 24px / 32px line, weight 600, letter spacing -0.01em (98 of 122 screens) | `text-2xl font-semibold tracking-tight`: 24px / 32px, 600, letter spacing **-0.025em** | letter spacing (0.36px at 24px) |
-| Table header cell | 12px / 16px, weight 500, colour #45464d, padding **px-4 py-2.5** (most common; 11 screens use py-3) | 12px, weight 500, same colour, padding **px-4 py-3** | 2px more height per header cell than the most common Stitch value |
-| Table body cell | 14px / 20px, weight 500 (label-lg) in the most common variant (9 screens use exactly this; 79 variants exist), padding px-4 py-3 (some py-2.5) | 14px, **weight 400** (normal), padding px-4 py-3 | text is lighter than the most common Stitch variant |
-| Buttons | h-10 (40px), px-4, radius 8px, 14px weight 500; fill #131b2e on most screens, #000000 on some | default button is **h-9 (36px)**; 40px only in the page-header action area, filter bars and side panels; fill #131b2e | buttons in pop-ups and full-page forms (for example the Cancel / Save of New reception) are 4px shorter; the black variant is not used |
-| Inputs and selects | h-10 (40px), radius 6px or 8px, 14px | default input is **h-9 (36px)**, radius 8px, 16px text below 768px; 40px only in filter bars and side panels | inputs in pop-ups and full-page forms are 4px shorter |
+| Page title | headline-md: 24px / 32px line, weight 600, letter spacing -0.01em (98 of 122 screens) | `text-2xl font-semibold tracking-tight`: 24px / 32px, 600, letter spacing **-0.025em** | letter spacing (0.36px at 24px) **Fixed.** |
+| Table header cell | 12px / 16px, weight 500, colour #45464d, padding **px-4 py-2.5** (most common; 11 screens use py-3) | 12px, weight 500, same colour, padding **px-4 py-3** | 2px more height per header cell than the most common Stitch value **Fixed** (py-2.5). |
+| Table body cell | 14px / 20px, weight 500 (label-lg) in the most common variant (9 screens use exactly this; 79 variants exist), padding px-4 py-3 (some py-2.5) | 14px, **weight 400** (normal), padding px-4 py-3 | text is lighter than the most common Stitch variant **Left on purpose:** Stitch is split about 50/50 on weight 500 and on py-3 / py-2.5. |
+| Buttons | h-10 (40px), px-4, radius 8px, 14px weight 500; fill #131b2e on most screens, #000000 on some | default button is **h-9 (36px)**; 40px only in the page-header action area, filter bars and side panels; fill #131b2e | buttons in pop-ups and full-page forms (for example the Cancel / Save of New reception) are 4px shorter; the black variant is not used **Fixed** (default is now h-10); the black #000000 variant is not used. |
+| Inputs and selects | h-10 (40px), radius 6px or 8px, 14px | default input is **h-9 (36px)**, radius 8px, 16px text below 768px; 40px only in filter bars and side panels | inputs in pop-ups and full-page forms are 4px shorter **Fixed** (default is now h-10). |
 | Cards | white, 1px border #c6c6cd, radius 8px, shadow-sm, padding 12px or 16px | white, 1px border, radius 8px, shadow-sm | same (padding varies per screen) |
 | Colours | Material navy palette (surface #f8f9ff, text #0b1c30, primary #131b2e, border #c6c6cd, muted text #45464d, header tint #eff4ff) | same values in the theme | **match** |
 | Font | Inter | Inter Variable | match |
-| Radius scale | 4px / 8px / 12px | 4.8px / 6.4px / 8px / 11.2px (scaled from 8px) | small steps differ (4 vs 4.8, 6 vs 6.4, 12 vs 11.2) |
+| Radius scale | 4px / 8px / 12px | 4.8px / 6.4px / 8px / 11.2px (scaled from 8px) | small steps differ (4 vs 4.8, 6 vs 6.4, 12 vs 11.2) **Fixed** (4px / 6px / 8px / 12px). |
 | Page padding | p-6 (24px), space between blocks 24px (13 screens) or 16px (others) | p-4 on phones, p-6 from 640px, blocks 24px | match on desktop |
 
-## B. Sign in (Stitch code against ours)
+## B. Sign in (Stitch code against ours): **fixed for tablet and desktop on 2026-12-17**
+Phones and the Change password screen keep the 40px style, which is what Stitch uses for them.
 | Item | Stitch | Ours |
 |---|---|---|
-| Title size | 20px (`text-xl`) | 24px (`text-2xl`) |
-| Input and button height | 36px (`h-9`), radius 6px | 40px (`h-10`), radius 8px |
-| Space between label and input | 6px (`space-y-1.5`) | 8px (`space-y-2`) |
-| "Forgot your password?" text | 12px | 14px |
-| Logo tile | 112px, radius 12px, 28px below | 96px on phones and 112px from tablet up, radius 16px, 32px below, with a ring |
-| EN / FR switch | radius 6px, grey background, 12px, active one white with shadow | radius 8px, white background |
-| Header padding | 24px everywhere | 16px on phones |
-| Page background | fixed #F8FAFC | a tint of the theme colours, slightly different |
+| Title size | 20px (`text-xl`) | 24px (`text-2xl`) → **now matches** (tablet and desktop) |
+| Input and button height | 36px (`h-9`), radius 6px | 40px (`h-10`), radius 8px → **now matches** (tablet and desktop) |
+| Space between label and input | 6px (`space-y-1.5`) | 8px (`space-y-2`) → **now matches** (tablet and desktop) |
+| "Forgot your password?" text | 12px | 14px → **now matches** (tablet and desktop) |
+| Logo tile | 112px, radius 12px, 28px below | 96px on phones and 112px from tablet up, radius 16px, 32px below, with a ring → **now matches** (tablet and desktop) |
+| EN / FR switch | radius 6px, grey background, 12px, active one white with shadow | radius 8px, white background → **now matches** (tablet and desktop) |
+| Header padding | 24px everywhere | 16px on phones → phones left at 16px |
+| Page background | fixed #F8FAFC | a tint of the theme colours, slightly different → **now matches** (tablet and desktop) |
 
 ## C. Sidebar menu
 - Stitch items we **also** have: Dashboard, Approvals, Reception, Lab reports, Invoices, Price fixing, Payments, Cash & bank, Party ledger, Swap, Inventory, Transfers, Refining, Metal rates, Suppliers & customers, Agents, Users, Offices, Departments, Currencies, Reports; jewellery: Sales, Custom orders, Repairs, Old gold, Returns, Purchases, Stock, Stock counts, Categories.
