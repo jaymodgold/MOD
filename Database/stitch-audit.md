@@ -1,4 +1,195 @@
-# Stitch audit (2026-12-14)
+# Stitch audit (2026-12-17): code-level comparison
+
+The owner's rule: every screen must look the same as its Stitch design (project 18155815755817397882).
+
+## How this audit was done
+- All **142 Stitch screens** were downloaded as code (HTML + Tailwind) and read by script; one more entry in the project is a generated product photo, not a screen.
+- Each screen was matched to the code that builds it. For every **heading, column, button, filter, placeholder and label** in Stitch's code, the script checked that the same wording exists in our code (our page files and English texts). Sample data (names, currencies, counters, status badges that come from data) was left out.
+- The **style values** that Stitch uses for the main elements (title, table, button, input, card, page padding, radius, colour) were compared with our shared components.
+- This proves **wording and structure and the main style values**. It does **not** prove pixel positions: the same classes can lay out differently, and a screen can match in words yet differ in order or grouping. A "found" means the wording exists in our code, not that it sits in the same place.
+- **Stitch is not consistent with itself:** its table-header style comes in 45 variants across the app screens, table cells in 79, page padding in 75 and primary buttons in 98. Each screen was generated separately, so no single shared style can match all of them exactly. Where Stitch varies, the table below uses its most common value.
+
+## Result in numbers
+| | Count |
+|---|---|
+| Stitch screens | 142 (desktop 86, tablet 29, phone 27) |
+| Screens with code in our app | 117 |
+| Screens **not built yet** | 25 |
+| Built screens whose Stitch wording is all found | 33 |
+| Built screens with at least one difference | 84 (desktop 48, tablet 23, phone 13) |
+
+## A. Style differences that affect many screens (shared parts)
+| Element | Stitch (most common) | Ours | Difference |
+|---|---|---|---|
+| Page title | headline-md: 24px / 32px line, weight 600, letter spacing -0.01em (98 of 122 screens) | `text-2xl font-semibold tracking-tight`: 24px / 32px, 600, letter spacing **-0.025em** | letter spacing (0.36px at 24px) |
+| Table header cell | 12px / 16px, weight 500, colour #45464d, padding **px-4 py-2.5** (most common; 11 screens use py-3) | 12px, weight 500, same colour, padding **px-4 py-3** | 2px more height per header cell than the most common Stitch value |
+| Table body cell | 14px / 20px, weight 500 (label-lg) in the most common variant (9 screens use exactly this; 79 variants exist), padding px-4 py-3 (some py-2.5) | 14px, **weight 400** (normal), padding px-4 py-3 | text is lighter than the most common Stitch variant |
+| Buttons | h-10 (40px), px-4, radius 8px, 14px weight 500; fill #131b2e on most screens, #000000 on some | default button is **h-9 (36px)**; 40px only in the page-header action area, filter bars and side panels; fill #131b2e | buttons in pop-ups and full-page forms (for example the Cancel / Save of New reception) are 4px shorter; the black variant is not used |
+| Inputs and selects | h-10 (40px), radius 6px or 8px, 14px | default input is **h-9 (36px)**, radius 8px, 16px text below 768px; 40px only in filter bars and side panels | inputs in pop-ups and full-page forms are 4px shorter |
+| Cards | white, 1px border #c6c6cd, radius 8px, shadow-sm, padding 12px or 16px | white, 1px border, radius 8px, shadow-sm | same (padding varies per screen) |
+| Colours | Material navy palette (surface #f8f9ff, text #0b1c30, primary #131b2e, border #c6c6cd, muted text #45464d, header tint #eff4ff) | same values in the theme | **match** |
+| Font | Inter | Inter Variable | match |
+| Radius scale | 4px / 8px / 12px | 4.8px / 6.4px / 8px / 11.2px (scaled from 8px) | small steps differ (4 vs 4.8, 6 vs 6.4, 12 vs 11.2) |
+| Page padding | p-6 (24px), space between blocks 24px (13 screens) or 16px (others) | p-4 on phones, p-6 from 640px, blocks 24px | match on desktop |
+
+## B. Sign in (Stitch code against ours)
+| Item | Stitch | Ours |
+|---|---|---|
+| Title size | 20px (`text-xl`) | 24px (`text-2xl`) |
+| Input and button height | 36px (`h-9`), radius 6px | 40px (`h-10`), radius 8px |
+| Space between label and input | 6px (`space-y-1.5`) | 8px (`space-y-2`) |
+| "Forgot your password?" text | 12px | 14px |
+| Logo tile | 112px, radius 12px, 28px below | 96px on phones and 112px from tablet up, radius 16px, 32px below, with a ring |
+| EN / FR switch | radius 6px, grey background, 12px, active one white with shadow | radius 8px, white background |
+| Header padding | 24px everywhere | 16px on phones |
+| Page background | fixed #F8FAFC | a tint of the theme colours, slightly different |
+
+## C. Sidebar menu
+- Stitch items we **also** have: Dashboard, Approvals, Reception, Lab reports, Invoices, Price fixing, Payments, Cash & bank, Party ledger, Swap, Inventory, Transfers, Refining, Metal rates, Suppliers & customers, Agents, Users, Offices, Departments, Currencies, Reports; jewellery: Sales, Custom orders, Repairs, Old gold, Returns, Purchases, Stock, Stock counts, Categories.
+- Items **we have that no Stitch screen has** (added later, no design): Laboratories, Weight types, Delivery parties, Ledger import.
+- Stitch items **we do not have**: Instalments (jewellery). Some Stitch screens show other names ("Assay & Purity", "Vault Transfers", "Trades & Deals") that appear on one screen each and look like generator variations.
+- Our menu has group headings (Operations, Money, Stock, Reports, Setup); Stitch shows them on 16 to 18 screens and not on the others.
+
+## D. Screen by screen: Stitch wording that is not in our code
+Only wording differences that look real are listed. "Not in our code" means the same words were not found in our files for that screen. A few may be the same idea in other words; they are still differences from Stitch.
+
+### Desktop screens
+- **#11 Users + new user panel**: placeholder: Search by name, username, or email...
+- **#13 Approval details + reject**: column: Document; column: Summary
+- **#14 Offices + edit office panel**: placeholder: Search offices by code, name, city...
+- **#30 Suppliers & customers**: placeholder: Search by code, name, phone...; filter: Select an agent
+- **#31 Supplier profile**: column: Gold debit g; column: Gold credit g; column: Running gold balance
+- **#32 Agents**: placeholder: Search agents by code, name, or phone...
+- **#34 Bullion metal rates**: column: Entered by; button: 30 days
+- **#35 Jewellery metal rates**: column: Entered by; button: 7 days; button: 30 days
+- **#48 Receptions**: placeholder: Search receptions by number, supplier...
+- **#50 Reception piece panel**: column: Declared Net (g); column: Office Net (g); button: Save draft; button: Complete reception
+- **#51 Lab work queue**: label: Click to upload or drag and drop PDF, PNG or JPG up to 10 MB; placeholder: Enter assay observations or sample notes...
+- **#57 Print lab report**: title: MOD Gold and Jewellery
+- **#64 Unfixed purchase invoice**: column: Gross g; column: Rate/g; column: Premium/g; button: Print; button: + Add line; button: History; button: Schedule fixing; label: Pricing mode
+- **#65 Invoice line and margin history**: column: Reception / Piece; column: Gross (g); column: Rate/g; button: Export PDF; button: Post Invoice; button: + Add line
+- **#67 New price fixing**: column: Allocate g
+- **#68 Payments**: column: Party or agent
+- **#69 New payment**: column: Payment limit; column: Exchange rate; label: Counterparty type; label: Stock piece; filter: Select bar / piece...
+- **#70 Cash and bank**: column: Payment number
+- **#71 Party ledger**: column: Metal balance g; filter: All metals
+- **#73 Print payment receipt**: title: MOD Gold and Jewellery; column: Invoice number; column: Previously paid; column: Balance remaining
+- **#74 Print fixing confirmation**: title: MOD Gold and Jewellery; heading: Invoices allocated; column: Invoice number; column: Previously fixed g
+- **#83 Inventory**: column: Gold · Bar (g); column: Gold · Scrap (g); column: Gold · Sample (g); column: Silver · Bar (g); column: Silver · Scrap (g); column: Silver · Sample (g); column: Refiner; button: New transfer
+- **#84 Stock piece details**: column: Metal & Type; button: + New Stock Piece
+- **#85 Transfers**: column: Sent weight g; column: Actions
+- **#86 New transfer**: column: Metal & Type; placeholder: Filter stock code...
+- **#87 Confirm transfer arrival**: column: Sent weight g; button: Report a problem; placeholder: Scan barcode or enter stock code...
+- **#88 Stock adjustment**: column: Metal & Purity; button: Stock adjustment; button: New piece
+- **#89 Refining jobs**: column: Input g; column: Output g; column: Gold recovered g; column: Silver recovered g; placeholder: Filter by job number, refinery...
+- **#90 Refining job**: column: Gold fine g; column: Silver g; column: New stock code; placeholder: Scan barcode or enter stock code...
+- **#96 Swap charges waiting**: column: Unfixed g; column: AM/PM rate per g; column: Swap % yearly
+- **#97 Swap positions**: column: Unfixed g; column: Free days left; column: Today's expected charge; button: New swap; button: Daily charges
+- **#98 Swap history**: column: Decided by
+- **#99 Swap rates and party settings**: heading: Rate change; column: Long % p.a.; column: Short % p.a.; column: Effective date; column: Changed by; placeholder: Leave empty to use default
+- **#100 Print swap statement**: title: MOD Gold and Jewellery
+- **#102 Swap history**: column: Decided by
+- **#104 Jewellery stock (photos)**: placeholder: Scan tag or barcode...
+- **#105 Jewellery weight stock**: column: Today's value; column: Actions; button: Export CSV; button: Stock adjustment; button: Reset; placeholder: Filter by office, category, metal...; filter: All categories
+- **#107 Add many pieces**: heading: Batch defaults — applied to all rows; column: Tag no (auto)
+- **#109 Stock counts**: placeholder: Filter by count number or staff...
+- **#131 Report centre**: heading: Daily sales; heading: Stock and ageing
+- **#132 Report: bullion positions**: column: Provisional value; column: Margin held; column: Unpaid swap; button: Print / PDF; filter: All parties; filter: All metals
+- **#133 Report: purchases and sales**: heading: Bought vs. Sold (fine g); heading: Breakdown by Party; column: Purchases g; column: Avg buy rate; column: Purchase value; column: Sales g; column: Avg sell rate; column: Sales value; button: Print / PDF; label: Group by; filter: All parties; filter: All metals
+- **#134 Report: bullion stock valuation**: title: Bullion stock valuation; column: Market value; column: Difference; column: Uncosted unfixed g; button: Print / PDF; label: As of date; filter: All metals
+- **#135 Report: bullion profit and losses**: title: Bullion profit and losses; heading: Profit and loss statement; heading: Monthly breakdown; column: Line item; column: Premiums & fees; button: Print / PDF; filter: All metals
+- **#140 Report: party balances**: column: Gold g; column: Silver g; column: 0-30d; column: 31-60d; column: 61-90d; column: >90d; button: Print / PDF; label: Party type; label: As of date; filter: All modules; filter: All types
+- **#141 Report: cash and bank book**: heading: Cash & bank book; button: Print / PDF; button: Reset; button: Apply
+- **#142 Report: daily closing**: heading: Purchases and receptions; heading: Metal in and out in grams with closing stock; column: Channel; column: Net grams; column: Metal value; column: Making charges; column: Collected; column: Metal / Purity; column: Opening stock (g); column: Metal in (g); column: Metal out (g); column: Closing stock (g); button: Print / PDF
+- **#143 Report: audit log**: button: Print / PDF; filter: All users; filter: All record types; filter: All actions
+
+Match on wording (no difference found): #1 Sign in, #2 Sign in, #3 Bullion Dashboard, #8 Jewellery Dashboard, #12 Approvals, #15 Departments + new department panel, #16 Change password, #17 Approvals history, #33 Currencies & exchange rates, #49 New reception, #56 Print reception slip, #63 Bullion invoices, #66 Price fixing, #103 Jewellery categories, #106 Add jewellery piece, #108 Print jewellery tags.
+
+### Tablet screens
+- **#9 Jewellery Dashboard (tablet)**: column: Amount or details
+- **#18 Users (tablet)**: placeholder: Search by name, username, or email...; filter: All Roles
+- **#20 Approvals (tablet)**: column: Type & Number; column: Office & Requester
+- **#22 Approval details + reject (tablet)**: column: Document; column: Amount / Weight
+- **#24 Offices and departments (tablet)**: placeholder: Filter offices by code, name, or city...
+- **#36 Suppliers & customers (tablet)**: column: Gold g; placeholder: Search by code, name, phone...
+- **#38 Supplier profile (tablet)**: column: Source and number; column: Gold debit (g); column: Gold credit (g)
+- **#40 Agents (tablet)**: placeholder: Search agents by code, name, or phone...
+- **#42 Exchange rates (tablet)**: label: Effective date & time
+- **#44 Bullion metal rates (tablet)**: button: 7 days; button: 30 days
+- **#46 Jewellery metal rates (tablet)**: column: Entered by; button: 7 days; button: 30 days
+- **#52 Receptions (tablet)**: column: Pieces & gross g; placeholder: Search receptions by number, supplier...
+- **#53 New reception (tablet)**: button: Take photo / attach assay documents
+- **#54 Reception piece (tablet)**: heading: Measurement & Assay; label: Piece type
+- **#55 Lab work queue (tablet)**: label: Assay Certificate / Attachment; label: Click to upload or drag and drop — PDF, PNG or JPG up to 10 MB
+- **#75 Bullion invoices (tablet)**: column: Fine g / Unfixed g
+- **#77 Unfixed invoice (tablet)**: column: Gross / Net g; column: Rate/g; button: Print; button: + Add line; button: History
+- **#79 New price fixing (tablet)**: column: Allocate g
+- **#81 New payment (tablet)**: column: Payment limit; column: Exchange rate; label: Counterparty type
+- **#91 Inventory (tablet)**: heading: Totals by Office & Type; column: Gold · Bar (g); column: Gold · Scrap (g); column: Silver · Bar (g); column: Silver · Scrap (g); button: + New transfer
+- **#94 Confirm arrival (tablet)**: column: Sent weight (g); placeholder: Scan barcode or enter stock code...
+- **#95 Refining job (tablet)**: column: Gold fine g; column: Silver g; column: New stock code; placeholder: Scan barcode or enter stock code...
+- **#110 Count stock list (tablet)**: column: Lot / Category; column: Expected Qty; column: Counted Qty; column: Expected Grams; column: Counted Grams
+
+Match on wording (no difference found): #5 Sign in (tablet), #6 Bullion Dashboard (tablet), #28 Departments (tablet), #29 Change password (tablet).
+
+### Phone screens
+- **#25 Offices (phone)**: placeholder: Search offices by code, name, or city...
+- **#37 Suppliers & customers (phone)**: placeholder: Search by code, name, phone...
+- **#41 Agents (phone)**: placeholder: Search agents by code, name, or phone...
+- **#43 Exchange rates (phone)**: label: Effective date & time
+- **#45 Bullion metal rates (phone)**: heading: Today's rates
+- **#59 Receptions (phone)**: placeholder: Search receptions by number, supplier...
+- **#60 New reception (phone)**: button: Take photo / attach assay documents
+- **#61 Reception piece (phone)**: label: Weight in water (g)
+- **#62 Lab result (phone)**: label: Density (g/cm³); label: Assay Certificate / Attachment; label: Tap to upload — PDF, PNG or JPG up to 10 MB
+- **#76 Bullion invoices (phone)**: placeholder: Search invoices by number, party...
+- **#78 Unfixed invoice (phone)**: heading: Assay & handling fee; button: Margin details; button: Add line
+- **#80 New price fixing (phone)**: label: Allocate g
+- **#93 New transfer (phone)**: heading: Scanned pieces; placeholder: Scan next piece
+
+Match on wording (no difference found): #4 Sign in (phone), #7 Bullion Dashboard (phone), #10 Jewellery Dashboard (phone), #19 New user (phone), #21 Approvals (phone), #23 Approval details (phone), #26 Departments (phone), #27 Change password (phone), #39 Supplier profile (phone), #47 Jewellery metal rates (phone), #82 New payment (phone), #92 Inventory (phone), #101 Swap approvals (phone).
+
+## E. Stitch screens with **no code in our app yet** (25)
+- #58 Print piece labels (desktop)
+- #72 Print invoice (desktop)
+- #111 Jewellery purchases (desktop)
+- #112 New jewellery purchase (desktop)
+- #113 Tag purchased pieces (desktop)
+- #114 Tag purchased pieces (tablet) (tablet)
+- #115 Print purchase note (desktop)
+- #116 Sales (desktop)
+- #117 New sale (desktop)
+- #118 New sale (tablet) (tablet)
+- #119 Custom order (desktop)
+- #120 Repairs (desktop)
+- #121 Old gold buy and exchange (desktop)
+- #122 Sales return (desktop)
+- #124 Print sale documents (desktop)
+- #125 Jewellery payments (desktop)
+- #126 New jewellery payment (desktop)
+- #127 Instalment plan (desktop)
+- #128 Instalments due (desktop)
+- #129 Instalments due (phone) (phone)
+- #130 Print balance reminder (desktop)
+- #136 Report: daily sales (desktop)
+- #137 Report: sales person (desktop)
+- #138 Report: jewellery stock and ageing (desktop)
+- #139 Report: jewellery profit (desktop)
+
+Print piece labels and Print invoice are bullion; every other entry is jewellery (purchases, sales, orders, repairs, old gold, returns, payments, instalments, their printouts, and four jewellery reports). They show "Coming soon" in the menu.
+
+## F. Built here with no Stitch design
+Weight types, Laboratories, Delivery parties, Ledger import, lab lots and purity reports, deliveries, party currency rates tab, "Create from image" on New reception, and the searchable party selector.
+
+## G. Not checked by this audit
+- Positions, spacing and exact sizes of individual elements beyond the main style values in section A.
+- Dark mode (Stitch has only light designs).
+- Change password was compared by wording only (section D), not by style values.
+- How tablet and phone layouts reflow (the Stitch phone screens are 780px wide designs); only their wording was checked.
+- Icons (Stitch uses Material Symbols, we use Lucide icons: shapes differ by design).
+
+---
+## Earlier audit (2026-12-14), kept as history
 
 The owner's rule: every screen must look the same as its Stitch design (project 18155815755817397882).
 Method: every Stitch screen downloaded; the running app (demo data, 1280×1024, light) screenshotted;
@@ -79,3 +270,4 @@ Not yet compared side by side (done group by group while fixing): departments, j
 agent profile, lab lots / purity / reports, payment and fixing forms, ledger, inventory piece,
 deliveries, transfer form, refining list / job, reports, report pages, jewellery weight stock, add
 pieces, tags, count page, prints.
+
