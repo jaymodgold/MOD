@@ -809,6 +809,12 @@ Full accounting (chart of accounts, journals) is not included.
 - A bullion metal rate is typed for a weight type (or for 1 gram). The rate per gram is the typed rate divided by the grams of that weight type. The grams are copied onto the rate, so changing a weight type later never changes a saved rate.
 - Only while no weight type exists, the old units (ounce, tola, kg) are still offered. Rates saved before this keep working by their unit.
 
+### Exchange rates assigned to a party (decided 2026-12-17, piece B23)
+- A bullion supplier/customer can have its own exchange rate for a currency (1 unit = X of the base currency) from a date. The newest rate that has started stays in force until a newer one is added. Several currencies and a history are allowed.
+- Where a party has no rate for a currency, the company rate (the newest rate entered the same business day) is used, as before. The base currency is always 1.
+- Used when a bullion payment in one currency is allocated to an invoice in another: the party rate first, then the company rate; a rate typed on the payment still wins. A saved allocation keeps the rate it was worked out with.
+- Bullion only: jewellery does not read these rates. Accounts, Finance Manager and Admin keep them, no approval.
+
 ## 5. Roles and approvals
 
 | Role | Sees | Creates and edits | Approves |

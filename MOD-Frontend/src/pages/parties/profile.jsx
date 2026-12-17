@@ -19,6 +19,7 @@ import { usePhone } from '@/lib/use-media';
 import { ApprovalBadge, Signed } from './parts';
 import { entries, LEDGER_PERM } from './helpers';
 import { Table } from '../setup/common';
+import { PartyRates } from './party-rates';
 
 // Supplier/customer profile from the Stitch design ("MOD Gold — Supplier profile"): balance cards,
 // Unfixed grams (bullion), Edit and Print statement; tabs Details, Ledger, Invoices, Payments, Swap settings.
@@ -273,6 +274,7 @@ export default function PartyProfile() {
   const swap = module === 'bullion' && can(user, 'bullion', 'bullion.swap.view');
   const docs = module === 'bullion' && can(user, 'bullion', 'bullion.invoice.view');
   const pays = module === 'bullion' && can(user, 'bullion', 'bullion.payment.view');
+  const fx = module === 'bullion' && can(user, 'bullion', 'bullion.party_rate.view');
   const unfixedQ = useQuery({
     queryKey: ['parties', 'unfixed', id],
     queryFn: async () => {
@@ -343,6 +345,7 @@ export default function PartyProfile() {
           {ledger && <TabsTrigger value="ledger">{t('parties.ledger')}</TabsTrigger>}
           {docs && <TabsTrigger value="invoices">{t('nav.invoices')}</TabsTrigger>}
           {pays && <TabsTrigger value="payments">{t('nav.payments')}</TabsTrigger>}
+          {fx && <TabsTrigger value="fx">{t('partyRates.tab')}</TabsTrigger>}
           {swap && <TabsTrigger value="swap">{t('parties.swapSettings')}</TabsTrigger>}
         </TabsList>
         {docs && (
@@ -353,6 +356,11 @@ export default function PartyProfile() {
         {pays && (
           <TabsContent value="payments" className="pt-4">
             <PartyPayments partyId={party.id} />
+          </TabsContent>
+        )}
+        {fx && (
+          <TabsContent value="fx" className="pt-4">
+            <PartyRates partyId={party.id} manage={can(user, 'bullion', 'bullion.party_rate.manage')} />
           </TabsContent>
         )}
         {swap && (

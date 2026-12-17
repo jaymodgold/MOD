@@ -1904,8 +1904,8 @@ model location {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model party {
-  id                                                         Int                          @id @default(autoincrement())
-  party_code                                                 String                       @unique(map: "uq_party_party_code")
+  id                                                         Int                           @id @default(autoincrement())
+  party_code                                                 String                        @unique(map: "uq_party_party_code")
   party_type                                                 String
   entity_type                                                String
   name                                                       String
@@ -1916,13 +1916,14 @@ model party {
   city                                                       String?
   country                                                    String?
   agent_id                                                   Int?
-  approval_status                                            String                       @default("approved")
-  is_active                                                  Boolean                      @default(true)
-  created_at                                                 DateTime                     @default(now()) @db.Timestamptz(6)
-  updated_at                                                 DateTime                     @default(now()) @db.Timestamptz(6)
+  approval_status                                            String                        @default("approved")
+  is_active                                                  Boolean                       @default(true)
+  created_at                                                 DateTime                      @default(now()) @db.Timestamptz(6)
+  updated_at                                                 DateTime                      @default(now()) @db.Timestamptz(6)
   created_by                                                 Int?
   updated_by                                                 Int?
   bullion_fixing                                             bullion_fixing[]
+  bullion_party_exchange_rate                                bullion_party_exchange_rate[]
   bullion_inventory                                          bullion_inventory[]
   bullion_invoice                                            bullion_invoice[]
   bullion_party_ledger                                       bullion_party_ledger[]
@@ -1935,19 +1936,19 @@ model party {
   jewellery_fixing                                           jewellery_fixing[]
   jewellery_invoice                                          jewellery_invoice[]
   jewellery_old_gold                                         jewellery_old_gold[]
-  jewellery_order_jewellery_order_party_idToparty            jewellery_order[]            @relation("jewellery_order_party_idToparty")
-  jewellery_order_jewellery_order_supplier_party_idToparty   jewellery_order[]            @relation("jewellery_order_supplier_party_idToparty")
+  jewellery_order_jewellery_order_party_idToparty            jewellery_order[]             @relation("jewellery_order_party_idToparty")
+  jewellery_order_jewellery_order_supplier_party_idToparty   jewellery_order[]             @relation("jewellery_order_supplier_party_idToparty")
   jewellery_party_ledger                                     jewellery_party_ledger[]
   jewellery_payment                                          jewellery_payment[]
   jewellery_process                                          jewellery_process[]
   jewellery_purchase                                         jewellery_purchase[]
-  jewellery_repair_jewellery_repair_party_idToparty          jewellery_repair[]           @relation("jewellery_repair_party_idToparty")
-  jewellery_repair_jewellery_repair_supplier_party_idToparty jewellery_repair[]           @relation("jewellery_repair_supplier_party_idToparty")
+  jewellery_repair_jewellery_repair_party_idToparty          jewellery_repair[]            @relation("jewellery_repair_party_idToparty")
+  jewellery_repair_jewellery_repair_supplier_party_idToparty jewellery_repair[]            @relation("jewellery_repair_supplier_party_idToparty")
   jewellery_sale_return                                      jewellery_sale_return[]
   jewellery_stock                                            jewellery_stock[]
-  agent                                                      agent?                       @relation(fields: [agent_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_party_agent_id")
-  user_party_created_byTouser                                user?                        @relation("party_created_byTouser", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_party_created_by")
-  user_party_updated_byTouser                                user?                        @relation("party_updated_byTouser", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_party_updated_by")
+  agent                                                      agent?                        @relation(fields: [agent_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_party_agent_id")
+  user_party_created_byTouser                                user?                         @relation("party_created_byTouser", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_party_created_by")
+  user_party_updated_byTouser                                user?                         @relation("party_updated_byTouser", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_party_updated_by")
 
   @@index([agent_id], map: "ix_party_agent_id")
   @@index([phone], map: "ix_party_phone")
@@ -2402,4 +2403,20 @@ model weight_type {
   created_by         Int?
   updated_by         Int?
   bullion_metal_rate bullion_metal_rate[]
+}
+
+model bullion_party_exchange_rate {
+  id            Int      @id @default(autoincrement())
+  party_id      Int
+  currency_code String
+  rate_to_base  Decimal  @db.Decimal(20, 8)
+  effective_at  DateTime @db.Timestamptz(6)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime @default(now()) @db.Timestamptz(6)
+  created_by    Int?
+  updated_by    Int?
+  party         party    @relation(fields: [party_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_party_exchange_rate_party_id")
+
+  @@unique([party_id, currency_code, effective_at], map: "uq_bullion_party_exchange_rate_slot")
+  @@index([party_id, currency_code, effective_at(sort: Desc)], map: "ix_bullion_party_exchange_rate_lookup")
 }

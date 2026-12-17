@@ -6,7 +6,7 @@ import { nextDocNo } from '../../../utils/docNumbers.js';
 import { badRequest, conflict, notFound } from '../../../utils/errors.js';
 import { D } from '../../../utils/weights.js';
 import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
-import { lookupRate } from '../../shared/currencies/currencies.service.js';
+import { lookupPartyRate } from '../party-rates/party-rates.js';
 import { postSource } from '../ledger/posting.js';
 import { allocatedToInvoice, recomputeInvoice, refreshInvoicePayment, totalKnown } from '../invoices/valuation.js';
 import { metalAllocation, metalCandidates, metalFields, metalRoom, metalStatus, metalStock, metalUnallocated } from './metal.js';
@@ -36,13 +36,16 @@ async function openApproval(db, id) {
 // ---------------------------------------------------------------------------------------------
 // Allocations
 
-/** Payment currency → invoice currency, through the same-day rates to the base currency. */
-async function exchangeRate(tx, from, to, at, typed) {
+/**
+ * Payment currency → invoice currency, through the rates to the base currency: the party's own rate
+ * for each currency when it has one (B23), else the company's same-day rate.
+ */
+async function exchangeRate(tx, from, to, at, typed, partyId) {
   if (from === to) return D(1);
   if (typed != null) return D(typed);
-  const [a, b] = await Promise.all([lookupRate({ currency_code: from, at }, tx), lookupRate({ currency_code: to, at }, tx)]);
+  const [a, b] = await Promise.all([lookupPartyRate({ party_id: partyId, currency_code: from, at }, tx), lookupPartyRate({ party_id: partyId, currency_code: to, at }, tx)]);
   if (a.rate_to_base == null || b.rate_to_base == null) {
-    throw badRequest('EXCHANGE_RATE_REQUIRED', `No same-day ${from}/${to} rate; enter the exchange rate.`);
+    throw badRequest('EXCHANGE_RATE_REQUIRED', `No ${from}/${to} rate for this party or for the day; enter the exchange rate.`);
   }
   return D(a.rate_to_base).div(b.rate_to_base).toDecimalPlaces(8);
 }
@@ -59,7 +62,7 @@ async function prepare(tx, payment, { invoice_id, amount, exchange_rate }) {
   if (!inv || inv.status === 'cancelled') throw badRequest('BAD_REFERENCE', 'Invoice not found or cancelled.');
   if (inv.party_id !== payment.party_id) throw badRequest('INVOICE_MISMATCH', `Invoice ${inv.invoice_no} is not of this supplier/customer.`);
   const refund = inv.invoice_type !== INVOICE_FOR[payment.direction];
-  const rate = await exchangeRate(tx, payment.currency_code, inv.currency_code, payment.paid_at, exchange_rate);
+  const rate = await exchangeRate(tx, payment.currency_code, inv.currency_code, payment.paid_at, exchange_rate, payment.party_id);
   const invoice_amount = money(D(amount).mul(rate));
   const already = await allocatedToInvoice(tx, invoice_id);
   if (refund) {
