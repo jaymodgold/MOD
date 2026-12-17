@@ -24,6 +24,9 @@ The shared style differences below were fixed in the code: page title letter spa
 ### Reports wording fixed (commit `6000ba2`)
 Report centre title and subtitle; page titles "Bullion positions", "Bullion stock valuation", "Bullion profit and losses"; Stitch subtitles on Positions, Profit and losses, Cash and bank book, Daily closing and Audit log; buttons "Print / PDF" and "Excel"; filters "All parties / metals / offices / users / record types / actions"; one **Date range** control (Period on Profit and losses) instead of two date boxes; Positions columns Party, Long g, Short g, Net g; cash book column "Payment no"; Profit and losses "Line item", "Current / Previous period (currency)", headings "Profit and loss statement" and "Monthly breakdown", short month headers; audit log column "Record" and filter "Record type"; French equivalents. **Still different (structure or data, waiting for the owner's decision):** positions value/margin/swap columns; Purchases and sales as a grouped summary with chart; stock valuation market value and difference; Party balances with ageing; cash book Reset / Apply and Description; daily closing split into Sales and Purchases tables with opening / closing stock; the "Premiums & fees" label; the jewellery reports.
 
+### Search placeholders fixed (commit `8fbd381`)
+Users, Offices, Suppliers & customers, Agents, Receptions, Invoices, Stock counts (search and scan box), New transfer, the lab result remarks box ("Enter assay observations or sample notes...") and the swap party rate boxes ("Leave empty to use default", now inside the box). The backend searches were checked: each covers the fields the new text names. The desktop wording is used on tablet and phone too (Stitch words a few of them slightly differently per size). **Still different (needs more than wording):** Refining jobs has no search box; Jewellery stock has no scan-tag box; New transfer and Confirm transfer arrival have no scan-barcode field in Stitch's form; the jewellery placeholders belong to screens that are not built.
+
 ## A. Style differences that affect many screens (shared parts)
 | Element | Stitch (most common) | Ours | Difference |
 |---|---|---|---|
@@ -61,17 +64,17 @@ Phones and the Change password screen keep the 40px style, which is what Stitch 
 Only wording differences that look real are listed. "Not in our code" means the same words were not found in our files for that screen. A few may be the same idea in other words; they are still differences from Stitch.
 
 ### Desktop screens
-- **#11 Users + new user panel**: placeholder: Search by name, username, or email...
+- **#11 Users + new user panel**: placeholder: Search by name, username, or email... — **placeholder fixed** (`8fbd381`)
 - **#13 Approval details + reject**: column: Document; column: Summary
-- **#14 Offices + edit office panel**: placeholder: Search offices by code, name, city...
-- **#30 Suppliers & customers**: placeholder: Search by code, name, phone...; filter: Select an agent
+- **#14 Offices + edit office panel**: placeholder: Search offices by code, name, city... — **placeholder fixed** (`8fbd381`)
+- **#30 Suppliers & customers**: placeholder: Search by code, name, phone...; filter: Select an agent — **placeholder fixed** (`8fbd381`)
 - **#31 Supplier profile**: column: Gold debit g; column: Gold credit g; column: Running gold balance
-- **#32 Agents**: placeholder: Search agents by code, name, or phone...
+- **#32 Agents**: placeholder: Search agents by code, name, or phone... — **placeholder fixed** (`8fbd381`)
 - **#34 Bullion metal rates**: column: Entered by; button: 30 days
 - **#35 Jewellery metal rates**: column: Entered by; button: 7 days; button: 30 days
-- **#48 Receptions**: placeholder: Search receptions by number, supplier...
+- **#48 Receptions**: placeholder: Search receptions by number, supplier... — **placeholder fixed** (`8fbd381`)
 - **#50 Reception piece panel**: column: Declared Net (g); column: Office Net (g); button: Save draft; button: Complete reception
-- **#51 Lab work queue**: label: Click to upload or drag and drop PDF, PNG or JPG up to 10 MB; placeholder: Enter assay observations or sample notes...
+- **#51 Lab work queue**: label: Click to upload or drag and drop PDF, PNG or JPG up to 10 MB; placeholder: Enter assay observations or sample notes... — **remarks placeholder fixed** (`8fbd381`); the upload text is still different
 - **#57 Print lab report**: title: MOD Gold and Jewellery
 - **#64 Unfixed purchase invoice**: column: Gross g; column: Rate/g; column: Premium/g; button: Print; button: + Add line; button: History; button: Schedule fixing; label: Pricing mode
 - **#65 Invoice line and margin history**: column: Reception / Piece; column: Gross (g); column: Rate/g; button: Export PDF; button: Post Invoice; button: + Add line
@@ -85,21 +88,21 @@ Only wording differences that look real are listed. "Not in our code" means the 
 - **#83 Inventory**: column: Gold · Bar (g); column: Gold · Scrap (g); column: Gold · Sample (g); column: Silver · Bar (g); column: Silver · Scrap (g); column: Silver · Sample (g); column: Refiner; button: New transfer
 - **#84 Stock piece details**: column: Metal & Type; button: + New Stock Piece
 - **#85 Transfers**: column: Sent weight g; column: Actions
-- **#86 New transfer**: column: Metal & Type; placeholder: Filter stock code...
-- **#87 Confirm transfer arrival**: column: Sent weight g; button: Report a problem; placeholder: Scan barcode or enter stock code...
+- **#86 New transfer**: column: Metal & Type; placeholder: Filter stock code... — **filter placeholder fixed** (`8fbd381`); the scan box and Metal & Type column are still different
+- **#87 Confirm transfer arrival**: column: Sent weight g; button: Report a problem; placeholder: Scan barcode or enter stock code... — placeholder **not fixed**: needs a new field or search, not wording
 - **#88 Stock adjustment**: column: Metal & Purity; button: Stock adjustment; button: New piece
-- **#89 Refining jobs**: column: Input g; column: Output g; column: Gold recovered g; column: Silver recovered g; placeholder: Filter by job number, refinery...
-- **#90 Refining job**: column: Gold fine g; column: Silver g; column: New stock code; placeholder: Scan barcode or enter stock code...
+- **#89 Refining jobs**: column: Input g; column: Output g; column: Gold recovered g; column: Silver recovered g; placeholder: Filter by job number, refinery... — placeholder **not fixed**: needs a new field or search, not wording
+- **#90 Refining job**: column: Gold fine g; column: Silver g; column: New stock code; placeholder: Scan barcode or enter stock code... — placeholder **not fixed**: needs a new field or search, not wording
 - **#96 Swap charges waiting**: column: Unfixed g; column: AM/PM rate per g; column: Swap % yearly
 - **#97 Swap positions**: column: Unfixed g; column: Free days left; column: Today's expected charge; button: New swap; button: Daily charges
 - **#98 Swap history**: column: Decided by
-- **#99 Swap rates and party settings**: heading: Rate change; column: Long % p.a.; column: Short % p.a.; column: Effective date; column: Changed by; placeholder: Leave empty to use default
+- **#99 Swap rates and party settings**: heading: Rate change; column: Long % p.a.; column: Short % p.a.; column: Effective date; column: Changed by; placeholder: Leave empty to use default — **placeholder fixed** (`8fbd381`)
 - **#100 Print swap statement**: title: MOD Gold and Jewellery
 - **#102 Swap history**: column: Decided by
-- **#104 Jewellery stock (photos)**: placeholder: Scan tag or barcode...
-- **#105 Jewellery weight stock**: column: Today's value; column: Actions; button: Export CSV; button: Stock adjustment; button: Reset; placeholder: Filter by office, category, metal...; filter: All categories
+- **#104 Jewellery stock (photos)**: placeholder: Scan tag or barcode... — placeholder **not fixed**: needs a new field or search, not wording
+- **#105 Jewellery weight stock**: column: Today's value; column: Actions; button: Export CSV; button: Stock adjustment; button: Reset; placeholder: Filter by office, category, metal...; filter: All categories — placeholder **not fixed**: needs a new field or search, not wording
 - **#107 Add many pieces**: heading: Batch defaults — applied to all rows; column: Tag no (auto)
-- **#109 Stock counts**: placeholder: Filter by count number or staff...
+- **#109 Stock counts**: placeholder: Filter by count number or staff... — **placeholder fixed** (`8fbd381`)
 - **#131 Report centre**: **fixed** (title, subtitle). Remaining: headings Daily sales; Stock and ageing (jewellery reports, not built)
 - **#132 Report: bullion positions**: **wording fixed.** Remaining: columns Provisional value; Margin held; Unpaid swap (new data); we have an extra Invoices column
 - **#133 Report: purchases and sales**: **title and buttons fixed.** Remaining (a grouped summary report, not the invoice register we have): headings Bought vs. Sold (fine g); Breakdown by Party; columns Purchases g; Avg buy rate; Purchase value; Sales g; Avg sell rate; Sales value; label Group by
@@ -114,17 +117,17 @@ Match on wording (no difference found): #1 Sign in, #2 Sign in, #3 Bullion Dashb
 
 ### Tablet screens
 - **#9 Jewellery Dashboard (tablet)**: column: Amount or details
-- **#18 Users (tablet)**: placeholder: Search by name, username, or email...; filter: All Roles
+- **#18 Users (tablet)**: placeholder: Search by name, username, or email...; filter: All Roles — **placeholder fixed** (`8fbd381`)
 - **#20 Approvals (tablet)**: column: Type & Number; column: Office & Requester
 - **#22 Approval details + reject (tablet)**: column: Document; column: Amount / Weight
-- **#24 Offices and departments (tablet)**: placeholder: Filter offices by code, name, or city...
-- **#36 Suppliers & customers (tablet)**: column: Gold g; placeholder: Search by code, name, phone...
+- **#24 Offices and departments (tablet)**: placeholder: Filter offices by code, name, or city... — **placeholder fixed with the desktop wording** (`8fbd381`)
+- **#36 Suppliers & customers (tablet)**: column: Gold g; placeholder: Search by code, name, phone... — **placeholder fixed** (`8fbd381`)
 - **#38 Supplier profile (tablet)**: column: Source and number; column: Gold debit (g); column: Gold credit (g)
-- **#40 Agents (tablet)**: placeholder: Search agents by code, name, or phone...
+- **#40 Agents (tablet)**: placeholder: Search agents by code, name, or phone... — **placeholder fixed** (`8fbd381`)
 - **#42 Exchange rates (tablet)**: label: Effective date & time
 - **#44 Bullion metal rates (tablet)**: button: 7 days; button: 30 days
 - **#46 Jewellery metal rates (tablet)**: column: Entered by; button: 7 days; button: 30 days
-- **#52 Receptions (tablet)**: column: Pieces & gross g; placeholder: Search receptions by number, supplier...
+- **#52 Receptions (tablet)**: column: Pieces & gross g; placeholder: Search receptions by number, supplier... — **placeholder fixed** (`8fbd381`)
 - **#53 New reception (tablet)**: button: Take photo / attach assay documents
 - **#54 Reception piece (tablet)**: heading: Measurement & Assay; label: Piece type
 - **#55 Lab work queue (tablet)**: label: Assay Certificate / Attachment; label: Click to upload or drag and drop — PDF, PNG or JPG up to 10 MB
@@ -133,26 +136,26 @@ Match on wording (no difference found): #1 Sign in, #2 Sign in, #3 Bullion Dashb
 - **#79 New price fixing (tablet)**: column: Allocate g
 - **#81 New payment (tablet)**: column: Payment limit; column: Exchange rate; label: Counterparty type
 - **#91 Inventory (tablet)**: heading: Totals by Office & Type; column: Gold · Bar (g); column: Gold · Scrap (g); column: Silver · Bar (g); column: Silver · Scrap (g); button: + New transfer
-- **#94 Confirm arrival (tablet)**: column: Sent weight (g); placeholder: Scan barcode or enter stock code...
-- **#95 Refining job (tablet)**: column: Gold fine g; column: Silver g; column: New stock code; placeholder: Scan barcode or enter stock code...
-- **#110 Count stock list (tablet)**: column: Lot / Category; column: Expected Qty; column: Counted Qty; column: Expected Grams; column: Counted Grams
+- **#94 Confirm arrival (tablet)**: column: Sent weight (g); placeholder: Scan barcode or enter stock code... — placeholder **not fixed**: needs a new field or search, not wording
+- **#95 Refining job (tablet)**: column: Gold fine g; column: Silver g; column: New stock code; placeholder: Scan barcode or enter stock code... — placeholder **not fixed**: needs a new field or search, not wording
+- **#110 Count stock list (tablet)**: column: Lot / Category; column: Expected Qty; column: Counted Qty; column: Expected Grams; column: Counted Grams — placeholder **not fixed**: needs a new field or search, not wording
 
 Match on wording (no difference found): #5 Sign in (tablet), #6 Bullion Dashboard (tablet), #28 Departments (tablet), #29 Change password (tablet).
 
 ### Phone screens
-- **#25 Offices (phone)**: placeholder: Search offices by code, name, or city...
-- **#37 Suppliers & customers (phone)**: placeholder: Search by code, name, phone...
-- **#41 Agents (phone)**: placeholder: Search agents by code, name, or phone...
+- **#25 Offices (phone)**: placeholder: Search offices by code, name, or city... — **placeholder fixed with the desktop wording** (`8fbd381`)
+- **#37 Suppliers & customers (phone)**: placeholder: Search by code, name, phone... — **placeholder fixed** (`8fbd381`)
+- **#41 Agents (phone)**: placeholder: Search agents by code, name, or phone... — **placeholder fixed** (`8fbd381`)
 - **#43 Exchange rates (phone)**: label: Effective date & time
 - **#45 Bullion metal rates (phone)**: heading: Today's rates
-- **#59 Receptions (phone)**: placeholder: Search receptions by number, supplier...
+- **#59 Receptions (phone)**: placeholder: Search receptions by number, supplier... — **placeholder fixed** (`8fbd381`)
 - **#60 New reception (phone)**: button: Take photo / attach assay documents
 - **#61 Reception piece (phone)**: label: Weight in water (g)
 - **#62 Lab result (phone)**: label: Density (g/cm³); label: Assay Certificate / Attachment; label: Tap to upload — PDF, PNG or JPG up to 10 MB
-- **#76 Bullion invoices (phone)**: placeholder: Search invoices by number, party...
+- **#76 Bullion invoices (phone)**: placeholder: Search invoices by number, party... — **placeholder fixed** (`8fbd381`)
 - **#78 Unfixed invoice (phone)**: heading: Assay & handling fee; button: Margin details; button: Add line
 - **#80 New price fixing (phone)**: label: Allocate g
-- **#93 New transfer (phone)**: heading: Scanned pieces; placeholder: Scan next piece
+- **#93 New transfer (phone)**: heading: Scanned pieces; placeholder: Scan next piece — placeholder **not fixed**: needs a new field or search, not wording
 
 Match on wording (no difference found): #4 Sign in (phone), #7 Bullion Dashboard (phone), #10 Jewellery Dashboard (phone), #19 New user (phone), #21 Approvals (phone), #23 Approval details (phone), #26 Departments (phone), #27 Change password (phone), #39 Supplier profile (phone), #47 Jewellery metal rates (phone), #82 New payment (phone), #92 Inventory (phone), #101 Swap approvals (phone).
 
