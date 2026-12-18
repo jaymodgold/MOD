@@ -19,6 +19,7 @@ import { applyServerErrors } from '@/lib/form';
 import { dateTime, toLocalInput } from '@/lib/format';
 import { ActiveBadge, Field, FormScreen, PageHeader, Table } from './common';
 import { PRESETS } from './currency-presets';
+import { isDivide, outsideRange, rangeText, typedRate } from './rate-mode';
 
 // Currencies & exchange rates from the Stitch design ("MOD Gold — Currencies & exchange rates").
 // Rates are typed as "1 unit = X base". View: setup.view; change: setup.manage.
@@ -26,6 +27,8 @@ import { PRESETS } from './currency-presets';
 const ALL = 'all';
 const PAGE = 50;
 const RATE_RE = /^\d+(\.\d{1,8})?$/;
+const BLANK = { code: '', name: '', is_active: true, symbol: '', decimals: '2', rate_mode: 'multiply', min_rate: '', max_rate: '' };
+const limitRule = (t) => ({ validate: (v) => !v.trim() || (RATE_RE.test(v.trim()) && Number(v) > 0) || t('rates.rateRule') });
 
 function useCurrencies() {
   return useQuery({ queryKey: ['currencies'], queryFn: async () => (await api('/currencies')).data });
@@ -69,18 +72,36 @@ function CurrencyForm({ target, readOnly, onClose, onMakeBase, onDelete }) {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const isNew = target === 'new';
-  const { register, control, handleSubmit, reset, setValue, setError, formState: { errors } } = useForm({
-    defaultValues: { code: '', name: '', is_active: true },
+  const { register, control, handleSubmit, reset, setValue, setError, watch, formState: { errors } } = useForm({
+    defaultValues: BLANK,
   });
   useEffect(() => {
-    if (!isNew && target) reset({ code: target.code, name: target.name, is_active: !!target.is_active });
-    else reset({ code: '', name: '', is_active: true });
+    if (!isNew && target) {
+      reset({
+        code: target.code,
+        name: target.name,
+        is_active: !!target.is_active,
+        symbol: target.symbol ?? '',
+        decimals: String(target.decimals ?? 2),
+        rate_mode: target.rate_mode ?? 'multiply',
+        min_rate: target.min_rate ?? '',
+        max_rate: target.max_rate ?? '',
+      });
+    } else reset(BLANK);
   }, [target, isNew, reset]);
   const save = useMutation({
-    mutationFn: (v) =>
-      isNew
-        ? api('/currencies', { method: 'POST', body: { code: v.code, name: v.name } })
-        : api(`/currencies/${target.id}`, { method: 'PATCH', body: { name: v.name, is_active: v.is_active } }),
+    mutationFn: (v) => {
+      const fields = {
+        symbol: v.symbol.trim() || null,
+        decimals: Number(v.decimals),
+        rate_mode: v.rate_mode,
+        min_rate: v.min_rate.trim() || null,
+        max_rate: v.max_rate.trim() || null,
+      };
+      return isNew
+        ? api('/currencies', { method: 'POST', body: { code: v.code, name: v.name, ...fields } })
+        : api(`/currencies/${target.id}`, { method: 'PATCH', body: { name: v.name, is_active: v.is_active, ...fields } });
+    },
     onSuccess: () => {
       toast.success(t('setup.saved'));
       qc.invalidateQueries({ queryKey: ['currencies'] });
@@ -152,6 +173,50 @@ function CurrencyForm({ target, readOnly, onClose, onMakeBase, onDelete }) {
             <Input id="name" {...register('name', req)} />
           </Field>
         </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="symbol" label={t('currencies.symbol')} error={errors.symbol?.message}>
+            <Input id="symbol" maxLength={8} {...register('symbol')} />
+          </Field>
+          <Field id="decimals" label={t('currencies.decimals')} hint={t('currencies.decimalsHint')} error={errors.decimals?.message}>
+            <Input id="decimals" inputMode="numeric" className="tabular-nums" {...register('decimals', { validate: (v) => /^[0-6]$/.test(String(v).trim()) || t('currencies.decimalsRule') })} />
+          </Field>
+        </div>
+        <Field id="rate_mode" label={t('currencies.rateMode')} hint={t('currencies.rateModeHint', { code: watch('code') || 'XXX' })}>
+          <Controller
+            name="rate_mode"
+            control={control}
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange} disabled={readOnly}>
+                <SelectTrigger id="rate_mode" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="multiply">{t('currencies.multiply')}</SelectItem>
+                  <SelectItem value="divide">{t('currencies.divide')}</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="min_rate" label={t('currencies.minRate')} error={errors.min_rate?.message}>
+            <Input id="min_rate" inputMode="decimal" className="tabular-nums" {...register('min_rate', limitRule(t))} />
+          </Field>
+          <Field id="max_rate" label={t('currencies.maxRate')} error={errors.max_rate?.message}>
+            <Input
+              id="max_rate"
+              inputMode="decimal"
+              className="tabular-nums"
+              {...register('max_rate', {
+                validate: (v, all) =>
+                  limitRule(t).validate(v) !== true
+                    ? limitRule(t).validate(v)
+                    : !v.trim() || !all.min_rate.trim() || Number(all.min_rate) <= Number(v) || t('currencies.rangeOrder'),
+              })}
+            />
+          </Field>
+        </div>
+        <p className="-mt-2 text-xs text-muted-foreground">{t('currencies.rangeHint')}</p>
         {!isNew && (
           <Controller
             name="is_active"
@@ -215,6 +280,9 @@ function CurrenciesTab({ manage }) {
   const columns = [
     { key: 'code', label: t('currencies.code'), render: (c) => <span className="font-medium">{c.code}</span> },
     { key: 'name', label: t('currencies.name'), title: true, render: (c) => c.name },
+    { key: 'symbol', label: t('currencies.symbol'), render: (c) => c.symbol || '—' },
+    { key: 'mode', label: t('currencies.rateMode'), render: (c) => t(isDivide(c) ? 'currencies.divide' : 'currencies.multiply') },
+    { key: 'range', label: t('currencies.range'), className: 'tabular-nums', render: (c) => rangeText(c, t) ?? '—' },
     {
       key: 'base',
       label: t('currencies.base'),
@@ -248,15 +316,30 @@ function CurrenciesTab({ manage }) {
 
 // ---- exchange rates tab -----------------------------------------------------------------------
 
+/** "1 USD = [rate] AED" for multiply, "1 AED = [rate] FCF" for divide. */
+function RateLabel({ currency, base }) {
+  const { t } = useTranslation();
+  if (isDivide(currency)) return <span className="shrink-0 text-sm text-muted-foreground">{t('rates.oneBase', { code: base.code })}</span>;
+  return <span className="shrink-0 text-sm text-muted-foreground">{currency ? `1 ${currency.code} =` : t('rates.oneUnit')}</span>;
+}
+const unitOf = (currency, base) => (isDivide(currency) ? currency.code : base?.code);
+
 function NewRate({ base, choices }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const blank = () => ({ currency_code: '', rate_to_base: '', effective_at: toLocalInput() });
-  const { register, control, handleSubmit, reset, setError, formState: { errors } } = useForm({ defaultValues: blank() });
+  const { register, control, handleSubmit, reset, setError, watch, formState: { errors } } = useForm({ defaultValues: blank() });
+  const currency = choices.find((c) => c.code === watch('currency_code'));
+  const typed = watch('rate_to_base');
+  const waits = outsideRange(currency, typed);
   const save = useMutation({
-    mutationFn: (v) => api('/exchange-rates', { method: 'POST', body: { ...v, effective_at: new Date(v.effective_at).toISOString() } }),
-    onSuccess: () => {
-      toast.success(t('setup.saved'));
+    mutationFn: ({ rate_to_base, ...v }) =>
+      api('/exchange-rates', {
+        method: 'POST',
+        body: { ...v, [isDivide(currency) ? 'typed_rate' : 'rate_to_base']: rate_to_base, effective_at: new Date(v.effective_at).toISOString() },
+      }),
+    onSuccess: (res) => {
+      toast.success(res?.data?.approval_status === 'pending' ? t('rates.savedWaiting') : t('setup.saved'));
       qc.invalidateQueries({ queryKey: ['exchange-rates'] });
       reset(blank());
     },
@@ -288,9 +371,14 @@ function NewRate({ base, choices }) {
             )}
           />
         </Field>
-        <Field id="rate_to_base" label={t('rates.rateToBase')} error={errors.rate_to_base?.message}>
+        <Field
+          id="rate_to_base"
+          label={t('rates.rateToBase')}
+          error={errors.rate_to_base?.message}
+          hint={waits ? t('rates.outOfRange', { range: rangeText(currency, t) }) : currency && rangeText(currency, t) ? t('rates.allowed', { range: rangeText(currency, t) }) : undefined}
+        >
           <div className="flex items-center gap-2">
-            <span className="shrink-0 text-sm text-muted-foreground">{t('rates.oneUnit')}</span>
+            <RateLabel currency={currency} base={base} />
             <Input
               id="rate_to_base"
               inputMode="decimal"
@@ -300,7 +388,7 @@ function NewRate({ base, choices }) {
                 validate: (v) => (RATE_RE.test(v.trim()) && Number(v) > 0) || t('rates.rateRule'),
               })}
             />
-            <span className="shrink-0 text-sm font-medium">{base.code}</span>
+            <span className="shrink-0 text-sm font-medium">{unitOf(currency, base)}</span>
           </div>
         </Field>
         <Field id="effective_at" label={t('rates.effectiveAt')} error={errors.effective_at?.message}>
@@ -314,20 +402,24 @@ function NewRate({ base, choices }) {
   );
 }
 
-function RateForm({ rate, base, names, onClose }) {
+function RateForm({ rate, base, names, currency, onClose }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { register, handleSubmit, reset, setError, formState: { errors } } = useForm();
   useEffect(() => {
-    if (rate) reset({ rate_to_base: String(rate.rate_to_base), effective_at: toLocalInput(rate.effective_at) });
-  }, [rate, reset]);
+    if (rate) reset({ rate_to_base: typedRate(currency, rate.rate_to_base), effective_at: toLocalInput(rate.effective_at) });
+  }, [rate, currency, reset]);
   const done = (msg) => {
     toast.success(msg);
     qc.invalidateQueries({ queryKey: ['exchange-rates'] });
     onClose();
   };
   const save = useMutation({
-    mutationFn: (v) => api(`/exchange-rates/${rate.id}`, { method: 'PATCH', body: { rate_to_base: v.rate_to_base, effective_at: new Date(v.effective_at).toISOString() } }),
+    mutationFn: (v) =>
+      api(`/exchange-rates/${rate.id}`, {
+        method: 'PATCH',
+        body: { [isDivide(currency) ? 'typed_rate' : 'rate_to_base']: v.rate_to_base, effective_at: new Date(v.effective_at).toISOString() },
+      }),
     onSuccess: () => done(t('setup.saved')),
     onError: (e) => applyServerErrors(e, setError),
   });
@@ -353,14 +445,14 @@ function RateForm({ rate, base, names, onClose }) {
       <p className="text-sm text-muted-foreground">{t('rates.usedHint')}</p>
       <Field id="edit_rate" label={t('rates.rateToBase')} error={errors.rate_to_base?.message}>
         <div className="flex items-center gap-2">
-          <span className="shrink-0 text-sm text-muted-foreground">{t('rates.oneUnit')}</span>
+          <RateLabel currency={currency} base={base} />
           <Input
             id="edit_rate"
             inputMode="decimal"
             className="tabular-nums"
             {...register('rate_to_base', { ...req, validate: (v) => (RATE_RE.test(String(v).trim()) && Number(v) > 0) || t('rates.rateRule') })}
           />
-          <span className="shrink-0 text-sm font-medium">{base?.code}</span>
+          <span className="shrink-0 text-sm font-medium">{unitOf(currency, base)}</span>
         </div>
       </Field>
       <Field id="edit_effective_at" label={t('rates.effectiveAt')} error={errors.effective_at?.message}>
@@ -379,6 +471,7 @@ function RatesTab({ manage }) {
   const list = currencies.data ?? [];
   const base = list.find((c) => c.is_base);
   const names = Object.fromEntries(list.map((c) => [c.code, c.name]));
+  const byCode = Object.fromEntries(list.map((c) => [c.code, c]));
   const choices = list.filter((c) => c.is_active && !c.is_base);
   const q = useQuery({
     queryKey: ['exchange-rates', filter, page],
@@ -396,7 +489,25 @@ function RatesTab({ manage }) {
   const pages = Math.max(1, Math.ceil((q.data?.total ?? 0) / PAGE));
   const columns = [
     { key: 'currency', label: t('rates.currency'), render: (r) => <span className="font-medium">{`${r.currency_code} — ${names[r.currency_code] ?? ''}`}</span> },
-    { key: 'rate', label: t('rates.rateToBase'), className: 'tabular-nums', render: (r) => `${r.rate_to_base} ${base.code}` },
+    {
+      key: 'rate',
+      label: t('rates.rateToBase'),
+      className: 'tabular-nums',
+      render: (r) => {
+        const c = byCode[r.currency_code];
+        return isDivide(c) ? `1 ${base.code} = ${typedRate(c, r.rate_to_base)} ${c.code}` : `${r.rate_to_base} ${base.code}`;
+      },
+    },
+    {
+      key: 'approval',
+      label: t('setup.status'),
+      render: (r) =>
+        r.approval_status === 'pending' ? (
+          <Badge className="border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-400">{t('rates.waiting')}</Badge>
+        ) : r.approval_status === 'rejected' ? (
+          <Badge className="border-transparent bg-destructive/15 text-destructive">{t('rates.rejected')}</Badge>
+        ) : null,
+    },
     { key: 'at', label: t('rates.effectiveAt'), className: 'tabular-nums', render: (r) => dateTime(r.effective_at) },
     { key: 'by', label: t('rates.enteredBy'), render: (r) => (r.created_by ? `${r.created_by.first_name} ${r.created_by.last_name}` : '—') },
   ];
@@ -436,7 +547,7 @@ function RatesTab({ manage }) {
           rows={q.data?.data ?? []}
           loading={q.isPending}
           empty={t('rates.empty')}
-          onRowClick={manage ? setOpen : undefined}
+          onRowClick={manage ? (r) => r.approval_status !== 'pending' && setOpen(r) : undefined}
           rowLabel={(r) => `${r.currency_code} ${dateTime(r.effective_at)}`}
         />
         {pages > 1 && (
@@ -451,7 +562,7 @@ function RatesTab({ manage }) {
           </div>
         )}
       </section>
-      <RateForm rate={open} base={base} names={names} onClose={() => setOpen(null)} />
+      <RateForm rate={open} base={base} names={names} currency={open ? byCode[open.currency_code] : null} onClose={() => setOpen(null)} />
     </div>
   );
 }

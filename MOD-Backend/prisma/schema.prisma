@@ -807,6 +807,11 @@ model currency {
   id                             Int                  @id @default(autoincrement())
   code                           String               @unique(map: "uq_currency_code")
   name                           String
+  symbol                         String?
+  decimals                       Int                  @default(2) @db.SmallInt
+  rate_mode                      String               @default("multiply")
+  min_rate                       Decimal?             @db.Decimal(20, 8)
+  max_rate                       Decimal?             @db.Decimal(20, 8)
   is_base                        Boolean              @unique(map: "uq_currency_base", where: raw("is_base")) @default(false)
   is_active                      Boolean              @default(true)
   created_at                     DateTime             @default(now()) @db.Timestamptz(6)
@@ -846,6 +851,7 @@ model exchange_rate {
   currency_code                       String
   rate_to_base                        Decimal  @db.Decimal(20, 8)
   effective_at                        DateTime @db.Timestamptz(6)
+  approval_status                     String   @default("approved")
   created_at                          DateTime @default(now()) @db.Timestamptz(6)
   updated_at                          DateTime @default(now()) @db.Timestamptz(6)
   created_by                          Int?

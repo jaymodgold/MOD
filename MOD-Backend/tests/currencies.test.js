@@ -144,3 +144,72 @@ describe('exchange rates', () => {
     assert.ok(res.body.data[0].effective_at > res.body.data[1].effective_at, 'newest first');
   });
 });
+
+describe('currency fields, divide mode and the rate range (B26)', () => {
+  let fcfa;
+  let finance;
+
+  test('symbol, decimals, mode and range are saved and checked', async () => {
+    const res = await admin
+      .post('/api/currencies')
+      .send({ code: 'FCF', name: 'Coloni France Afrique', symbol: 'F', decimals: 0, rate_mode: 'divide', min_rate: '150', max_rate: '170' });
+    assert.equal(res.status, 201);
+    fcfa = res.body.data;
+    assert.equal(fcfa.symbol, 'F');
+    assert.equal(fcfa.decimals, 0);
+    assert.equal(fcfa.rate_mode, 'divide');
+    assert.equal(fcfa.min_rate, '150');
+    const plain = (await admin.post('/api/currencies').send({ code: 'GBP', name: 'Pound' })).body.data;
+    assert.equal(plain.decimals, 2);
+    assert.equal(plain.rate_mode, 'multiply');
+    assert.equal(plain.min_rate, null);
+    assert.equal((await admin.post('/api/currencies').send({ code: 'JPY', name: 'Yen', min_rate: '9', max_rate: '5' })).status, 400);
+    assert.equal((await admin.post('/api/currencies').send({ code: 'JPY', name: 'Yen', decimals: 9 })).status, 400);
+    // an update is checked against what is saved
+    assert.equal((await admin.patch(`/api/currencies/${fcfa.id}`).send({ min_rate: '180' })).body.error.code, 'BAD_RATE_RANGE');
+    assert.equal((await admin.patch(`/api/currencies/${fcfa.id}`).send({ symbol: null })).body.data.symbol, null);
+  });
+
+  test('divide mode: a typed rate is turned around; a rate inside the range is approved at once', async () => {
+    const res = await admin.post('/api/exchange-rates').send({ currency_code: 'FCF', typed_rate: '160', effective_at: '2026-12-11T08:00:00Z' });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.data.rate_to_base, '0.00625');
+    assert.equal(res.body.data.approval_status, 'approved');
+    const both = await admin.post('/api/exchange-rates').send({ currency_code: 'FCF', typed_rate: '160', rate_to_base: '1', effective_at: '2026-12-11T09:00:00Z' });
+    assert.equal(both.status, 400);
+    const none = await admin.post('/api/exchange-rates').send({ currency_code: 'FCF', effective_at: '2026-12-11T09:00:00Z' });
+    assert.equal(none.status, 400);
+  });
+
+  test('a rate outside the range waits for Finance and is not used until approved', async () => {
+    finance = await t.login(await t.user({ roles: [['FINANCE_MANAGER', 'all']] }));
+    const res = await admin.post('/api/exchange-rates').send({ currency_code: 'FCF', typed_rate: '180', effective_at: '2026-12-11T10:00:00Z' });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.data.approval_status, 'pending');
+    const at = '2026-12-11T11:00:00Z';
+    assert.equal((await admin.get('/api/exchange-rates/lookup').query({ currency_code: 'FCF', at })).body.data.rate_to_base, '0.00625');
+    assert.equal((await admin.patch(`/api/exchange-rates/${res.body.data.id}`).send({ typed_rate: '160' })).body.error.code, 'RATE_PENDING');
+
+    const waiting = (await finance.get('/api/approvals')).body.data.find((r) => r.table_name === 'exchange_rate' && r.record_id === res.body.data.id);
+    assert.ok(waiting, 'Finance sees the request');
+    assert.equal((await finance.post(`/api/approvals/${waiting.id}/decision`).send({ decision: 'approve' })).status, 200);
+    assert.equal((await admin.get(`/api/exchange-rates/${res.body.data.id}`)).body.data.approval_status, 'approved');
+    assert.equal((await admin.get('/api/exchange-rates/lookup').query({ currency_code: 'FCF', at })).body.data.rate_to_base, '0.00555556');
+  });
+
+  test('a rejected rate is never used; a multiply currency checks the rate as typed', async () => {
+    const low = await admin.post('/api/exchange-rates').send({ currency_code: 'FCF', typed_rate: '100', effective_at: '2026-12-12T10:00:00Z' });
+    const req = (await finance.get('/api/approvals')).body.data.find((r) => r.record_id === low.body.data.id && r.table_name === 'exchange_rate');
+    assert.equal((await finance.post(`/api/approvals/${req.id}/decision`).send({ decision: 'reject', note: 'typo' })).status, 200);
+    assert.equal((await admin.get(`/api/exchange-rates/${low.body.data.id}`)).body.data.approval_status, 'rejected');
+    const look = await admin.get('/api/exchange-rates/lookup').query({ currency_code: 'FCF', at: '2026-12-12T12:00:00Z' });
+    assert.equal(look.body.data.rate_to_base, null);
+
+    const gbp = (await admin.get('/api/currencies')).body.data.find((c) => c.code === 'GBP');
+    await admin.patch(`/api/currencies/${gbp.id}`).send({ min_rate: '700', max_rate: '800' });
+    const ok = await admin.post('/api/exchange-rates').send({ currency_code: 'GBP', rate_to_base: '750', effective_at: '2026-12-12T08:00:00Z' });
+    assert.equal(ok.body.data.approval_status, 'approved');
+    const high = await admin.post('/api/exchange-rates').send({ currency_code: 'GBP', rate_to_base: '900', effective_at: '2026-12-12T09:00:00Z' });
+    assert.equal(high.body.data.approval_status, 'pending');
+  });
+});

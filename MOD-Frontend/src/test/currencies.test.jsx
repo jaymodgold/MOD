@@ -10,15 +10,16 @@ const admin = (perms) => ({
 });
 const xof = { id: 1, code: 'XOF', name: 'CFA franc (BCEAO)', is_base: true, is_active: true };
 const usd = { id: 2, code: 'USD', name: 'US dollar', is_base: false, is_active: true };
+const fcf = { id: 5, code: 'FCF', name: 'Coloni France Afrique', is_base: false, is_active: true, symbol: 'F', decimals: 0, rate_mode: 'divide', min_rate: '150', max_rate: '170' };
 const rate = { id: 9, currency_code: 'USD', rate_to_base: '605.50000000', effective_at: '2026-12-10T09:00:00Z', created_by: { id: 1, first_name: 'Ada', last_name: 'Admin' } };
 
-function setup(perms, currencies = [xof, usd]) {
+function setup(perms, currencies = [xof, usd], rates = [rate]) {
   const calls = [];
   mockApi({
     'GET /auth/me': () => [200, { user: admin(perms) }],
     'GET /approvals/counts': () => [200, { data: { inbox: 0, returned: 0 } }],
     'GET /currencies': () => [200, { data: currencies }],
-    'GET /exchange-rates?page=1&page_size=50': () => [200, { total: 1, data: [rate] }],
+    'GET /exchange-rates?page=1&page_size=50': () => [200, { total: rates.length, data: rates }],
     'POST /currencies': (b) => (calls.push(['create', b]), [201, { data: { id: 3, ...b } }]),
     'POST /currencies/2/make-base': () => (calls.push(['base', 2]), [200, { data: usd }]),
     'POST /exchange-rates': (b) => (calls.push(['rate', b]), [201, { data: { id: 10, ...b } }]),
@@ -38,7 +39,7 @@ describe('currencies', () => {
     await userEvent.click(await screen.findByRole('option', { name: 'XOF — CFA franc (BCEAO)' }));
     expect(within(panel).getByLabelText('Code')).toHaveValue('XOF');
     await userEvent.click(within(panel).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(calls).toContainEqual(['create', { code: 'XOF', name: 'CFA franc (BCEAO)' }]));
+    await waitFor(() => expect(calls).toContainEqual(['create', { code: 'XOF', name: 'CFA franc (BCEAO)', symbol: null, decimals: 2, rate_mode: 'multiply', min_rate: null, max_rate: null }]));
   });
 
   it('makes another currency the base after confirming', async () => {
@@ -116,5 +117,65 @@ describe('exchange rates', () => {
     await userEvent.click(await screen.findByText('605.50000000 XOF'));
     await userEvent.click(within(await findForm()).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(calls).toContainEqual(['delete', 9]));
+  });
+});
+
+describe('currency fields, divide mode and the rate range (B26)', () => {
+  it('saves symbol, decimals, rate mode and range on a new currency', async () => {
+    const calls = setup(['setup.view', 'setup.manage'], [xof]);
+    renderApp('/bullion/currencies');
+    await userEvent.click(await screen.findByRole('button', { name: 'New currency' }));
+    const panel = await findForm();
+    await userEvent.type(within(panel).getByLabelText('Code'), 'FCF');
+    await userEvent.type(within(panel).getByLabelText('Name'), 'Coloni France Afrique');
+    await userEvent.type(within(panel).getByLabelText('Symbol'), 'F');
+    await userEvent.clear(within(panel).getByLabelText('Decimals'));
+    await userEvent.type(within(panel).getByLabelText('Decimals'), '0');
+    await userEvent.click(within(panel).getByRole('combobox', { name: 'Rate mode' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Divide' }));
+    await userEvent.type(within(panel).getByLabelText('Min rate'), '150');
+    await userEvent.type(within(panel).getByLabelText('Max rate'), '170');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls[0]?.[0]).toBe('create'));
+    expect(calls[0][1]).toEqual({ code: 'FCF', name: 'Coloni France Afrique', symbol: 'F', decimals: 0, rate_mode: 'divide', min_rate: '150', max_rate: '170' });
+  });
+
+  it('refuses a max rate below the min rate', async () => {
+    const calls = setup(['setup.view', 'setup.manage'], [xof]);
+    renderApp('/bullion/currencies');
+    await userEvent.click(await screen.findByRole('button', { name: 'New currency' }));
+    const panel = await findForm();
+    await userEvent.type(within(panel).getByLabelText('Code'), 'GBP');
+    await userEvent.type(within(panel).getByLabelText('Name'), 'Pound');
+    await userEvent.type(within(panel).getByLabelText('Min rate'), '10');
+    await userEvent.type(within(panel).getByLabelText('Max rate'), '5');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save' }));
+    expect(await within(panel).findByText(/max rate cannot be below/)).toBeInTheDocument();
+    expect(calls).toEqual([]);
+  });
+
+  it('types a divide-mode rate as "1 base = X units", warns outside the range and sends typed_rate', async () => {
+    const calls = setup(['setup.view', 'setup.manage'], [xof, fcf]);
+    renderApp('/bullion/currencies');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Exchange rates' }));
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Currency' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'FCF — Coloni France Afrique' }));
+    expect(screen.getByText('1 XOF =')).toBeInTheDocument();
+    expect(screen.getByText('Allowed range: 150 – 170.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Rate to base'), '180');
+    expect(screen.getByText(/Outside the allowed range \(150 – 170\)/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls[0]?.[0]).toBe('rate'));
+    expect(calls[0][1]).toMatchObject({ currency_code: 'FCF', typed_rate: '180' });
+    expect(calls[0][1].rate_to_base).toBeUndefined();
+  });
+
+  it('shows a divide-mode rate the way it is typed, and a waiting rate with a badge', async () => {
+    const waiting = { id: 11, currency_code: 'FCF', rate_to_base: '0.00555556', effective_at: '2026-12-11T10:00:00Z', approval_status: 'pending', created_by: null };
+    setup(['setup.view', 'setup.manage'], [xof, fcf], [waiting]);
+    renderApp('/bullion/currencies');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Exchange rates' }));
+    expect(await screen.findByText('1 XOF = 180 FCF')).toBeInTheDocument();
+    expect(screen.getByText('Waiting for approval')).toBeInTheDocument();
   });
 });

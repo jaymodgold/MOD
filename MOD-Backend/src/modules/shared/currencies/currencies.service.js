@@ -4,14 +4,31 @@ import { diff, writeAudit } from '../../../utils/audit.js';
 import { badRequest, conflict, notFound } from '../../../utils/errors.js';
 import { dayRange, localDate } from '../../../utils/time.js';
 import { isUsed } from '../../../utils/usage.js';
+import { AREAS, ROLES } from '../../../permissions/permissions.js';
+import { registerApprovalHandler, requestApproval } from '../approvals/approvals.service.js';
 
 // ---- currencies -----------------------------------------------------------------------------
+
+const currencySelect = {
+  id: true,
+  code: true,
+  name: true,
+  symbol: true,
+  decimals: true,
+  rate_mode: true,
+  min_rate: true,
+  max_rate: true,
+  is_base: true,
+  is_active: true,
+  created_at: true,
+  updated_at: true,
+};
 
 export async function listCurrencies({ status }) {
   const rows = await prisma.currency.findMany({
     where: status === 'active' ? { is_active: true } : status === 'inactive' ? { is_active: false } : {},
     orderBy: [{ is_base: 'desc' }, { code: 'asc' }],
-    select: { id: true, code: true, name: true, is_base: true, is_active: true, created_at: true, updated_at: true },
+    select: currencySelect,
   });
   const out = [];
   for (const r of rows) out.push({ ...r, can_delete: await canDelete(r) }); // few rows; one at a time
@@ -47,6 +64,11 @@ export async function updateCurrency(actor, id, data) {
     const before = await findCurrency(tx, id);
     if (before.is_base && data.is_active === false) {
       throw badRequest('BASE_CURRENCY', 'The base currency cannot be made inactive.');
+    }
+    const min = data.min_rate !== undefined ? data.min_rate : before.min_rate;
+    const max = data.max_rate !== undefined ? data.max_rate : before.max_rate;
+    if (min != null && max != null && Number(min) > Number(max)) {
+      throw badRequest('BAD_RATE_RANGE', 'The minimum rate cannot be above the maximum.');
     }
     const changes = diff(before, data);
     if (!Object.keys(changes).length) return before;
@@ -131,11 +153,44 @@ export async function baseCurrency(db = prisma) {
 
 // ---- exchange rates -------------------------------------------------------------------------
 
+// A rate outside the currency's min/max range is saved but waits for Finance. Until approved it is
+// never used (see lookupRate). The range is in typed terms: for divide mode, 1 / rate_to_base.
+registerApprovalHandler('exchange_rate', {
+  approve: (tx, req, actor) => setRateApproval(tx, req, actor, 'approved'),
+  reject: (tx, req, actor) => setRateApproval(tx, req, actor, 'rejected'),
+  cancel: (tx, req, actor) => setRateApproval(tx, req, actor, 'rejected'),
+});
+async function setRateApproval(tx, request, actor, approval_status) {
+  await tx.exchange_rate.update({
+    where: { id: request.record_id },
+    data: { approval_status, updated_at: new Date(), updated_by: actor.id },
+  });
+}
+
+/** The rate as people type it for this currency: "1 unit = X base", or for divide "1 base = X units". */
+export const typedRateOf = (currency, rate_to_base) =>
+  currency.rate_mode === 'divide' ? 1 / Number(rate_to_base) : Number(rate_to_base);
+
+function toRateToBase(currency, data) {
+  if (data.typed_rate === undefined) return data.rate_to_base;
+  const typed = Number(data.typed_rate);
+  return (currency.rate_mode === 'divide' ? 1 / typed : typed).toFixed(8);
+}
+
+function outOfRange(currency, rate_to_base) {
+  const typed = typedRateOf(currency, rate_to_base);
+  const eps = 1e-7; // the stored rate has 8 places; do not flag the rounding
+  if (currency.min_rate != null && typed < Number(currency.min_rate) * (1 - eps)) return true;
+  if (currency.max_rate != null && typed > Number(currency.max_rate) * (1 + eps)) return true;
+  return false;
+}
+
 const rateSelect = {
   id: true,
   currency_code: true,
   rate_to_base: true,
   effective_at: true,
+  approval_status: true,
   created_at: true,
   updated_at: true,
   user_exchange_rate_created_byTouser: { select: { id: true, first_name: true, last_name: true } },
@@ -167,11 +222,33 @@ async function checkRateCurrency(db, code) {
   if (base.code === code) throw badRequest('BASE_RATE', 'The base currency always has rate 1; no rate is needed.');
 }
 
-export async function createRate(actor, data) {
+export async function createRate(actor, input) {
   const id = await prisma.$transaction(async (tx) => {
-    await checkRateCurrency(tx, data.currency_code);
-    const row = await tx.exchange_rate.create({ data: { ...data, created_by: actor.id, updated_by: actor.id } });
+    await checkRateCurrency(tx, input.currency_code);
+    const currency = await tx.currency.findUnique({ where: { code: input.currency_code } });
+    const data = { currency_code: input.currency_code, rate_to_base: toRateToBase(currency, input), effective_at: input.effective_at };
+    const waits = outOfRange(currency, data.rate_to_base);
+    const row = await tx.exchange_rate.create({
+      data: { ...data, approval_status: waits ? 'pending' : 'approved', created_by: actor.id, updated_by: actor.id },
+    });
     await writeAudit(tx, { userId: actor.id, action: 'create', tableName: 'exchange_rate', recordId: row.id, changes: data });
+    if (waits) {
+      await requestApproval(tx, actor, {
+        module: 'shared',
+        tableName: 'exchange_rate',
+        recordId: row.id,
+        action: 'create',
+        proposedChanges: {
+          currency_code: data.currency_code,
+          rate: typedRateOf(currency, data.rate_to_base).toString(),
+          rate_mode: currency.rate_mode,
+          min_rate: currency.min_rate?.toString() ?? null,
+          max_rate: currency.max_rate?.toString() ?? null,
+        },
+        area: AREAS.MONEY,
+        always: ROLES.FINANCE_MANAGER,
+      });
+    }
     return row.id;
   });
   return getRate(id);
@@ -186,15 +263,24 @@ export async function getRate(id) {
 async function editableRate(tx, id) {
   const row = await tx.exchange_rate.findUnique({ where: { id } });
   if (!row) throw notFound('Exchange rate not found.');
+  if (row.approval_status === 'pending') {
+    throw badRequest('RATE_PENDING', 'This rate is waiting for approval. Wait for the decision, or cancel the request.');
+  }
   if (await isUsed('exchange_rate', tx, row)) {
     throw badRequest('RATE_USED', 'A document already used this rate. Add a new rate instead.');
   }
   return row;
 }
 
-export async function updateRate(actor, id, data) {
+export async function updateRate(actor, id, input) {
   await prisma.$transaction(async (tx) => {
     const before = await editableRate(tx, id);
+    const currency = await tx.currency.findUnique({ where: { code: before.currency_code } });
+    const { typed_rate: _typed, ...rest } = input;
+    const data = { ...rest, ...(input.typed_rate !== undefined || input.rate_to_base !== undefined ? { rate_to_base: toRateToBase(currency, input) } : {}) };
+    if (data.rate_to_base !== undefined && outOfRange(currency, data.rate_to_base)) {
+      throw badRequest('RATE_OUT_OF_RANGE', 'This rate is outside the currency range. Delete this rate and add a new one, so it can be approved.');
+    }
     const changes = diff(before, data);
     if (!Object.keys(changes).length) return;
     await tx.exchange_rate.update({ where: { id }, data: { ...data, updated_at: new Date(), updated_by: actor.id } });
@@ -232,7 +318,7 @@ export async function lookupRate({ currency_code, at = new Date() }, db = prisma
   await assertCurrency(db, currency_code, { activeOnly: false });
   const { start } = dayRange(at);
   const row = await db.exchange_rate.findFirst({
-    where: { currency_code, effective_at: { gte: start, lte: at } },
+    where: { currency_code, approval_status: 'approved', effective_at: { gte: start, lte: at } },
     orderBy: { effective_at: 'desc' },
     select: { id: true, rate_to_base: true, effective_at: true },
   });
