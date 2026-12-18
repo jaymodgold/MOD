@@ -32,25 +32,15 @@ describe('response formats stay within Claude\'s limit', () => {
 });
 
 describe('"not shown" comes back as null', () => {
-  test('reception: empty text, 0 and unknown become null; real values stay', () => {
-    const r = normalizeReading({
-      document_kind: 'handwritten_note', document_date: '', document_number: '', transaction_label: '', issuer_name: '', party_name: 'Dansoko', party_phone: '', delivered_by_name: '',
-      metal: 'unknown', agreed_karat: 0, agreed_purity_ppt: 0, stated_bar_count: 3, stated_total_weight_g: 2973.84, stated_total_pure_weight_g: 0, stated_total_eaux_g: 0,
-      pieces: [{ ref: '', weight_g: 1137.32, karat: 22.5, pure_weight_g: 0, eaux_g: 0, density: 18.41, uncertain: false, note: '' }], notes: '',
-    });
-    assert.equal(r.document_date, null);
-    assert.equal(r.metal, null);
-    assert.equal(r.agreed_karat, null);
-    assert.equal(r.party_name, 'Dansoko');
-    assert.equal(r.stated_total_weight_g, 2973.84);
-    assert.deepEqual(r.pieces[0], { ref: null, weight_g: 1137.32, karat: 22.5, pure_weight_g: null, eaux_g: null, density: 18.41, uncertain: false, note: null });
-    assert.equal(r.document_kind, 'handwritten_note');
+  test('reception: a 0 becomes null; real values stay; nothing else is read', () => {
+    const r = normalizeReading({ pieces: [{ weight_g: 1137.32, karat: 22.5, uncertain: false }, { weight_g: 0, karat: 0, uncertain: true }], stated_total_weight_g: 0 });
+    assert.deepEqual(r, { pieces: [{ weight_g: 1137.32, karat: 22.5, uncertain: false }, { weight_g: null, karat: null, uncertain: true }], stated_total_weight_g: null });
   });
   test('a reading that already has nulls is left as it is', () => {
-    const r = normalizeReading({ document_kind: 'other', document_date: null, party_name: null, metal: 'gold', pieces: [{ weight_g: 10, karat: 22, uncertain: false }] });
-    assert.equal(r.party_name, null);
-    assert.equal(r.metal, 'gold');
+    const r = normalizeReading({ pieces: [{ weight_g: 10, karat: null }], stated_total_weight_g: null });
     assert.equal(r.pieces[0].weight_g, 10);
+    assert.equal(r.pieces[0].karat, null);
+    assert.equal(r.pieces[0].uncertain, false);
   });
   test('lab certificates: empty text, 0 and unknown become null; the page number and flags stay', () => {
     const r = normalizeCertificateReading({

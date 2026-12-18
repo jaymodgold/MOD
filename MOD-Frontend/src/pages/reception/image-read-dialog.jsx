@@ -1,23 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Camera, FileUp, Loader2, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, Camera, FileUp, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { api } from '@/lib/api';
 import { grams } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Field, FormDialog } from '../setup/common';
+import { FormDialog } from '../setup/common';
 import { imagesFromClipboard } from './clipboard-images';
 import { shrink } from './resize-image';
 
 // "Create from image" on a new reception: pick photos, screenshots or PDFs of what the supplier gave,
 // Claude reads them (POST /bullion/receptions/read-image) and the form is filled with the result.
-// Nothing is saved: the user reviews here, then checks every value on the form itself.
+// Only the bars (weight and carat) are read and filled. Nothing is saved: the user reviews here, then checks
+// every value on the form itself.
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,application/pdf';
 
-export function ImageReadDialog({ parties, initialFiles = [], onApply, onClose }) {
+export function ImageReadDialog({ initialFiles = [], onApply, onClose }) {
   const { t } = useTranslation();
   const input = useRef(null);
   const camera = useRef(null);
@@ -25,7 +25,6 @@ export function ImageReadDialog({ parties, initialFiles = [], onApply, onClose }
   const [over, setOver] = useState(false);
   const [draft, setDraft] = useState(null);
   const [sent, setSent] = useState([]);
-  const [partyId, setPartyId] = useState('');
   const [error, setError] = useState('');
 
   const add = (list) => setFiles((f) => [...f, ...Array.from(list ?? [])].slice(0, 6));
@@ -54,17 +53,9 @@ export function ImageReadDialog({ parties, initialFiles = [], onApply, onClose }
       setError('');
       setDraft(d);
       setSent(prepared);
-      setPartyId(d.party_matches[0] && d.party_matches[0].score >= 0.8 ? String(d.party_matches[0].id) : '');
     },
     onError: (e) => setError(e.message),
   });
-
-  const options = draft
-    ? [
-        ...draft.party_matches.map((m) => ({ value: String(m.id), label: `${m.name} (${m.party_code})`, search: '' })),
-        ...partyOptionsOf((parties ?? []).filter((p) => !draft.party_matches.some((m) => m.id === p.id))),
-      ]
-    : [];
 
   if (!draft) {
     return (
@@ -136,30 +127,13 @@ export function ImageReadDialog({ parties, initialFiles = [], onApply, onClose }
       onClose={onClose}
       saving={!draft.pieces.length}
       saveLabel={t('aiRead.fill')}
-      onSubmit={(e) => (e.preventDefault(), onApply(draft, sent, partyId))}
+      onSubmit={(e) => (e.preventDefault(), onApply(draft, sent))}
       extra={
         <Button type="button" variant="ghost" onClick={() => setDraft(null)}>
           {t('aiRead.back')}
         </Button>
       }
     >
-      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-        <div>
-          <dt className="text-muted-foreground">{t('aiRead.paper')}</dt>
-          <dd className="font-medium">{draft.source_reference ?? t(`aiRead.kind.${draft.document_kind}`)}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">{t('aiRead.date')}</dt>
-          <dd className="font-medium">{draft.document_date ?? '—'}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">{t('aiRead.nameOnPaper')}</dt>
-          <dd className="font-medium">{draft.party_name ?? '—'}</dd>
-        </div>
-      </dl>
-      <Field id="ai_party" label={t('reception.supplier')} hint={draft.party_matches.length ? t('aiRead.matches') : t('aiRead.noMatch')}>
-        <SearchSelect id="ai_party" value={partyId} onChange={setPartyId} options={options} placeholder={t('reception.pickSupplier')} />
-      </Field>
       {draft.warnings.length > 0 && (
         <ul role="alert" className="space-y-1 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
           {draft.warnings.map((w, i) => (
@@ -177,23 +151,19 @@ export function ImageReadDialog({ parties, initialFiles = [], onApply, onClose }
               <th className="px-3 py-1.5 font-medium">{t('bars.refCol')}</th>
               <th className="px-3 py-1.5 text-right font-medium">{t('bars.weight')}</th>
               <th className="px-3 py-1.5 text-right font-medium">{t('bars.karat')}</th>
-              <th className="px-3 py-1.5 text-right font-medium">{t('aiRead.density')}</th>
-              <th className="px-3 py-1.5 text-right font-medium">{t('aiRead.eaux')}</th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {draft.pieces.map((p, i) => (
               <tr key={i} className={p.uncertain ? 'bg-amber-500/10' : ''}>
-                <td className="px-3 py-1.5">{p.ref ?? t('bars.ref', { n: i + 1 })}{p.uncertain && <span className="ml-1 text-amber-700" title={p.note ?? ''}>⚠</span>}</td>
+                <td className="px-3 py-1.5">{t('bars.ref', { n: i + 1 })}{p.uncertain && <span className="ml-1 text-amber-700" role="img" aria-label={t('aiRead.check')}>⚠</span>}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{p.weight ? grams(p.weight, 2) : '—'}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{p.karat ?? '—'}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{p.density ?? '—'}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{p.eaux_g ?? '—'}</td>
               </tr>
             ))}
             {!draft.pieces.length && (
               <tr>
-                <td colSpan={5} className="px-3 py-4 text-center text-muted-foreground">
+                <td colSpan={3} className="px-3 py-4 text-center text-muted-foreground">
                   {t('aiRead.noBars')}
                 </td>
               </tr>
@@ -201,12 +171,6 @@ export function ImageReadDialog({ parties, initialFiles = [], onApply, onClose }
           </tbody>
         </table>
       </div>
-      {draft.notes && (
-        <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-          <Sparkles className="mr-1 inline size-3" />
-          {draft.notes}
-        </p>
-      )}
     </FormDialog>
   );
 }

@@ -160,28 +160,12 @@ export default function ReceptionFormPage() {
   }
 
   // The values read from an image fill the form; nothing is saved until the user presses Save.
-  const applyDraft = (d, sentFiles, partyId) => {
-    if (partyId) setValue('party_id', partyId, { shouldValidate: true });
-    if (d.metal) setValue('metal', d.metal);
-    if (d.document_date) setValue('received_at', `${d.document_date}T12:00`);
-    if (d.agreed_karat) setValue('agreed_karat', d.agreed_karat);
-    if (d.agreed_purity_ppt) setValue('agreed_purity_ppt', d.agreed_purity_ppt);
-    if (d.delivered_by_name) setValue('delivered_by_name', d.delivered_by_name);
-    const line = d.source_reference ? t('aiRead.source', { source: d.source_reference }) : '';
-    setValue('remarks', [getValues('remarks'), line].filter(Boolean).join('\n').slice(0, 1000));
-    setBars(
-      d.pieces.map((p) => ({
-        ...newBar(d.agreed_karat ?? ''),
-        weight: p.weight ?? '',
-        karat: p.karat ?? d.agreed_karat ?? '',
-        water: p.water_weight_g ?? '',
-        density: p.density ?? '',
-        check: p.uncertain ? p.note || true : false,
-      }))
-    );
+  const applyDraft = (d, sentFiles) => {
+    const agreed = getValues('agreed_karat') ?? '';
+    setBars(d.pieces.map((p) => ({ ...newBar(agreed), weight: p.weight ?? '', karat: p.karat ?? agreed, check: p.uncertain })));
     setBarErrors({});
     setFiles((f) => [...f, ...sentFiles]);
-    setAi({ warnings: d.warnings, notes: d.notes });
+    setAi({ warnings: d.warnings });
     setReading(false);
   };
 
@@ -355,11 +339,10 @@ export default function ReceptionFormPage() {
               ))}
             </ul>
           )}
-          {ai.notes && <p className="text-xs text-muted-foreground">{ai.notes}</p>}
         </section>
       )}
       {isNew && <BarsEditor title={t('bars.title')} rows={bars} onChange={setBars} defaultKarat={agreedKarat} errors={barErrors} />}
-      {reading && <ImageReadDialog parties={parties.data} initialFiles={pasted} onApply={applyDraft} onClose={() => setReading(false)} />}
+      {reading && <ImageReadDialog initialFiles={pasted} onApply={applyDraft} onClose={() => setReading(false)} />}
     </form>
   );
 }
