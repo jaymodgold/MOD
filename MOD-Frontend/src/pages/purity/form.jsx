@@ -14,10 +14,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
-import { grams } from '@/lib/format';
+import { grams, pctFromPpt, ppt } from '@/lib/format';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
-import { groupBars, P3, pureOf, totalsOf, W3 } from './rules';
+import { groupBars, pureOf, totalsOf, W3 } from './rules';
 
 // New / edit purity report (B15), a full page: customer, office, metal, date, agreed purity, then
 // the bars with the buyer's weight typed per row. Bars come from a picker grouped by reception,
@@ -133,7 +133,7 @@ function Editor({ report }) {
     location_id: report ? String(report.location.id) : allOffices ? '' : String(user?.location?.id ?? ''),
     metal: report?.metal ?? 'gold',
     report_date: report ? report.report_date.slice(0, 10) : '',
-    agreed_purity_pct: report?.agreed_purity_pct ?? '',
+    agreed_purity_ppt: report?.agreed_purity_pct != null ? String(ppt(report.agreed_purity_pct)) : '', // typed in per mille
     remarks: report?.remarks ?? '',
   }));
   const [rows, setRows] = useState(() =>
@@ -162,7 +162,7 @@ function Editor({ report }) {
     const err = {};
     if (!v.party_id) err.party_id = t('purity.pickCustomer');
     if (isNew && !v.location_id) err.location_id = t('departments.pickOffice');
-    if (v.agreed_purity_pct && (!P3.test(v.agreed_purity_pct) || Number(v.agreed_purity_pct.replace(',', '.')) > 100)) err.agreed_purity_pct = t('purity.badPurity');
+    if (v.agreed_purity_ppt && (!/^\d{1,4}([.,]\d{1,2})?$/.test(v.agreed_purity_ppt) || Number(v.agreed_purity_ppt.replace(',', '.')) > 1000)) err.agreed_purity_ppt = t('purity.badPurity');
     if (!rows.length) err.form = t('purity.needBars');
     if (rows.some((r) => r.buyer_weight_g && (!W3.test(r.buyer_weight_g) || Number(r.buyer_weight_g) <= 0))) err.form = t('purity.badWeight');
     setErrors(err);
@@ -171,7 +171,7 @@ function Editor({ report }) {
       party_id: Number(v.party_id),
       ...(isNew && { metal: v.metal, ...(allOffices && { location_id: Number(v.location_id) }) }),
       ...(v.report_date && { report_date: v.report_date }),
-      agreed_purity_pct: v.agreed_purity_pct ? v.agreed_purity_pct.replace(',', '.') : null,
+      agreed_purity_pct: v.agreed_purity_ppt ? pctFromPpt(v.agreed_purity_ppt.replace(',', '.')) : null,
       remarks: v.remarks.trim() || null,
       items: rows.map((r) => ({ reception_item_id: r.reception_item_id, buyer_weight_g: r.buyer_weight_g || null })),
     });
@@ -210,8 +210,8 @@ function Editor({ report }) {
         <Field id="report_date" label={t('invoices.date')} hint={t('purity.dateHint')}>
           <Input id="report_date" type="date" value={v.report_date} onChange={set('report_date')} />
         </Field>
-        <Field id="agreed_purity_pct" label={t('purity.agreed')} error={errors.agreed_purity_pct} hint={t('purity.agreedHint')}>
-          <Input id="agreed_purity_pct" inputMode="decimal" value={v.agreed_purity_pct} onChange={set('agreed_purity_pct')} aria-invalid={!!errors.agreed_purity_pct} />
+        <Field id="agreed_purity_ppt" label={t('purity.agreed')} error={errors.agreed_purity_ppt ?? errors.agreed_purity_pct} hint={t('purity.agreedHint')}>
+          <Input id="agreed_purity_ppt" inputMode="decimal" value={v.agreed_purity_ppt} onChange={set('agreed_purity_ppt')} aria-invalid={!!(errors.agreed_purity_ppt ?? errors.agreed_purity_pct)} />
         </Field>
         <Field id="remarks" label={t('reception.remarks')} className="sm:col-span-2 lg:col-span-1">
           <Textarea id="remarks" rows={2} value={v.remarks} onChange={set('remarks')} />

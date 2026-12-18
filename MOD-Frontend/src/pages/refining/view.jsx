@@ -168,8 +168,8 @@ function OutputRows({ rows, setRows: put, metal, separation }) {
               <Lab label={t('refining.net')}>
                 <Input className="h-8" inputMode="decimal" placeholder={t('refining.netHint')} aria-label={`${t('refining.net')} ${i + 1}`} value={r.net} onChange={set(i, 'net')} />
               </Lab>
-              <Lab label={t('refining.purity')}>
-                <Input className="h-8" inputMode="decimal" aria-label={`${t('refining.purity')} ${i + 1}`} value={r.purity} onChange={set(i, 'purity')} />
+              <Lab label={t('refining.purityPpt')}>
+                <Input className="h-8" inputMode="decimal" aria-label={`${t('refining.purityPpt')} ${i + 1}`} value={r.purity} onChange={set(i, 'purity')} />
               </Lab>
               <Lab label={t('refining.fine')}>
                 <p className="pt-1.5 text-sm font-medium tabular-nums">{rowFine(r) == null ? '—' : grams(rowFine(r))}</p>

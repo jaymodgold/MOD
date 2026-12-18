@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
-import { grams, longDate, money } from '@/lib/format';
+import { grams, longDate, money, pctFromPpt } from '@/lib/format';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { StockPicker } from '../invoices/stock-picker';
@@ -67,7 +67,7 @@ export default function PaymentFormPage() {
     remarks: '',
     metal: 'gold',
     metal_weight_g: '',
-    purity_pct: '',
+    purity_ppt: '', // typed in per mille
     item_type: 'bar',
     serial_no: '',
   });
@@ -98,7 +98,7 @@ export default function PaymentFormPage() {
   // Opened from an invoice: that invoice first, then the rest oldest first.
   const ordered = fromInvoice ? [...invoices.filter((i) => String(i.id) === fromInvoice), ...invoices.filter((i) => String(i.id) !== fromInvoice)] : invoices;
   const values = alloc ?? (isMetal ? {} : autoFill(ordered, v.amount, currency));
-  const total = isMetal ? (stock.length ? stock.reduce((a, s) => a + Number(s.fine_weight_g ?? 0), 0) : Number(v.metal_weight_g) * (Number(v.purity_pct) / 100) || 0) : Number(v.amount) || 0;
+  const total = isMetal ? (stock.length ? stock.reduce((a, s) => a + Number(s.fine_weight_g ?? 0), 0) : Number(v.metal_weight_g) * (Number(v.purity_ppt) / 1000) || 0) : Number(v.amount) || 0;
   const used = allocated(values);
 
   const save = useMutation({
@@ -133,7 +133,7 @@ export default function PaymentFormPage() {
       if (!stock.length) fe.stock = t('payments.needStock');
     } else {
       if (!GRAMS.test(v.metal_weight_g) || Number(v.metal_weight_g) <= 0) fe.metal_weight_g = t('payments.badGrams');
-      if (!/^\d+(\.\d{1,3})?$/.test(v.purity_pct) || Number(v.purity_pct) <= 0 || Number(v.purity_pct) > 100) fe.purity_pct = t('payments.badPurity');
+      if (!/^\d{1,4}(\.\d{1,2})?$/.test(v.purity_ppt) || Number(v.purity_ppt) <= 0 || Number(v.purity_ppt) > 1000) fe.purity_ppt = t('payments.badPurity');
     }
     const bad = Object.entries(values).find(([, x]) => x && !(isMetal ? GRAMS : MONEY).test(x));
     if (bad) fe.alloc = t('payments.badAlloc');
@@ -147,7 +147,7 @@ export default function PaymentFormPage() {
       ...(v.who === 'party' ? { party_id: Number(v.party_id) } : { agent_id: Number(v.agent_id) }),
       ...(allOffices && { location_id: Number(v.location_id) }),
       ...(isMetal
-        ? { metal: v.metal, ...(v.direction === 'out' ? { inventory_ids: stock.map((s) => s.id) } : { metal_weight_g: v.metal_weight_g, purity_pct: v.purity_pct, item_type: v.item_type, serial_no: v.serial_no || null }) }
+        ? { metal: v.metal, ...(v.direction === 'out' ? { inventory_ids: stock.map((s) => s.id) } : { metal_weight_g: v.metal_weight_g, purity_pct: pctFromPpt(v.purity_ppt), item_type: v.item_type, serial_no: v.serial_no || null }) }
         : { account_id: Number(v.account_id), amount: v.amount }),
       paid_at: v.paid_at || undefined,
       reference_no: v.reference_no || null,
@@ -225,8 +225,8 @@ export default function PaymentFormPage() {
                 <Field id="metal_weight_g" label={t('payments.weightIn')} error={errors.metal_weight_g}>
                   <Input id="metal_weight_g" inputMode="decimal" value={v.metal_weight_g} onChange={(e) => set('metal_weight_g')(e.target.value.replace(',', '.'))} />
                 </Field>
-                <Field id="purity_pct" label={t('payments.purityIn')} error={errors.purity_pct} hint={total ? t('payments.fineIs', { g: grams(total) }) : undefined}>
-                  <Input id="purity_pct" inputMode="decimal" value={v.purity_pct} onChange={(e) => set('purity_pct')(e.target.value.replace(',', '.'))} />
+                <Field id="purity_ppt" label={t('payments.purityIn')} error={errors.purity_ppt ?? errors.purity_pct} hint={total ? t('payments.fineIs', { g: grams(total) }) : undefined}>
+                  <Input id="purity_ppt" inputMode="decimal" value={v.purity_ppt} onChange={(e) => set('purity_ppt')(e.target.value.replace(',', '.'))} />
                 </Field>
                 <Field id="item_type" label={t('reception.type')}>
                   <Segmented label={t('reception.type')} value={v.item_type} onChange={set('item_type')} options={['bar', 'scrap'].map((x) => ({ value: x, label: t(`reception.itemType.${x}`) }))} />

@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
-import { grams } from '@/lib/format';
+import { grams, pctFromPpt, pptText } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Field, FormDialog } from '../setup/common';
 import { Segmented } from '../rates/chart';
@@ -15,7 +15,7 @@ import { fineChange } from './stock';
 // pieces to their owners. Both may wait for approval (area STOCK).
 
 const GRAMS = /^\d+(\.\d{1,3})?$/;
-const PCT = /^\d{1,3}(\.\d{1,4})?$/;
+const PPT = /^\d{1,4}(\.\d{1,2})?$/; // purity is typed in per mille (‰)
 const clean = (x) => x.replace(',', '.');
 
 export function AdjustDialog({ stock, onClose }) {
@@ -43,7 +43,7 @@ export function AdjustDialog({ stock, onClose }) {
     if (correct) {
       if (v.gross && !GRAMS.test(v.gross)) fe.gross = t('payments.badGrams');
       if (v.net && !GRAMS.test(v.net)) fe.net = t('payments.badGrams');
-      if (v.purity && (!PCT.test(v.purity) || Number(v.purity) > 100)) fe.purity = t('stock.badPct');
+      if (v.purity && (!PPT.test(v.purity) || Number(v.purity) > 1000)) fe.purity = t('stock.badPct');
       if (!v.gross && !v.net && !v.purity) fe.gross = t('stock.needValue');
       const gross = Number(v.gross || stock.gross_weight_g);
       const net = Number(v.net || stock.net_weight_g);
@@ -57,7 +57,7 @@ export function AdjustDialog({ stock, onClose }) {
       ...(correct && {
         ...(v.gross && { gross_weight_g: v.gross }),
         ...(v.net && { net_weight_g: v.net }),
-        ...(v.purity && { purity_pct: v.purity }),
+        ...(v.purity && { purity_pct: pctFromPpt(v.purity) }),
       }),
     });
   };
@@ -75,7 +75,7 @@ export function AdjustDialog({ stock, onClose }) {
             <Field id="adj_net" label={t('stock.newNet')} error={errors.net} hint={t('stock.keep', { v: grams(stock.net_weight_g) })}>
               <Input id="adj_net" inputMode="decimal" value={v.net} onChange={set('net')} />
             </Field>
-            <Field id="adj_purity" label={t('stock.newPurity')} error={errors.purity} hint={t('stock.keep', { v: stock.purity_pct ?? '—' })}>
+            <Field id="adj_purity" label={t('stock.newPurity')} error={errors.purity} hint={t('stock.keep', { v: pptText(stock.purity_pct) })}>
               <Input id="adj_purity" inputMode="decimal" value={v.purity} onChange={set('purity')} />
             </Field>
           </div>

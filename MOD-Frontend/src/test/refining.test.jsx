@@ -48,11 +48,11 @@ function setup(u = manager, over = {}) {
 
 describe('refining helpers', () => {
   it('works out fine grams and checks rows', () => {
-    const row = { metal: 'gold', item_type: 'bar', gross: '88.5', net: '', purity: '99.9', serial: ' ', refiner: '' };
+    const row = { metal: 'gold', item_type: 'bar', gross: '88.5', net: '', purity: '999', serial: ' ', refiner: '' };
     expect(rowFine(row)).toBe(88.412);
     expect(rowOk(row)).toBe(true);
     expect(rowOk({ ...row, net: '90' })).toBe(false);
-    expect(outFine([row, { ...row, metal: 'silver', gross: '5', purity: '100' }])).toEqual({ gold: 88.412, silver: 5 });
+    expect(outFine([row, { ...row, metal: 'silver', gross: '5', purity: '1000' }])).toEqual({ gold: 88.412, silver: 5 });
     expect(toOutput(row)).toEqual({ metal: 'gold', item_type: 'bar', gross_weight_g: '88.5', purity_pct: '99.9', serial_no: null, refiner_name: null });
   });
 });
@@ -82,7 +82,7 @@ describe('refining', () => {
     renderApp('/bullion/refining/40');
     const out = await screen.findByRole('region', { name: 'Coming out' });
     await userEvent.type(within(out).getByLabelText('Gross g 1'), '95');
-    await userEvent.type(within(out).getByLabelText('Purity % 1'), '99.9');
+    await userEvent.type(within(out).getByLabelText('Purity ‰ 1'), '999');
     expect(screen.getByRole('status')).toHaveTextContent('GoldIn: 90.000 g|Out: 94.905 g|Loss: -4.905 g');
     await userEvent.click(screen.getByRole('button', { name: /Complete job/ }));
     expect(await screen.findByText('Output fine is more than input fine.')).toBeInTheDocument();

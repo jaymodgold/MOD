@@ -27,7 +27,7 @@ export default {
     remarksHint: 'Saisissez les observations d’essai ou des notes sur l’échantillon...',
     dropFiles: 'Cliquez ou glissez un PDF, PNG ou JPG, 10 Mo au plus',
     f: {
-      gross_weight_g: 'Brut g', net_weight_g: 'Net g', water_weight_g: "Poids dans l'eau g", density: 'Densité', purity_pct: 'Pureté %',
+      gross_weight_g: 'Brut g', net_weight_g: 'Net g', water_weight_g: "Poids dans l'eau g", density: 'Densité', purity_pct: 'Pureté %', purity_ppt: 'Pureté ‰',
       karat: 'Carat', fine_weight_g: 'Fin g', silver_pct: 'Argent %', copper_pct: 'Cuivre %', other_metals_pct: 'Autres %',
     },
     silverNote: "Pour l'argent, la pureté est le % d'argent. Les valeurs grises sont calculées depuis votre saisie.",
@@ -144,7 +144,7 @@ export default {
     importErr: { unmatched: 'barre inconnue', duplicate: 'barre en double', hasResult: 'a déjà un résultat', ppt: 'titre invalide', page: 'page invalide', tooMany: 'plus de lignes que de barres' },
     saveResult: 'Enregistrer le résultat',
     resultSaved: 'Résultat enregistré ({{no}}).',
-    needPurity: 'Saisissez le titre en ‰ ou en %.',
+    needPurity: 'Saisissez le titre en ‰.',
     badPpt: 'Jusqu’à 1000, 2 décimales au plus.',
     badPct: 'Jusqu’à 100, 3 décimales au plus.',
     badPage: 'Un numéro de page.',

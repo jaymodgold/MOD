@@ -1,3 +1,5 @@
+import { pptText } from '@/lib/format';
+
 // Inventory helpers: filter options, list URL, fine-weight maths and CSV of pieces.
 
 export const ALL = 'all';
@@ -27,7 +29,8 @@ export function fine(net, purity) {
 /** Fine-gram change of a correction: empty inputs keep the current values. */
 export function fineChange(stock, v) {
   const net = num(v.net) ?? num(stock.net_weight_g);
-  const purity = num(v.purity) ?? num(stock.purity_pct);
+  const typed = num(v.purity); // typed in per mille
+  const purity = typed != null ? typed / 10 : num(stock.purity_pct);
   const after = fine(net, purity);
   return after == null ? null : Math.round((after - Number(stock.fine_weight_g ?? 0)) * 1000) / 1000;
 }
@@ -48,10 +51,10 @@ const cell = (v) => {
 
 /** Pieces as CSV text (opens in Excel). */
 export function stockCsv(rows) {
-  const head = ['Stock code', 'Metal', 'Type', 'Serial no', 'Office', 'Owner', 'Gross g', 'Net g', 'Purity %', 'Fine g', 'Cost', 'Currency', 'Status', 'Reception'];
+  const head = ['Stock code', 'Metal', 'Type', 'Serial no', 'Office', 'Owner', 'Gross g', 'Net g', 'Purity ‰', 'Fine g', 'Cost', 'Currency', 'Status', 'Reception'];
   const lines = rows.map((r) => [
     r.stock_code, r.metal, r.item_type, r.serial_no, r.location?.code, r.owner?.name ?? 'MOD Gold',
-    r.gross_weight_g, r.net_weight_g, r.purity_pct, r.fine_weight_g, r.cost_amount, r.cost_currency_code, r.status,
+    r.gross_weight_g, r.net_weight_g, r.purity_pct == null ? '' : pptText(r.purity_pct), r.fine_weight_g, r.cost_amount, r.cost_currency_code, r.status,
     r.reception ? `${r.reception.reception_no}/${r.reception.line_no}` : '',
   ]);
   return [head, ...lines].map((l) => l.map(cell).join(',')).join('\r\n');

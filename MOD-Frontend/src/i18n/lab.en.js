@@ -27,7 +27,7 @@ export default {
     remarksHint: 'Enter assay observations or sample notes...',
     dropFiles: 'Click to upload or drag and drop PDF, PNG or JPG up to 10 MB',
     f: {
-      gross_weight_g: 'Gross g', net_weight_g: 'Net g', water_weight_g: 'Weight in water g', density: 'Density', purity_pct: 'Purity %',
+      gross_weight_g: 'Gross g', net_weight_g: 'Net g', water_weight_g: 'Weight in water g', density: 'Density', purity_pct: 'Purity %', purity_ppt: 'Purity ‰',
       karat: 'Karat', fine_weight_g: 'Fine g', silver_pct: 'Silver %', copper_pct: 'Copper %', other_metals_pct: 'Other %',
     },
     silverNote: 'For silver, the purity is the silver %. Grey values are worked out from what you typed.',
@@ -144,7 +144,7 @@ export default {
     importErr: { unmatched: 'no such bar', duplicate: 'bar listed twice', hasResult: 'already has a result', ppt: 'bad purity', page: 'bad page', tooMany: 'more rows than bars' },
     saveResult: 'Save result',
     resultSaved: 'Result saved ({{no}}).',
-    needPurity: 'Enter the purity in ‰ or %.',
+    needPurity: 'Enter the purity in ‰.',
     badPpt: 'Up to 1000, 2 decimals at most.',
     badPct: 'Up to 100, 3 decimals at most.',
     badPage: 'A page number.',

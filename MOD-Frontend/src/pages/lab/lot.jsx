@@ -30,12 +30,11 @@ import { CertificateDialog } from './certificate-dialog';
 
 const NONE = '__none';
 const P2 = /^\d+(\.\d{1,2})?$/;
-const P3 = /^\d+(\.\d{1,3})?$/;
 const k = (pct) => (pct == null ? '—' : `${purityToKarat(Number(pct))} K`);
 
 function ResultRow({ lotId, item, method, certificate, onSaved }) {
   const { t } = useTranslation();
-  const [v, setV] = useState({ lab_ref: '', purity_ppt: '', purity_pct: '', certificate_page: '' });
+  const [v, setV] = useState({ lab_ref: '', purity_ppt: '', certificate_page: '' });
   const [error, setError] = useState(null);
   const set = (f) => (e) => (setV({ ...v, [f]: e.target.value.replace(',', '.') }), setError(null));
   const shown = v.purity_ppt && P2.test(v.purity_ppt) ? purityFromPpt(Number(v.purity_ppt)) : null;
@@ -48,7 +47,6 @@ function ResultRow({ lotId, item, method, certificate, onSaved }) {
           test_method: method,
           lab_ref: v.lab_ref.trim() || null,
           purity_ppt: v.purity_ppt || null,
-          purity_pct: v.purity_pct || null,
           certificate_attachment_id: certificate ? Number(certificate) : null,
           certificate_page: v.certificate_page || null,
         },
@@ -57,9 +55,8 @@ function ResultRow({ lotId, item, method, certificate, onSaved }) {
     onError: (e) => setError(e.fields?.[0]?.message ?? e.message),
   });
   const submit = () => {
-    if (!v.purity_ppt && !v.purity_pct) return setError(t('lots.needPurity'));
+    if (!v.purity_ppt) return setError(t('lots.needPurity'));
     if (v.purity_ppt && (!P2.test(v.purity_ppt) || Number(v.purity_ppt) > 1000)) return setError(t('lots.badPpt'));
-    if (v.purity_pct && (!P3.test(v.purity_pct) || Number(v.purity_pct) > 100)) return setError(t('lots.badPct'));
     if (v.certificate_page && !/^\d+$/.test(v.certificate_page)) return setError(t('lots.badPage'));
     save.mutate();
   };
@@ -79,9 +76,8 @@ function ResultRow({ lotId, item, method, certificate, onSaved }) {
       <td className="px-2 py-1.5">{input('lab_ref', t('lots.labRef'), 'w-28')}</td>
       <td className="px-2 py-1.5">
         {input('purity_ppt', t('lots.ppt'))}
-        {shown != null && <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">= {k(shown)}</p>}
       </td>
-      <td className="px-2 py-1.5">{input('purity_pct', t('lots.pct'))}</td>
+      <td className="px-2 py-2.5 tabular-nums text-muted-foreground">{shown != null ? k(shown) : '—'}</td>
       <td className="px-2 py-1.5">{input('certificate_page', t('lots.page'), 'w-16')}</td>
       <td className="px-2 py-1.5 text-right">
         <Button size="sm" disabled={save.isPending} onClick={submit} aria-label={`${t('lots.saveResult')} ${item.reception?.reception_no} ${n}`}>
@@ -249,7 +245,7 @@ export default function LabLot() {
                 <th className="px-3 py-2 text-right font-medium">{t('bars.agreed')}</th>
                 <th className="px-3 py-2 font-medium">{t('lots.labRef')}</th>
                 <th className="px-3 py-2 font-medium">{entering ? t('lots.ppt') : t('lots.labPurity')}</th>
-                <th className="px-3 py-2 font-medium">{entering ? t('lots.pct') : t('lots.fine')}</th>
+                <th className="px-3 py-2 font-medium">{entering ? t('lots.labCarat') : t('lots.fine')}</th>
                 <th className="px-3 py-2 font-medium">{t('lots.page')}</th>
                 <th className="w-10" />
               </tr>

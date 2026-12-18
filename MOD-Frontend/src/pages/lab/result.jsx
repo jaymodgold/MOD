@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
-import { grams, relativeDateTime, pptText } from '@/lib/format';
+import { grams, pctFromPpt, pptText, relativeDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
@@ -22,12 +22,13 @@ import { PickFiles } from '../reception/pick-files';
 
 const W3 = /^\d+(\.\d{1,3})?$/;
 const D4 = /^\d+(\.\d{1,4})?$/;
+const P2 = /^\d{1,4}(\.\d{1,2})?$/; // purity is typed in per mille (‰)
 const RESULT = [
   ['gross_weight_g', W3],
   ['net_weight_g', W3],
   ['water_weight_g', W3],
   ['density', D4],
-  ['purity_pct', W3],
+  ['purity_ppt', P2],
   ['karat', W3],
   ['fine_weight_g', W3],
 ];
@@ -39,7 +40,8 @@ const signed = (v, digits) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v
 
 /** Preview of the lab values the server will work out (same rules as the office test). */
 function labPreview(metal, v) {
-  const asLab = Object.fromEntries(RESULT.map(([k]) => [`lab_${k}`, v[k]]));
+  // The preview works in percent: the typed per mille is converted first.
+  const asLab = Object.fromEntries(RESULT.map(([k]) => (k === 'purity_ppt' ? ['lab_purity_pct', v.purity_ppt ? pctFromPpt(v.purity_ppt) : ''] : [`lab_${k}`, v[k]])));
   return Object.fromEntries(Object.entries(previewTest(metal, asLab, 'lab', { cut: true })).map(([k, x]) => [k.slice(4), x]));
 }
 
@@ -74,7 +76,7 @@ export function ResultForm({ piece, onBack, onSaved, canEdit }) {
   const values = useWatch({ control });
 
   const calc = labPreview(metal, values);
-  const eff = (k) => num(values[k]) ?? calc[k] ?? null;
+  const eff = (k) => (k === 'purity_pct' ? (values.purity_ppt ? Number(pctFromPpt(values.purity_ppt)) : calc.purity_pct ?? null) : num(values[k]) ?? calc[k] ?? null);
   const officePurity = num(piece.office_purity_pct);
   const officeFine = num(piece.office_fine_weight_g);
   const diffs = [
@@ -91,7 +93,8 @@ export function ResultForm({ piece, onBack, onSaved, canEdit }) {
         test_method: v.test_method,
         external_lab_name: orNull(v.external_lab_name),
         remarks: orNull(v.remarks),
-        ...Object.fromEntries([...RESULT.map(([k]) => k), ...OTHER].map((k) => [k, orNull(v[k])])),
+        ...Object.fromEntries([...RESULT.map(([k]) => k).filter((k) => k !== 'purity_ppt'), ...OTHER].map((k) => [k, orNull(v[k])])),
+        purity_pct: v.purity_ppt ? pctFromPpt(v.purity_ppt) : null, // the server stores a percentage
       };
       const report = (await api('/bullion/lab/reports', { method: 'POST', body })).data;
       // Files go on the saved report; a failed upload does not undo the report.
@@ -112,7 +115,7 @@ export function ResultForm({ piece, onBack, onSaved, canEdit }) {
 
   const submit = (print) =>
     handleSubmit((v) => {
-      if (total > 100.001) return setError('purity_pct', { type: 'client', message: t('lab.pctTotal', { total: total.toFixed(3) }) });
+      if (total > 100.001) return setError('purity_ppt', { type: 'client', message: t('lab.pctTotal', { total: total.toFixed(3) }) });
       // Opened now, while the click still counts, so the browser does not block it.
       const win = print ? window.open('', '_blank') : null;
       save.mutate(v, {
@@ -125,8 +128,8 @@ export function ResultForm({ piece, onBack, onSaved, canEdit }) {
         },
         onError: (e) => {
           win?.close();
-          if (e.fields?.length) for (const f of e.fields) setError(String(f.path).split('.')[0], { type: 'server', message: f.message });
-          else if (e.code === 'PCT_TOTAL' || e.code === 'SILVER_PCT') setError(e.code === 'SILVER_PCT' ? 'silver_pct' : 'purity_pct', { type: 'server', message: e.message });
+          if (e.fields?.length) for (const f of e.fields) setError(String(f.path).split('.')[0].replace('purity_pct', 'purity_ppt'), { type: 'server', message: f.message });
+          else if (e.code === 'PCT_TOTAL' || e.code === 'SILVER_PCT') setError(e.code === 'SILVER_PCT' ? 'silver_pct' : 'purity_ppt', { type: 'server', message: e.message });
           else toast.error(e.message);
         },
       });
@@ -134,7 +137,7 @@ export function ResultForm({ piece, onBack, onSaved, canEdit }) {
 
   const rule = (k, re) => ({
     pattern: { value: re, message: t('reception.badNumber') },
-    validate: k === 'purity_pct' ? (v) => !v || Number(v) <= 100 || t('reception.max100') : k === 'karat' ? (v) => !v || Number(v) <= 24 || t('reception.max24') : undefined,
+    validate: k === 'purity_ppt' ? (v) => !v || Number(v) <= 1000 || t('lots.badPpt') : k === 'karat' ? (v) => !v || Number(v) <= 24 || t('reception.max24') : undefined,
   });
   const others = OTHER.filter((k) => !(metal === 'silver' && k === 'silver_pct'));
 
@@ -191,7 +194,7 @@ export function ResultForm({ piece, onBack, onSaved, canEdit }) {
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {RESULT.map(([k, re]) => (
             <Field key={k} id={k} label={t(`lab.f.${k}`)} error={errors[k]?.message}>
-              <Input id={k} inputMode="decimal" className="tabular-nums" placeholder={calc[k] != null ? String(calc[k]) : ''} aria-invalid={!!errors[k]} {...register(k, rule(k, re))} />
+              <Input id={k} inputMode="decimal" className="tabular-nums" placeholder={k === 'purity_ppt' ? (calc.purity_pct != null ? pptText(calc.purity_pct) : '') : calc[k] != null ? String(calc[k]) : ''} aria-invalid={!!errors[k]} {...register(k, rule(k, re))} />
             </Field>
           ))}
         </div>

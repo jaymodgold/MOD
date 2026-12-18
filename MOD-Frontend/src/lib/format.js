@@ -21,6 +21,8 @@ export function money(value, currency) {
 
 /** Purity is shown in per mille (‰): the stored percentage times 10, 2 decimals (91.675 % → 916.75). */
 export const ppt = (pct) => (pct == null || pct === '' || !Number.isFinite(Number(pct)) ? null : Math.round(Number(pct) * 1000) / 100);
+/** Typed per mille (916.75) → the percentage the server stores (91.675), up to 3 decimals. */
+export const pctFromPpt = (value) => String(Math.round(Number(value) * 100) / 1000);
 export const pptText = (pct) => (ppt(pct) == null ? '—' : ppt(pct).toFixed(2));
 
 export function grams(value, digits = 3) {

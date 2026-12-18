@@ -48,9 +48,9 @@ describe('inventory helpers', () => {
 
   it('writes pieces as CSV', () => {
     expect(stockCsv([bar, held]).split('\r\n')).toEqual([
-      'Stock code,Metal,Type,Serial no,Office,Owner,Gross g,Net g,Purity %,Fine g,Cost,Currency,Status,Reception',
-      'BKO-AU-0001,gold,bar,SN-1,BKO,MOD Gold,1000.500,1000.000,99.95,999.500,50000000,XOF,in_stock,BKO-RC-2026-00007/1',
-      'BKO-AU-0002,gold,bar,,BKO,Held Owner,1000.500,1000.000,99.95,999.500,,XOF,in_stock,',
+      'Stock code,Metal,Type,Serial no,Office,Owner,Gross g,Net g,Purity ‰,Fine g,Cost,Currency,Status,Reception',
+      'BKO-AU-0001,gold,bar,SN-1,BKO,MOD Gold,1000.500,1000.000,999.50,999.500,50000000,XOF,in_stock,BKO-RC-2026-00007/1',
+      'BKO-AU-0002,gold,bar,,BKO,Held Owner,1000.500,1000.000,999.50,999.500,,XOF,in_stock,',
     ]);
   });
 });

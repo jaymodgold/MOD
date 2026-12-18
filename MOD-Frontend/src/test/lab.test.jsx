@@ -58,7 +58,7 @@ describe('lab queue', () => {
     await userEvent.click((await screen.findAllByRole('button', { name: /BKO-RC-2026-00001\s*Piece 1/ }))[0]);
     expect(await screen.findByText('Agreed carat')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Net g'), '1000');
-    await userEvent.type(screen.getByLabelText('Purity %'), '99.35');
+    await userEvent.type(screen.getByLabelText('Purity ‰'), '993.5');
     expect(screen.getByLabelText('Fine g')).toHaveAttribute('placeholder', '993.5');
     expect(screen.getByText('Purity +1.50 ‰, Fine +1.500 g')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Silver %'), '0.5');
@@ -71,7 +71,7 @@ describe('lab queue', () => {
     const calls = setup();
     renderApp('/bullion/lab?tab=queue');
     await userEvent.click((await screen.findAllByRole('button', { name: /BKO-RC-2026-00001\s*Piece 1/ }))[0]);
-    await userEvent.type(await screen.findByLabelText('Purity %'), '99.5');
+    await userEvent.type(await screen.findByLabelText('Purity ‰'), '995');
     await userEvent.type(screen.getByLabelText('Silver %'), '1');
     await userEvent.click(screen.getByRole('button', { name: 'Save report' }));
     expect(await screen.findByText(/cannot pass 100%/)).toBeInTheDocument();
@@ -82,7 +82,7 @@ describe('lab queue', () => {
     setup(viewer);
     renderApp('/bullion/lab?tab=queue');
     await userEvent.click((await screen.findAllByRole('button', { name: /BKO-RC-2026-00001\s*Piece 1/ }))[0]);
-    expect(await screen.findByLabelText('Purity %')).toBeDisabled();
+    expect(await screen.findByLabelText('Purity ‰')).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Save report' })).toBeNull();
   });
 });
