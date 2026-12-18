@@ -17,7 +17,7 @@ export default {
     retest_one: 'nouveau test ({{count}} rapport déjà)',
     retest_other: 'nouveau test ({{count}} rapports déjà)',
     grossG: 'Brut g',
-    purityPct: 'Pureté %',
+    purityPct: 'Pureté ‰',
     fineG: 'Fin g',
     purity: 'Pureté',
     fine: 'Fin',

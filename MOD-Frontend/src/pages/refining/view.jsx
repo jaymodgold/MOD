@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
-import { grams, longDate, money } from '@/lib/format';
+import { grams, longDate, money, pptText } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Field, FormDialog } from '../setup/common';
 import { JobStatus } from './parts';
@@ -212,7 +212,7 @@ function Pieces({ title, rows }) {
               <th className="px-4 py-2.5 font-medium">{t('refining.code')}</th>
               <th className="px-4 py-2.5 font-medium">{t('refining.metalType')}</th>
               <th className="px-4 py-2.5 text-right font-medium">{t('refining.net')}</th>
-              <th className="px-4 py-2.5 text-right font-medium">{t('refining.purity')}</th>
+              <th className="px-4 py-2.5 text-right font-medium">{t('refining.purityPpt')}</th>
               <th className="px-4 py-2.5 text-right font-medium">{t('refining.fine')}</th>
             </tr>
           </thead>
@@ -226,7 +226,7 @@ function Pieces({ title, rows }) {
                 </td>
                 <td className="px-4 py-2.5">{`${t(`stock.metals.${p.metal}`)} · ${t(`stock.types.${p.item_type}`)}`}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{g(p.weight_g ?? p.net_weight_g)}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{p.purity_pct ?? '—'}</td>
+                <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{pptText(p.purity_pct)}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{g(p.fine_weight_g)}</td>
               </tr>
             ))}

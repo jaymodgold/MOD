@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
-import { grams, relativeDateTime } from '@/lib/format';
+import { grams, relativeDateTime, pptText } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
@@ -51,7 +51,7 @@ function Summary({ title, gross, purity, fine }) {
       <dl className="grid grid-cols-3 gap-2 text-sm">
         {[
           ['lab.grossG', gross == null ? '—' : grams(gross)],
-          ['lab.purityPct', purity == null ? '—' : `${Number(purity).toFixed(2)}%`],
+          ['lab.purityPct', purity == null ? '—' : pptText(purity)],
           ['lab.fineG', fine == null ? '—' : grams(fine)],
         ].map(([k, v]) => (
           <div key={k}>
@@ -78,7 +78,7 @@ export function ResultForm({ piece, onBack, onSaved, canEdit }) {
   const officePurity = num(piece.office_purity_pct);
   const officeFine = num(piece.office_fine_weight_g);
   const diffs = [
-    eff('purity_pct') != null && officePurity != null && `${t('lab.purity')} ${signed(eff('purity_pct') - officePurity, 2)}%`,
+    eff('purity_pct') != null && officePurity != null && `${t('lab.purity')} ${signed((eff('purity_pct') - officePurity) * 10, 2)} ‰`,
     eff('fine_weight_g') != null && officeFine != null && `${t('lab.fine')} ${signed(eff('fine_weight_g') - officeFine, 3)} g`,
   ].filter(Boolean);
   const total = [eff('purity_pct'), ...OTHER.map((k) => num(values[k]))].reduce((a, v) => a + (v ?? 0), 0);

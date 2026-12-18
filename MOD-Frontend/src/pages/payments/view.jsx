@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { dateTime, grams, money } from '@/lib/format';
+import { dateTime, grams, money, pptText } from '@/lib/format';
 import { Field, FormDialog } from '../setup/common';
 import { Direction, PayStatus } from './parts';
 
@@ -68,7 +68,7 @@ export default function PaymentView() {
     ['payments.date', dateTime(p.paid_at)],
     ['payments.reference', p.reference_no],
     ...(p.bank_name ? [['payments.chequeBank', p.bank_name]] : []),
-    ...(metal && p.metal_weight_g ? [['payments.weightIn', `${grams(p.metal_weight_g)} g · ${Number(p.purity_pct)}%`]] : []),
+    ...(metal && p.metal_weight_g ? [['payments.weightIn', `${grams(p.metal_weight_g)} g · ${pptText(p.purity_pct)} ‰`]] : []),
     ['reception.remarks', p.remarks],
   ];
   const left = metal ? p.unallocated_weight_g : p.unallocated_amount;

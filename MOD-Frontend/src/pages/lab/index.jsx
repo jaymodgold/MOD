@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { grams, relativeDateTime } from '@/lib/format';
+import { grams, relativeDateTime, pptText } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useDesktop } from '@/lib/use-media';
 import { PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
@@ -218,7 +218,7 @@ function Reports() {
     { key: 'piece', label: t('lab.piece'), render: (r) => (r.reception ? `${r.reception.reception_no} · ${t('lab.pieceN', { n: r.piece.line_no })}` : r.stock?.stock_code) },
     { key: 'party', label: t('reception.supplier'), tablet: false, render: (r) => r.reception?.party.name ?? '—' },
     { key: 'method', label: t('reception.testMethod'), render: (r) => t(`reception.method.${r.test_method}`) },
-    { key: 'purity', label: t('lab.purityPct'), className: 'text-right', render: (r) => <span className="tabular-nums">{r.purity_pct == null ? '—' : Number(r.purity_pct).toFixed(2)}</span> },
+    { key: 'purity', label: t('lab.purityPct'), className: 'text-right', render: (r) => <span className="tabular-nums">{pptText(r.purity_pct)}</span> },
     { key: 'fine', label: t('lab.fineG'), className: 'text-right', render: (r) => <span className="tabular-nums">{r.fine_weight_g == null ? '—' : grams(r.fine_weight_g)}</span> },
     { key: 'by', label: t('lab.testedBy'), tablet: false, phone: false, render: (r) => (r.tested_by ? `${r.tested_by.first_name} ${r.tested_by.last_name}` : '—') },
   ];

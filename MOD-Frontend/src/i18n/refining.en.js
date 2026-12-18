@@ -42,6 +42,7 @@ export default {
     net: 'Net g',
     gross: 'Gross g',
     purity: 'Purity %',
+    purityPpt: 'Purity ‰',
     fine: 'Fine g',
     cost: 'Cost',
     comingOut: 'Coming out',

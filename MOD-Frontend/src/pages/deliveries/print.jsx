@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import { PaperLogo } from '@/components/paper-logo';
+import { ppt } from '@/lib/format';
 
 // Bon de livraison (B16), A4, always light and always in French as in the ledger; same layout as
 // the other A4 prints (Stitch "MOD Gold — Print lab report"). Signatures for the carrier and the
@@ -95,7 +96,7 @@ export default function DeliveryNotePrint() {
               <th className="py-2 pr-2 font-semibold">{t('stock.col.code')}</th>
               <th className="py-2 pr-2 font-semibold">{t('delivery.reception')}</th>
               <th className="py-2 pr-2 text-right font-semibold">{t('stock.col.gross')} (g)</th>
-              <th className="py-2 pr-2 text-right font-semibold">{t('stock.col.purity')} %</th>
+              <th className="py-2 pr-2 text-right font-semibold">{t('stock.col.purity')}</th>
               <th className="py-2 text-right font-semibold">{t('stock.col.fine')} (g)</th>
             </tr>
           </thead>
@@ -106,7 +107,7 @@ export default function DeliveryNotePrint() {
                 <td className="py-1.5 pr-2">{i.stock.stock_code}</td>
                 <td className="py-1.5 pr-2">{i.stock.reception ? `${i.stock.reception.reception_no} · ${t('bars.ref', { n: i.stock.reception.line_no })}` : '—'}</td>
                 <td className="py-1.5 pr-2 text-right tabular-nums">{fr(i.stock.gross_weight_g)}</td>
-                <td className="py-1.5 pr-2 text-right tabular-nums">{fr(i.stock.purity_pct)}</td>
+                <td className="py-1.5 pr-2 text-right tabular-nums">{fr(ppt(i.stock.purity_pct))}</td>
                 <td className="py-1.5 text-right tabular-nums">{fr(i.stock.fine_weight_g)}</td>
               </tr>
             ))}

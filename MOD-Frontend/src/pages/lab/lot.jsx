@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { dateTime, grams } from '@/lib/format';
+import { dateTime, grams, pptText } from '@/lib/format';
 import { Attachments } from '@/components/attachments';
 import { Field, FormDialog } from '../setup/common';
 import { purityFromPpt, purityToKarat } from '../reception/calc';
@@ -79,7 +79,7 @@ function ResultRow({ lotId, item, method, certificate, onSaved }) {
       <td className="px-2 py-1.5">{input('lab_ref', t('lots.labRef'), 'w-28')}</td>
       <td className="px-2 py-1.5">
         {input('purity_ppt', t('lots.ppt'))}
-        {shown != null && <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">= {shown}% · {k(shown)}</p>}
+        {shown != null && <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">= {k(shown)}</p>}
       </td>
       <td className="px-2 py-1.5">{input('purity_pct', t('lots.pct'))}</td>
       <td className="px-2 py-1.5">{input('certificate_page', t('lots.page'), 'w-16')}</td>
@@ -280,7 +280,7 @@ export default function LabLot() {
                         <td className="px-3 py-2.5">{r.lab_ref ?? '—'}</td>
                         <td className="px-3 py-2.5 tabular-nums">
                           <Link className="hover:underline" to={`/bullion/lab/reports/${r.id}`}>
-                            {r.purity_pct == null ? '—' : `${Number(r.purity_pct)}% · ${k(r.purity_pct)}`}
+                            {r.purity_pct == null ? '—' : `${pptText(r.purity_pct)} ‰ · ${k(r.purity_pct)}`}
                           </Link>
                         </td>
                         <td className="px-3 py-2.5 tabular-nums">{r.fine_weight_g == null ? '—' : `${grams(r.fine_weight_g)} g`}</td>

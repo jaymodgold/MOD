@@ -24,7 +24,7 @@ export default {
     scan: { placeholder: 'Scan barcode', notFound: 'No piece found for “{{code}}”.', adjustHint: 'Scan or type a piece code first, then press Adjust stock.' },
     sum: { gold: 'Gold fine g', silver: 'Silver fine g', pieces: 'Pieces', cost: 'Stock cost', held: '{{g}} g held for others', inStock: '{{n}} in stock', inTransit: '{{n}} in transit', costNote: 'Company stock at cost', matrix: 'Totals by office × type', matrixHint: 'Click a cell to filter the pieces below', clear: 'Clear filter' },
     noSummary: 'No stock in your offices.',
-    col: { code: 'Stock code', metal: 'Metal', type: 'Type', serial: 'Serial no', office: 'Office', owner: 'Owner', gross: 'Gross g', net: 'Net g', purity: 'Purity %', fine: 'Fine g', cost: 'Cost', status: 'Status' },
+    col: { code: 'Stock code', metal: 'Metal', type: 'Type', serial: 'Serial no', office: 'Office', owner: 'Owner', gross: 'Gross g', net: 'Net g', purity: 'Purity ‰', fine: 'Fine g', cost: 'Cost', status: 'Status' },
     company: 'MOD Gold',
     empty: 'No pieces match these filters.',
     showing: 'Showing {{from}}–{{to}} of {{total}}',

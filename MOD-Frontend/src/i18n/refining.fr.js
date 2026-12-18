@@ -40,6 +40,7 @@ export default {
     net: 'Net g',
     gross: 'Brut g',
     purity: 'Titre %',
+    purityPpt: 'Titre ‰',
     fine: 'Fin g',
     cost: 'Coût',
     comingOut: 'Sorties',

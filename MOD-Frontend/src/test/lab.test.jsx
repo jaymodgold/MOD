@@ -60,7 +60,7 @@ describe('lab queue', () => {
     await userEvent.type(screen.getByLabelText('Net g'), '1000');
     await userEvent.type(screen.getByLabelText('Purity %'), '99.35');
     expect(screen.getByLabelText('Fine g')).toHaveAttribute('placeholder', '993.5');
-    expect(screen.getByText('Purity +0.15%, Fine +1.500 g')).toBeInTheDocument();
+    expect(screen.getByText('Purity +1.50 ‰, Fine +1.500 g')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Silver %'), '0.5');
     await userEvent.click(screen.getByRole('button', { name: 'Save report' }));
     await waitFor(() => expect(calls).toHaveLength(1));

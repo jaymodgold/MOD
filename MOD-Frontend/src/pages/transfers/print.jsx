@@ -6,7 +6,7 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
-import { dateTime, grams } from '@/lib/format';
+import { dateTime, grams, pptText } from '@/lib/format';
 import { PaperLogo } from '@/components/paper-logo';
 
 // Delivery note (A4, always light) for pieces sent together: offices, each piece with its
@@ -93,7 +93,7 @@ export default function TransferNote() {
                 <td className="py-1.5 pr-2">{`${t(`stock.metals.${r.stock.metal}`)} · ${t(`stock.types.${r.stock.item_type}`)}`}</td>
                 <td className="py-1.5 pr-2 text-right tabular-nums">{r.stock.gross_weight_g != null ? grams(r.stock.gross_weight_g) : ''}</td>
                 <td className="py-1.5 pr-2 text-right tabular-nums">{grams(r.weight_g ?? r.stock.net_weight_g)}</td>
-                <td className="py-1.5 pr-2 text-right tabular-nums">{r.stock.purity_pct ?? ''}</td>
+                <td className="py-1.5 pr-2 text-right tabular-nums">{r.stock.purity_pct == null ? '' : pptText(r.stock.purity_pct)}</td>
                 <td className="py-1.5 text-right tabular-nums">{grams(r.stock.fine_weight_g)}</td>
               </tr>
             ))}

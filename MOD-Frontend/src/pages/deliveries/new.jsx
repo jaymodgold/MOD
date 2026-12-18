@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
-import { grams } from '@/lib/format';
+import { grams, pptText } from '@/lib/format';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
 
@@ -244,7 +244,7 @@ export default function NewDelivery() {
                   <td className="px-3 py-2 font-medium">{p.stock_code}</td>
                   <td className="px-3 py-2">{p.reception ? `${p.reception.reception_no} · ${t('bars.ref', { n: p.reception.line_no })}` : '—'}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{grams(p.gross_weight_g)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{p.purity_pct ?? '—'}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{pptText(p.purity_pct)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{grams(p.fine_weight_g)}</td>
                   <td className="px-1 py-1 text-right">
                     <Button type="button" variant="ghost" size="icon-sm" aria-label={t('delivery.remove', { code: p.stock_code })} onClick={() => setPieces(pieces.filter((x) => x.id !== p.id))}>

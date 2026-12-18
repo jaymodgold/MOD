@@ -194,13 +194,13 @@ describe('lab lots', () => {
     expect(await screen.findByText('Up to 1000, 2 decimals at most.')).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText(`Purity ‰ ${bar}`));
     await userEvent.type(screen.getByLabelText(`Purity ‰ ${bar}`), '916.75');
-    expect(screen.getByText('= 91.675% · 22.002 K')).toBeInTheDocument();
+    expect(screen.getByText('= 22.002 K')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(`Page ${bar}`), '2{Enter}');
     await waitFor(() =>
       expect(calls).toContainEqual(['result', { test_method: 'fire_assay', lab_ref: 'SGS-778', purity_ppt: '916.75', purity_pct: null, certificate_attachment_id: 55, certificate_page: '2' }]),
     );
     expect(await screen.findByText('SGS-778')).toBeInTheDocument();
-    expect(screen.getByText('91.675% · 22.002 K')).toBeInTheDocument();
+    expect(screen.getByText('916.75 ‰ · 22.002 K')).toBeInTheDocument();
   });
 
   it('sends an open lot and removes a bar before that', async () => {

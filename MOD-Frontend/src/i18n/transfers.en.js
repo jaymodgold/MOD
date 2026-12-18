@@ -57,7 +57,7 @@ export default {
     type: 'Metal · type',
     gross: 'Gross g',
     net: 'Net g',
-    purity: 'Purity %',
+    purity: 'Purity ‰',
     fine: 'Fine g',
     totals: 'Total',
     sender: 'Sent by',

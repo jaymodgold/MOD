@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { grams, longDate } from '@/lib/format';
+import { grams, longDate, pptText } from '@/lib/format';
 import { Field, FormDialog } from '../setup/common';
 import { StockStatus } from '../inventory/parts';
 import { DeliveryStatus } from './list';
@@ -129,7 +129,7 @@ export default function DeliveryView() {
                   </td>
                   <td className="px-3 py-2">{i.stock.reception ? `${i.stock.reception.reception_no} · ${t('bars.ref', { n: i.stock.reception.line_no })}` : '—'}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{grams(i.stock.gross_weight_g)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{i.stock.purity_pct ?? '—'}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{pptText(i.stock.purity_pct)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{grams(i.stock.fine_weight_g)}</td>
                   <td className="px-3 py-2">
                     <StockStatus status={i.stock.status} />

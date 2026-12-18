@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { grams, longDate } from '@/lib/format';
+import { grams, longDate, pptText } from '@/lib/format';
 import { Field, FormDialog } from '../setup/common';
 import { PurityState } from './list';
 import { ReportSent } from './sent-chip';
@@ -64,7 +64,7 @@ export default function PurityView() {
     ['invoices.customer', <Link key="p" className="hover:underline" to={`/bullion/parties/${r.party.id}`}>{r.party.name}</Link>],
     ['reception.office', r.location.name],
     ['invoices.date', longDate(r.report_date)],
-    ['purity.agreed', r.agreed_purity_pct == null ? null : `${Number(r.agreed_purity_pct)}%`],
+    ['purity.agreed', r.agreed_purity_pct == null ? null : `${pptText(r.agreed_purity_pct)} ‰`],
     ['reception.remarks', r.remarks],
     ...(r.status === 'cancelled' ? [['reception.reason', r.cancel_reason]] : []),
   ];
@@ -73,7 +73,7 @@ export default function PurityView() {
     ['purity.buyerWeight', `${grams(r.totals.buyer_weight_g)} g`],
     [r.complete ? 'bars.pure' : 'purity.provisionalPure', `${grams(r.complete ? r.totals.pure_weight_g : r.totals.provisional_pure_weight_g)} g`],
     ['purity.ounces', r.complete ? r.totals.ounces : '—'],
-    ['purity.avgPurity', r.totals.purity_pct == null ? '—' : `${Number(r.totals.purity_pct)}%`],
+    ['purity.avgPurity', r.totals.purity_pct == null ? '—' : `${pptText(r.totals.purity_pct)} ‰`],
   ];
 
   return (
@@ -165,7 +165,7 @@ export default function PurityView() {
                   <td className="px-3 py-2 text-right tabular-nums">
                     {b.lab ? (
                       <Link className="hover:underline" to={`/bullion/lab/reports/${b.lab.report_id}`}>
-                        {Number(b.purity_pct)}%
+                        {pptText(b.purity_pct)} ‰
                       </Link>
                     ) : (
                       <span className="text-muted-foreground">{t('purity.noLab')}</span>

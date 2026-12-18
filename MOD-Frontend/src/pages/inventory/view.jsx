@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { dateTime, grams, money } from '@/lib/format';
+import { dateTime, grams, money, pptText } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import Inventory from './index';
 import { AdjustDialog, ReturnDialog } from './dialogs';
@@ -78,7 +78,7 @@ export default function StockPiece() {
                     </Spec>
                     <Spec shaded label={t('stock.gross')}>{g(s.gross_weight_g)}</Spec>
                     <Spec shaded label={t('stock.net')}>{g(s.net_weight_g)}</Spec>
-                    <Spec shaded label={t('stock.purity')}>{s.purity_pct != null ? `${s.purity_pct}%` : null}</Spec>
+                    <Spec shaded label={t('stock.purity')}>{s.purity_pct != null ? `${pptText(s.purity_pct)} ‰` : null}</Spec>
                     <Spec shaded label={t('stock.fine')}>{g(s.fine_weight_g)}</Spec>
                     <div className="col-span-2 flex items-center justify-between px-3.5 py-2.5">
                       <dt className="text-[11px] font-medium text-muted-foreground">{t('stock.cost')}</dt>

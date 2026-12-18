@@ -13,7 +13,7 @@ import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { grams, money } from '@/lib/format';
+import { grams, money, pptText } from '@/lib/format';
 import { PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
 import { download } from '../ledger/csv';
 import { AdjustDialog, ReturnDialog } from './dialogs';
@@ -223,7 +223,7 @@ function StockTab() {
     { key: 'office', label: t('stock.col.office'), render: (r) => r.location.code },
     { key: 'owner', label: t('stock.col.owner'), render: (r) => r.owner?.name ?? t('stock.company') },
     { key: 'gross', label: t('stock.col.gross'), tablet: false, wide: false, className: 'text-right tabular-nums', render: (r) => grams(r.gross_weight_g) },
-    { key: 'purity', label: t('stock.col.purity'), className: 'text-right tabular-nums', render: (r) => r.purity_pct ?? '—' },
+    { key: 'purity', label: t('stock.col.purity'), className: 'text-right tabular-nums', render: (r) => pptText(r.purity_pct) },
     { key: 'fine', label: t('stock.col.fine'), className: 'text-right tabular-nums', render: (r) => grams(r.fine_weight_g) },
     { key: 'cost', label: t('stock.col.cost'), tablet: false, wide: false, className: 'text-right tabular-nums', render: (r) => (r.cost_amount != null ? money(r.cost_amount, r.cost_currency_code) : '—') },
     { key: 'status', label: t('stock.col.status'), render: (r) => <StockStatus status={r.status} /> },

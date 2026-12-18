@@ -19,6 +19,10 @@ export function money(value, currency) {
   return currency ? `${currency} ${text}` : text;
 }
 
+/** Purity is shown in per mille (‰): the stored percentage times 10, 2 decimals (91.675 % → 916.75). */
+export const ppt = (pct) => (pct == null || pct === '' || !Number.isFinite(Number(pct)) ? null : Math.round(Number(pct) * 1000) / 100);
+export const pptText = (pct) => (ppt(pct) == null ? '—' : ppt(pct).toFixed(2));
+
 export function grams(value, digits = 3) {
   return new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(value ?? 0));
 }

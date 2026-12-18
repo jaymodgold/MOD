@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import { PaperLogo } from '@/components/paper-logo';
+import { ppt } from '@/lib/format';
 
 // Printable purity report (B15), A4, always light and always in French (the ledger's "Purity
 // Analysis Report"), laid out like Stitch "MOD Gold — Print lab report". While bars are
@@ -117,7 +118,7 @@ export default function PurityPrint() {
                   </td>
                   <td className="py-1.5 pr-2">{b.lab?.lab_ref ?? '—'}</td>
                   <td className="py-1.5 pr-2 text-right tabular-nums">{b.buyer_weight_g ? fr(b.buyer_weight_g) : t('purity.pending')}</td>
-                  <td className="py-1.5 pr-2 text-right tabular-nums">{purity == null ? '—' : `${fr(purity)} %`}</td>
+                  <td className="py-1.5 pr-2 text-right tabular-nums">{purity == null ? '—' : `${fr(ppt(purity), 2)} ‰`}</td>
                   <td className="py-1.5 pr-2 text-right tabular-nums">{fr(pure)}</td>
                   <td className="py-1.5 text-right tabular-nums">{b.ounces ? fr(b.ounces) : '—'}</td>
                 </tr>
@@ -130,7 +131,7 @@ export default function PurityPrint() {
                 {t('purity.barCount', { count: r.items.length })}
               </td>
               <td className="py-2 pr-2 text-right tabular-nums">{fr(r.totals.buyer_weight_g)}</td>
-              <td className="py-2 pr-2 text-right tabular-nums">{r.totals.purity_pct ? `${fr(r.totals.purity_pct)} %` : '—'}</td>
+              <td className="py-2 pr-2 text-right tabular-nums">{r.totals.purity_pct ? `${fr(ppt(r.totals.purity_pct), 2)} ‰` : '—'}</td>
               <td className="py-2 pr-2 text-right tabular-nums">{fr(prov ? r.totals.provisional_pure_weight_g : r.totals.pure_weight_g)}</td>
               <td className="py-2 text-right tabular-nums">{prov ? '—' : fr(r.totals.ounces)}</td>
             </tr>
