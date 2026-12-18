@@ -242,3 +242,34 @@ describe('bullion fixing', () => {
     assert.deepEqual(onInv2.body.data.map((f) => f.id), [fx.id]);
   });
 });
+
+describe('fixing quoted for a weight type', () => {
+  test('keeps the weight type, its grams and the typed rate; the rate per gram follows', async () => {
+    const party = await newParty('Fix Co WT');
+    const bar = (await admin.post('/api/weight-types').send({ name: 'Fix 100 g bar', weight_g: '100' })).body.data;
+    const res = await fixing(admin, party, { weight_g: '200', rate_per_g: '1', weight_type_id: bar.id, rate_typed: '5100000' });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const fx = res.body.data;
+    assert.equal(fx.rate_per_g, '51000');
+    assert.equal(fx.rate_typed, '5100000');
+    assert.equal(fx.rate_weight_g, '100');
+    assert.equal(fx.weight_type.name, 'Fix 100 g bar');
+    assert.equal(fx.amount, '10200000');
+
+    // A later change to the weight type does not change the saved fixing.
+    await admin.patch('/api/weight-types/' + bar.id).send({ weight_g: '50' });
+    assert.equal((await admin.get('/api/bullion/fixings/' + fx.id)).body.data.rate_weight_g, '100');
+
+    // A rate per gram typed by hand later drops the weight type.
+    const edited = await admin.patch('/api/bullion/fixings/' + fx.id).send({ rate_per_g: '52000' });
+    assert.equal(edited.body.data.weight_type, null);
+    assert.equal(edited.body.data.rate_typed, null);
+  });
+
+  test('refuses a weight type without a typed rate, and an unknown one', async () => {
+    const party = await newParty('Fix Co WT2');
+    const bar = (await admin.post('/api/weight-types').send({ name: 'Fix 10 g bar', weight_g: '10' })).body.data;
+    assert.equal((await fixing(admin, party, { weight_type_id: bar.id })).status, 400);
+    assert.equal((await fixing(admin, party, { weight_type_id: 99999, rate_typed: '510000' })).status, 400);
+  });
+});

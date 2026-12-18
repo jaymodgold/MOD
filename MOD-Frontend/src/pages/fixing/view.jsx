@@ -120,6 +120,7 @@ export default function FixingView() {
     ['reception.office', f.location.name],
     ['fixing.dateTime', dateTime(f.fixed_at)],
     ['fixing.rate', money(f.rate_per_g, c)],
+    ...(f.weight_type ? [['fixing.rateWeight', `${money(f.rate_typed, c)} / ${f.weight_type.name} (${grams(f.rate_weight_g)} g)`]] : []),
     ['reception.remarks', f.remarks],
   ];
   return (

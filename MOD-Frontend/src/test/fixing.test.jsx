@@ -94,6 +94,20 @@ describe('bullion price fixing', () => {
     expect(await screen.findByRole('heading', { name: 'BKO-FX-2026-00001' })).toBeInTheDocument();
   });
 
+  it('takes the rate for a weight type and sends the type with the typed rate', async () => {
+    const calls = setup(accounts, { 'GET /weight-types?status=active&page_size=200': () => [200, { total: 1, data: [{ id: 4, name: '100 g bar', weight_g: '100.0000', is_active: true }] }] });
+    renderApp('/bullion/fixing/new?party=5&side=buy&metal=gold&office=3&grams=200');
+    await screen.findByRole('heading', { name: 'New price fixing' });
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Rate for' }));
+    await userEvent.click(await screen.findByRole('option', { name: '100 g bar (100 g)' }));
+    await userEvent.type(screen.getByLabelText(/^Rate for/, { selector: 'input' }), '5100000');
+    expect(screen.getByText('= 51000 per gram')).toBeInTheDocument();
+    expect(screen.getByLabelText('Amount')).toHaveValue('XOF 10,200,000.00');
+    await userEvent.click(screen.getByRole('button', { name: 'Save fixing' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0][1]).toMatchObject({ rate_per_g: '51000', weight_type_id: 4, rate_typed: '5100000' });
+  });
+
   it('refuses more grams than an invoice has unfixed', async () => {
     const calls = setup();
     renderApp('/bullion/fixing/new?party=5&grams=100');

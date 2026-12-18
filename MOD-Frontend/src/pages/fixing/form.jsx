@@ -57,6 +57,8 @@ export default function FixingFormPage() {
     location_id: params.get('office') ?? '',
     weight_g: params.get('grams') ?? '',
     rate_per_g: '',
+    rate_for: 'gram', // 'gram' or 'w<id>' (a weight type from Setup)
+    rate_typed: '',
     metal_rate_id: null,
     fixed_at: '',
     remarks: '',
@@ -75,6 +77,8 @@ export default function FixingFormPage() {
     enabled: !!office,
     retry: false,
   });
+  const weights = useQuery({ queryKey: ['weight-types', 'active'], queryFn: async () => (await api('/weight-types?status=active&page_size=200')).data, staleTime: 60_000 }).data ?? [];
+  const rateG = v.rate_for.startsWith('w') ? Number(weights.find((w) => 'w' + w.id === v.rate_for)?.weight_g ?? 1) : 1;
   const am = useQuery(rateOf('am'));
   const pm = useQuery(rateOf('pm'));
   const currency = pm.data?.currency_code ?? am.data?.currency_code ?? '';
@@ -132,6 +136,7 @@ export default function FixingFormPage() {
       ...(allOffices && { location_id: Number(v.location_id) }),
       weight_g: v.weight_g,
       rate_per_g: v.rate_per_g,
+      ...(rateG !== 1 && { weight_type_id: Number(v.rate_for.slice(1)), rate_typed: v.rate_typed }),
       metal_rate_id: v.metal_rate_id,
       fixed_at: v.fixed_at ? new Date(v.fixed_at).toISOString() : undefined,
       remarks: v.remarks || null,
@@ -143,7 +148,14 @@ export default function FixingFormPage() {
   const partyOptions = (parties.data ?? [])
     .filter((p) => p.approval_status !== 'rejected' && (p.party_type === 'both' || p.party_type === needType))
     .map((p) => partyOptionsOf([p])[0]);
-  const applyRate = (r) => (setV((o) => ({ ...o, rate_per_g: String(Number(r.rate_per_g)), metal_rate_id: r.metal_rate_id })), setErrors((e) => ({ ...e, rate_per_g: undefined })));
+  // The rate per gram is what is saved. Typed for a weight type, it is the typed rate / its grams (4 decimals).
+  const perGramOf = (typed, g) => (RATE.test(typed) && Number(typed) > 0 ? String(Number((Number(typed) / g).toFixed(4))) : '');
+  const typeRate = (text) => (setV((o) => ({ ...o, rate_typed: text, rate_per_g: rateG === 1 ? text : perGramOf(text, rateG), metal_rate_id: null })), setErrors((e) => ({ ...e, rate_per_g: undefined })));
+  const pickRateFor = (x) => {
+    const g = x.startsWith('w') ? Number(weights.find((w) => 'w' + w.id === x)?.weight_g ?? 1) : 1;
+    setV((o) => ({ ...o, rate_for: x, rate_typed: RATE.test(o.rate_per_g) ? String(Number((Number(o.rate_per_g) * g).toFixed(4))) : '' }));
+  };
+  const applyRate = (r) => (setV((o) => ({ ...o, rate_per_g: String(Number(r.rate_per_g)), rate_typed: String(Number((Number(r.rate_per_g) * rateG).toFixed(4))), metal_rate_id: r.metal_rate_id })), setErrors((e) => ({ ...e, rate_per_g: undefined })));
   const needsApproval = !(user?.roles ?? []).some((r) => r.code === 'ADMIN' || r.code === 'FINANCE_MANAGER');
   const suggestions = [
     ['AM', am.data],
@@ -185,8 +197,26 @@ export default function FixingFormPage() {
         <Field id="weight_g" label={t('fixing.weight')} error={errors.weight_g}>
           <Input id="weight_g" inputMode="decimal" value={v.weight_g} onChange={(e) => reset('weight_g')(e.target.value.replace(',', '.'))} aria-invalid={!!errors.weight_g} />
         </Field>
-        <Field id="rate_per_g" label={currency ? t('fixing.rateIn', { c: currency }) : t('fixing.rate')} error={errors.rate_per_g}>
-          <Input id="rate_per_g" inputMode="decimal" value={v.rate_per_g} onChange={(e) => (set('rate_per_g')(e.target.value.replace(',', '.')), set('metal_rate_id')(null))} aria-invalid={!!errors.rate_per_g} />
+        {weights.length > 0 && (
+          <Field id="rate_for" label={t('fixing.rateFor')}>
+            <Select value={v.rate_for} onValueChange={pickRateFor}>
+              <SelectTrigger id="rate_for">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="gram">{t('metal.units.gram')}</SelectItem>
+                {weights.map((w) => (
+                  <SelectItem key={w.id} value={'w' + w.id}>
+                    {w.name} ({Number(w.weight_g)} g)
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
+        <Field id="rate_per_g" label={rateG === 1 ? (currency ? t('fixing.rateIn', { c: currency }) : t('fixing.rate')) : currency ? t('fixing.rateForIn', { c: currency }) : t('fixing.rateFor')} error={errors.rate_per_g}>
+          <Input id="rate_per_g" inputMode="decimal" value={rateG === 1 ? v.rate_per_g : v.rate_typed} onChange={(e) => typeRate(e.target.value.replace(',', '.'))} aria-invalid={!!errors.rate_per_g} />
+          {rateG !== 1 && RATE.test(v.rate_per_g) && <p className="pt-1 text-xs tabular-nums text-muted-foreground">{t('metal.perGram', { value: v.rate_per_g })}</p>}
           <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
             {suggestions.length ? (
               <>

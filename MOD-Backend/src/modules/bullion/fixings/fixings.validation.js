@@ -26,6 +26,9 @@ export const createBody = z.object({
   auto_allocate: z.boolean().default(true),
   // Typed allocations (the screen's table); when given they replace auto-allocation.
   allocations: z.array(z.object({ invoice_id: id, weight_g: grams })).max(200).optional(),
+  // Quoted for a weight type (Setup): rate_typed is the rate for its grams; rate_per_g is worked out from it.
+  weight_type_id: id.nullish(),
+  rate_typed: rate.nullish(),
   ...fields,
 });
 

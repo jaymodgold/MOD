@@ -39,6 +39,7 @@ export default function FixingConfirmation() {
     [t('reception.metal'), t(`metal.${f.metal}`)],
     [t('fixing.weight'), `${grams(f.weight_g)} g`],
     [t('fixing.rate'), money(f.rate_per_g, c)],
+    ...(f.weight_type ? [[t('fixing.rateWeight'), `${money(f.rate_typed, c)} / ${f.weight_type.name} (${grams(f.rate_weight_g)} g)`]] : []),
     [t('fixing.currency'), c],
   ];
 

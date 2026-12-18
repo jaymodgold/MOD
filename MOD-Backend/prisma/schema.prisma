@@ -115,6 +115,9 @@ model bullion_fixing {
   weight_g                              Decimal                     @db.Decimal(14, 3)
   metal_rate_id                         Int?
   rate_per_g                            Decimal                     @db.Decimal(18, 4)
+  weight_type_id                        Int?
+  rate_weight_g                         Decimal?                    @db.Decimal(14, 4)
+  rate_typed                            Decimal?                    @db.Decimal(18, 4)
   currency_code                         String
   amount                                Decimal                     @db.Decimal(18, 2)
   allocated_weight_g                    Decimal?                    @db.Decimal(14, 3)
@@ -131,6 +134,7 @@ model bullion_fixing {
   location                              location                    @relation(fields: [location_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_fixing_location_id")
   bullion_metal_rate                    bullion_metal_rate?         @relation(fields: [metal_rate_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_fixing_metal_rate_id")
   party                                 party                       @relation(fields: [party_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_fixing_party_id")
+  weight_type                           weight_type?                @relation(fields: [weight_type_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_fixing_weight_type_id")
   user_bullion_fixing_updated_byTouser  user?                       @relation("bullion_fixing_updated_byTouser", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_fixing_updated_by")
   bullion_fixing_allocation             bullion_fixing_allocation[]
   bullion_swap_charge                   bullion_swap_charge[]
@@ -2409,6 +2413,7 @@ model weight_type {
   created_by         Int?
   updated_by         Int?
   bullion_metal_rate bullion_metal_rate[]
+  bullion_fixing     bullion_fixing[]
 }
 
 model bullion_party_exchange_rate {

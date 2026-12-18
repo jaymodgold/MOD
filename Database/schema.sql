@@ -2264,6 +2264,16 @@ ALTER TABLE bullion_party_exchange_rate ADD CONSTRAINT uq_bullion_party_exchange
 ALTER TABLE bullion_party_exchange_rate ADD CONSTRAINT ck_bullion_party_exchange_rate_rate CHECK (rate_to_base > 0);
 CREATE INDEX ix_bullion_party_exchange_rate_lookup ON bullion_party_exchange_rate (party_id, currency_code, effective_at DESC);
 
+-- B27 (2026-12-18): price fixing quoted for a weight type (see migrations/2026-12-18_b27_fixing_weight_type.sql)
+
+ALTER TABLE bullion_fixing ADD COLUMN weight_type_id integer;
+ALTER TABLE bullion_fixing ADD COLUMN rate_weight_g numeric(14,4);
+ALTER TABLE bullion_fixing ADD COLUMN rate_typed numeric(18,4);
+
+ALTER TABLE bullion_fixing ADD CONSTRAINT fk_bullion_fixing_weight_type_id FOREIGN KEY (weight_type_id) REFERENCES weight_type (id);
+ALTER TABLE bullion_fixing ADD CONSTRAINT ck_bullion_fixing_weight CHECK (rate_weight_g IS NULL OR rate_weight_g > 0);
+ALTER TABLE bullion_fixing ADD CONSTRAINT ck_bullion_fixing_weight_trio CHECK ((weight_type_id IS NULL) = (rate_weight_g IS NULL) AND (weight_type_id IS NULL) = (rate_typed IS NULL));
+
 -- ======================================================================
 -- Roles
 -- ======================================================================

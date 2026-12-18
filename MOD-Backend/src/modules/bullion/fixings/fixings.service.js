@@ -58,6 +58,7 @@ async function open(tx, user, id, autoAllocate, allocations) {
 
 export async function create(user, body) {
   const { location_id: requested, auto_allocate, allocations, ...data } = body;
+  if (!data.weight_type_id) Object.assign(data, { weight_type_id: null, rate_typed: null });
   const typed = allocations?.reduce((a, x) => a.plus(x.weight_g), D(0)) ?? D(0);
   if (typed.gt(data.weight_g)) throw badRequest('FIXING_EXCEEDED', `Allocations (${typed} g) are more than the fixing (${data.weight_g} g).`);
   const id = await prisma.$transaction(async (tx) => {
@@ -65,6 +66,16 @@ export async function create(user, body) {
     const office = await tx.location.findUnique({ where: { id: location_id }, select: { is_active: true, currency_code: true } });
     if (!office?.is_active) throw badRequest('OFFICE_INACTIVE', 'This office is not active.');
     await checkParty(tx, data.party_id, data.fixing_type);
+    if (data.weight_type_id) {
+      // The rate was typed for a weight type: keep its grams and typed rate, and work the per-gram rate out of them.
+      if (data.rate_typed == null) throw badRequest('RATE_TYPED_REQUIRED', 'Enter the rate for the weight type.');
+      const w = await tx.weight_type.findUnique({ where: { id: data.weight_type_id } });
+      if (!w) throw badRequest('BAD_REFERENCE', 'Weight type not found.');
+      if (!w.is_active) throw badRequest('WEIGHT_TYPE_INACTIVE', `Weight type ${w.name} is not active.`);
+      data.rate_weight_g = w.weight_g;
+      data.rate_per_g = s(D(data.rate_typed).div(w.weight_g).toDecimalPlaces(4));
+      if (!D(data.rate_per_g).gt(0)) throw badRequest('RATE_TOO_SMALL', 'The rate per gram is too small.');
+    }
     const currency_code = data.currency_code ?? office.currency_code;
     await assertCurrency(tx, currency_code);
     const fixed_at = data.fixed_at ?? new Date();
@@ -115,6 +126,8 @@ export async function update(user, id, data) {
     if (approval?.status === 'pending' && approval.action === 'cancel') throw conflict('APPROVAL_OPEN', 'This fixing is waiting for cancel approval.');
     if (data.party_id && data.party_id !== before.party_id) await checkParty(tx, data.party_id, before.fixing_type);
     const next = { ...data };
+    // A new rate per gram typed by hand no longer belongs to a weight type.
+    if (data.rate_per_g && before.weight_type_id && !D(data.rate_per_g).eq(before.rate_per_g)) Object.assign(next, { weight_type_id: null, rate_weight_g: null, rate_typed: null });
     if (data.weight_g || data.rate_per_g) next.amount = amountOf(data.weight_g ?? before.weight_g, data.rate_per_g ?? before.rate_per_g);
     const changes = diff(before, next);
     if (!Object.keys(changes).length) return;
@@ -222,6 +235,10 @@ const select = {
   fixed_at: true,
   weight_g: true,
   rate_per_g: true,
+  weight_type_id: true,
+  rate_weight_g: true,
+  rate_typed: true,
+  weight_type: { select: { id: true, name: true } },
   metal_rate_id: true,
   currency_code: true,
   amount: true,
@@ -235,7 +252,7 @@ const select = {
   user_bullion_fixing_created_byTouser: { select: { first_name: true, last_name: true } },
 };
 
-const present = ({ user_bullion_fixing_created_byTouser: created_by, ...f }) => ({ ...f, created_by, free_weight_g: s(D(f.weight_g).minus(f.allocated_weight_g ?? 0)) });
+const present = ({ user_bullion_fixing_created_byTouser: created_by, ...f }) => ({ ...f, rate_weight_g: s(f.rate_weight_g), rate_typed: s(f.rate_typed), created_by, free_weight_g: s(D(f.weight_g).minus(f.allocated_weight_g ?? 0)) });
 
 /** The party's open unfixed invoices a fixing can go to, oldest first, with their open grams. */
 export async function openInvoices(user, { party_id, metal, fixing_type, location_id, currency_code }) {
