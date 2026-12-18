@@ -50,6 +50,9 @@ const itemSelect = {
       office_purity_pct: true,
       office_fine_weight_g: true,
       bullion_reception: { select: { id: true, reception_no: true, party: { select: { id: true, party_code: true, name: true } } } },
+      // Where the bar went on: the invoices and the purity reports that carry it (not cancelled ones).
+      bullion_invoice_item: { where: { bullion_invoice: { status: { not: 'cancelled' } } }, select: { bullion_invoice: { select: { id: true, invoice_no: true, invoice_type: true, status: true } } } },
+      bullion_purity_report_item: { where: { bullion_purity_report: { status: { not: 'cancelled' } } }, select: { bullion_purity_report: { select: { id: true, report_no: true, status: true, report_sent_at: true } } } },
     },
   },
   bullion_inventory: { select: { id: true, stock_code: true, item_type: true, gross_weight_g: true, net_weight_g: true, purity_pct: true, fine_weight_g: true, status: true } },
@@ -78,9 +81,13 @@ const select = {
 
 function presentItem({ bullion_reception_item: piece, bullion_inventory: stock, bullion_lab_report_bullion_lab_lot_item_lab_report_idTobullion_lab_report: report, ...rest }) {
   const reception = piece?.bullion_reception;
+  const { bullion_invoice_item: invoiceItems = [], bullion_purity_report_item: purityItems = [], ...pieceRest } = piece ?? {};
+  const unique = (list) => [...new Map(list.map((x) => [x.id, x])).values()];
   return {
     ...rest,
-    piece: piece ? { ...piece, bullion_reception: undefined } : null,
+    piece: piece ? { ...pieceRest, bullion_reception: undefined } : null,
+    invoices: unique(invoiceItems.map((i) => i.bullion_invoice)),
+    purity_reports: unique(purityItems.map((i) => i.bullion_purity_report)),
     reception: reception ?? null,
     stock: stock ?? null,
     report: report ?? null,

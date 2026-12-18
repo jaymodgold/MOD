@@ -19,6 +19,7 @@ import { Attachments } from '@/components/attachments';
 import { Field, FormDialog } from '../setup/common';
 import { purityFromPpt, purityToKarat } from '../reception/calc';
 import { LotStatus } from './lots';
+import { BarLinks } from './lot-tree';
 import { ImportResultsDialog } from './import-dialog';
 import { CertificateDialog } from './certificate-dialog';
 
@@ -263,7 +264,14 @@ export default function LabLot() {
                 );
                 return (
                   <tr key={i.id} className="align-top">
-                    <td className="px-3 py-2.5 whitespace-nowrap">{i.reception ? ref : i.stock?.stock_code}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      {i.reception ? ref : i.stock?.stock_code}
+                      {((i.invoices?.length ?? 0) > 0 || (i.purity_reports?.length ?? 0) > 0) && (
+                        <div className="mt-0.5 text-xs text-muted-foreground">
+                          <BarLinks item={i} />
+                        </div>
+                      )}
+                    </td>
                     <td className="px-3 py-2.5">{i.reception?.party.name ?? '—'}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{grams(i.piece?.declared_gross_weight_g ?? i.stock?.gross_weight_g)}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{i.piece?.declared_karat == null ? '—' : `${Number(i.piece.declared_karat)} K`}</td>

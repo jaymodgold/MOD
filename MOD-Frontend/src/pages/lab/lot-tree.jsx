@@ -22,6 +22,28 @@ function groupByReception(items) {
   return groups;
 }
 
+/** Where a bar went on: the invoices and the purity reports that carry it. */
+export function BarLinks({ item }) {
+  const { t } = useTranslation();
+  const invoices = item.invoices ?? [];
+  const reports = item.purity_reports ?? [];
+  if (!invoices.length && !reports.length) return <span className="text-muted-foreground">—</span>;
+  return (
+    <span className="flex flex-wrap gap-x-3 gap-y-0.5">
+      {invoices.map((i) => (
+        <Link key={`i${i.id}`} className="hover:underline" to={`/bullion/invoices/${i.id}`} title={t(`invoices.type.${i.invoice_type}`)}>
+          {i.invoice_no}
+        </Link>
+      ))}
+      {reports.map((r) => (
+        <Link key={`p${r.id}`} className="hover:underline" to={`/bullion/lab/purity/${r.id}`} title={t('lots.purityReport')}>
+          {r.report_no}
+        </Link>
+      ))}
+    </span>
+  );
+}
+
 export function LotTree({ lotId }) {
   const { t } = useTranslation();
   const q = useQuery({ queryKey: ['lab', 'lots', lotId], queryFn: async () => (await api(`/bullion/lab/lots/${lotId}`)).data });
@@ -57,6 +79,7 @@ export function LotTree({ lotId }) {
                   <th className="px-3 py-2 text-right font-medium">{t('lots.ppt')}</th>
                   <th className="px-3 py-2 text-right font-medium">{t('lots.labCarat')}</th>
                   <th className="px-3 py-2 font-medium">{t('lots.report')}</th>
+                  <th className="px-3 py-2 font-medium">{t('lots.linked')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -76,6 +99,9 @@ export function LotTree({ lotId }) {
                       ) : (
                         <span className="text-muted-foreground">{t('lots.noResult')}</span>
                       )}
+                    </td>
+                    <td className="px-3 py-2">
+                      <BarLinks item={i} />
                     </td>
                   </tr>
                 ))}

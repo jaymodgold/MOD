@@ -237,3 +237,30 @@ describe('importing lab results (B14)', () => {
     assert.equal((await manager.post(`/api/bullion/lab/lots/${l.id}/results`).send({ ...shared, results: [{ item_id: c, purity_pct: '91' }] })).body.error.code, 'LOT_STATUS');
   });
 });
+
+describe('lot bars link on to their invoice and purity report', () => {
+  test('each lot item lists the invoices and the purity reports that carry its bar', async () => {
+    const r = await newReception(2);
+    const l = (await lot([piece(r, 0), piece(r, 1)])).body.data;
+    const plain = (await manager.get(`/api/bullion/lab/lots/${l.id}`)).body.data;
+    assert.deepEqual(plain.items.map((i) => [i.invoices.length, i.purity_reports.length]), [[0, 0], [0, 0]]);
+
+    const inv = await admin.post('/api/bullion/invoices').send({
+      location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'unfixed', party_id: supplier.id, margin_pct: '10', provisional_rate_per_g: '50000',
+      lines: [{ line_type: 'gold', reception_item_id: r.items[0].id, premium_per_g: '-50' }],
+    });
+    assert.equal(inv.status, 201, JSON.stringify(inv.body));
+    const customer = (await admin.post('/api/parties').send({ party_type: 'customer', entity_type: 'company', name: 'Lot Link Buyer' })).body.data;
+    const pr = await manager.post('/api/bullion/lab/purity-reports').send({ party_id: customer.id, metal: 'gold', report_date: '2026-12-10T10:00:00Z', items: [{ reception_item_id: r.items[0].id }] });
+    assert.equal(pr.status, 201, JSON.stringify(pr.body));
+
+    const linked = (await manager.get(`/api/bullion/lab/lots/${l.id}`)).body.data;
+    const bar1 = linked.items.find((i) => i.reception_item_id === r.items[0].id);
+    const bar2 = linked.items.find((i) => i.reception_item_id === r.items[1].id);
+    assert.deepEqual(bar1.invoices.map((i) => i.invoice_no), [inv.body.data.invoice_no]);
+    assert.equal(bar1.invoices[0].invoice_type, 'purchase');
+    assert.deepEqual(bar1.purity_reports.map((x) => x.report_no), [pr.body.data.report_no]);
+    assert.deepEqual([bar2.invoices.length, bar2.purity_reports.length], [0, 0]);
+    assert.equal(bar1.piece.bullion_invoice_item, undefined);
+  });
+});

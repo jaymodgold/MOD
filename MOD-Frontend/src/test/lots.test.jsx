@@ -110,6 +110,22 @@ describe('lab lots', () => {
     expect(screen.getByText('Tick waiting bars to make a lot.')).toBeInTheDocument();
   });
 
+  it('shows each bar\'s invoice and purity report as links, in the lot tree and on the lot page', async () => {
+    const linked = lot({ items: [lotItem(1, { invoices: [{ id: 61, invoice_no: 'BKO-PI-2026-00012', invoice_type: 'purchase', status: 'provisional' }], purity_reports: [{ id: 71, report_no: 'BKO-PR-2026-00003', status: 'open', report_sent_at: null }] }), lotItem(2)] });
+    setup(manager, { 'GET /bullion/lab/lots/9': () => [200, { data: linked }] });
+    renderApp('/bullion/lab');
+    await userEvent.click(await screen.findByRole('button', { name: 'Show bars of BKO-LOT-2026-00001' }));
+    expect(await screen.findByRole('link', { name: 'BKO-PI-2026-00012' })).toHaveAttribute('href', '/bullion/invoices/61');
+    expect(screen.getByRole('link', { name: 'BKO-PR-2026-00003' })).toHaveAttribute('href', '/bullion/lab/purity/71');
+  });
+
+  it('shows them on the lot page too', async () => {
+    const linked = lot({ items: [lotItem(1, { invoices: [{ id: 61, invoice_no: 'BKO-PI-2026-00012', invoice_type: 'purchase', status: 'provisional' }], purity_reports: [] }), lotItem(2)] });
+    setup(manager, { 'GET /bullion/lab/lots/9': () => [200, { data: linked }] });
+    renderApp('/bullion/lab/lots/9');
+    expect(await screen.findByRole('link', { name: 'BKO-PI-2026-00012' })).toHaveAttribute('href', '/bullion/invoices/61');
+  });
+
   it('lists lots with their results count', async () => {
     setup();
     renderApp('/bullion/lab?tab=lots');

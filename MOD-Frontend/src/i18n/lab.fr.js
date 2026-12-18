@@ -83,6 +83,8 @@ export default {
     search: 'Rechercher un n° de lot ou un labo',
     empty: 'Aucun lot pour l’instant.',
     stockGroup: 'Pièces en stock',
+    linked: 'Facture / rapport de pureté',
+    purityReport: 'Rapport de pureté',
     selectAll: 'Sélectionner toutes les barres de {{no}}',
     barsCount_one: '{{count}} barre',
     barsCount_other: '{{count}} barres',
