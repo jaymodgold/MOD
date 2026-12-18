@@ -55,7 +55,7 @@ function LotRow({ lot }) {
   );
 }
 
-export function Lots() {
+export function Lots({ canEdit }) {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState(ALL);
@@ -88,6 +88,11 @@ export function Lots() {
             ))}
           </SelectContent>
         </Select>
+        {canEdit && (
+          <Button asChild>
+            <Link to="/bullion/lab/lots/new">{t('lots.new')}</Link>
+          </Button>
+        )}
       </FilterBar>
       <div className="space-y-3">
         {q.isPending && <p className="text-sm text-muted-foreground">…</p>}

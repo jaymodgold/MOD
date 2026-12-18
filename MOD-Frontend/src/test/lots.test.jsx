@@ -42,6 +42,7 @@ function setup(u = manager, over = {}) {
     'GET /labs?status=all&page_size=200': () => [200, { data: labs }],
     'GET /labs?status=active&page_size=200': () => [200, { data: labs }],
     'POST /labs': (b) => (calls.push(['lab', b]), [201, { data: { id: 3, ...b, is_active: true } }]),
+    'GET /bullion/lab/queue?page_size=200&status=received': () => [200, { total: 3, data: [piece(1), piece(2), piece(3, { status: 'in_lab', lot: { id: 8, lot_no: 'BKO-LOT-2026-00000', status: 'sent', lab: { id: 2, name: 'ALS Dakar' } } })] }],
     'GET /bullion/lab/queue?page_size=200': () => [200, { total: 3, data: [piece(1), piece(2), piece(3, { status: 'in_lab', lot: { id: 8, lot_no: 'BKO-LOT-2026-00000', status: 'sent', lab: { id: 2, name: 'ALS Dakar' } } })] }],
     'POST /bullion/lab/lots': (b) => (calls.push(['lot', b]), [201, { data: lot({ status: 'open' }) }]),
     'GET /bullion/lab/lots/9': () => [200, { data: lot() }],
@@ -124,6 +125,34 @@ describe('lab lots', () => {
     setup(manager, { 'GET /bullion/lab/lots/9': () => [200, { data: linked }] });
     renderApp('/bullion/lab/lots/9');
     expect(await screen.findByRole('link', { name: 'BKO-PI-2026-00012' })).toHaveAttribute('href', '/bullion/invoices/61');
+  });
+
+  it('New lot page: waiting bars by reception, tick a reception whole, running total, creates the lot', async () => {
+    const calls = setup();
+    renderApp('/bullion/lab/lots/new');
+    await screen.findByRole('heading', { name: 'New lot' });
+    // bar 3 is already in a lot: not offered
+    expect(await screen.findByRole('checkbox', { name: 'Select BKO-RC-2026-00001 barre 1' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Select BKO-RC-2026-00001 barre 3' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Create lot' }));
+    const alerts = (await screen.findAllByRole('alert')).map((x) => x.textContent);
+    expect(alerts).toEqual(expect.arrayContaining(['Choose a lab', 'Tick at least one bar.']));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all bars of BKO-RC-2026-00001' }));
+    expect(screen.getByText('2 bars · 1,000.000 g')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select BKO-RC-2026-00001 barre 2' }));
+    expect(screen.getByText('1 bar · 500.000 g')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select BKO-RC-2026-00001 barre 2' }));
+    await userEvent.click(screen.getByLabelText('Lab'));
+    await userEvent.click(await screen.findByRole('option', { name: 'SGS Bamako (SGS)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create lot' }));
+    await waitFor(() => expect(calls).toContainEqual(['lot', { lot_type: 'lot', lab_id: 1, metal: 'gold', location_id: 3, remarks: null, items: [{ reception_item_id: 1 }, { reception_item_id: 2 }] }]));
+    expect(await screen.findByRole('heading', { name: 'BKO-LOT-2026-00001' })).toBeInTheDocument();
+  });
+
+  it('the Lots tab has a New lot button for those who manage receptions', async () => {
+    setup();
+    renderApp('/bullion/lab');
+    expect(await screen.findByRole('link', { name: 'New lot' })).toHaveAttribute('href', '/bullion/lab/lots/new');
   });
 
   it('lists lots with their results count', async () => {

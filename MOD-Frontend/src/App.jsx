@@ -19,6 +19,7 @@ import Invoices from '@/pages/invoices';
 import InvoiceFormPage from '@/pages/invoices/form';
 import InvoiceView from '@/pages/invoices/view';
 import LabLot from '@/pages/lab/lot';
+import LabLotNew from '@/pages/lab/lot-new';
 import Payments from '@/pages/payments';
 import PaymentFormPage from '@/pages/payments/form';
 import PaymentView from '@/pages/payments/view';
@@ -174,6 +175,7 @@ export default function App() {
         <Route path="fixing" element={<Guard page="fixing"><Fixings /></Guard>} />
         <Route path="fixing/new" element={<Guard page="fixing"><FixingFormPage /></Guard>} />
         <Route path="fixing/:id" element={<Guard page="fixing"><FixingView /></Guard>} />
+        <Route path="lab/lots/new" element={<Guard page="lab"><LabLotNew /></Guard>} />
         <Route path="lab/lots/:id" element={<Guard page="lab"><LabLot /></Guard>} />
         <Route path="lab/purity/new" element={<Guard page="lab"><PurityForm /></Guard>} />
         <Route path="lab/purity/:id" element={<Guard page="lab"><PurityView /></Guard>} />

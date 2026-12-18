@@ -296,7 +296,7 @@ export default function Lab() {
           <Queue canEdit={can(user, 'bullion', 'bullion.reception.manage')} />
         </TabsContent>
         <TabsContent value="lots" className="pt-4">
-          <Lots />
+          <Lots canEdit={can(user, 'bullion', 'bullion.reception.manage')} />
         </TabsContent>
         <TabsContent value="reports" className="pt-4">
           <Reports />
