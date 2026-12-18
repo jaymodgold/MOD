@@ -96,6 +96,20 @@ describe('lab lots', () => {
     expect(await screen.findByRole('heading', { name: 'BKO-LOT-2026-00001' })).toBeInTheDocument();
   });
 
+  it('queue is by reception: one heading with its bars, and one tick for all its waiting bars', async () => {
+    setup();
+    renderApp('/bullion/lab?tab=queue');
+    const head = (await screen.findAllByRole('link', { name: 'BKO-RC-2026-00001' })).find((l) => l.closest('section'));
+    expect(head).toHaveAttribute('href', '/bullion/reception/7');
+    expect(head.closest('section')).toHaveTextContent('3 bars');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all bars of BKO-RC-2026-00001' }));
+    // bars 1 and 2 are waiting; bar 3 is already in a lot and stays unticked
+    expect(screen.getByText('2 bars ticked')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Select BKO-RC-2026-00001 barre 3' })).not.toBeChecked();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all bars of BKO-RC-2026-00001' }));
+    expect(screen.getByText('Tick waiting bars to make a lot.')).toBeInTheDocument();
+  });
+
   it('lists lots with their results count', async () => {
     setup();
     renderApp('/bullion/lab?tab=lots');

@@ -41,12 +41,11 @@ function QueueItem({ p, active, onSelect, check }) {
           <Checkbox aria-label={t('lots.selectBar', { no: p.reception.reception_no, n: p.line_no })} disabled={!check.can} checked={check.on} onCheckedChange={check.toggle} />
         </div>
       )}
-      <button type="button" onClick={() => onSelect(p.id)} aria-current={active ? 'true' : undefined} className="min-w-0 flex-1 space-y-1 rounded-lg p-3.5 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+      <button type="button" onClick={() => onSelect(p.id)} aria-label={`${p.reception.reception_no} ${t('lab.pieceN', { n: p.line_no })}`} aria-current={active ? 'true' : undefined} className="min-w-0 flex-1 space-y-1 rounded-lg p-3.5 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold">{p.reception.reception_no}</span>
-          <span className={cn('rounded px-2 py-0.5 text-[11px] font-medium', active ? 'bg-success-soft text-foreground' : 'bg-secondary text-muted-foreground')}>{t('lab.pieceN', { n: p.line_no })}</span>
+          <span className="font-semibold">{t('lab.pieceN', { n: p.line_no })}</span>
+          <span className="text-sm tabular-nums">{w != null && `${grams(w)} g`}</span>
         </div>
-        <p className="truncate text-sm">{p.reception.party.name}</p>
         {p.lot && (
           <Badge variant="secondary" className="gap-1">
             <Layers className="size-3" /> {p.lot.lot_no} · {p.lot.lab.name}
@@ -55,12 +54,9 @@ function QueueItem({ p, active, onSelect, check }) {
         <p className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>
             {t(`reception.itemType.${p.item_type}`)}
-            {w != null && ` · ${grams(w)} g`}
+            {p.declared_karat != null && ` · ${Number(p.declared_karat)} K`}
           </span>
-          <span className="flex items-center gap-2">
-            {p.status !== 'received' && <StatusBadge status={p.status} />}
-            {relativeDateTime(p.reception.received_at)}
-          </span>
+          {p.status !== 'received' && <StatusBadge status={p.status} />}
         </p>
       </button>
     </li>
@@ -86,6 +82,17 @@ function Queue({ canEdit }) {
   const pickedRows = rows.filter((p) => picked.includes(p.id));
   const first = pickedRows[0];
   const canPick = (p) => p.status === 'received' && !p.lot && (!first || (p.reception.metal === first.reception.metal && p.reception.location.id === first.reception.location.id));
+  // The queue by reception: oldest reception first, its bars under it.
+  const groups = [];
+  for (const p of rows) {
+    let g = groups.find((x) => x.reception.id === p.reception.id);
+    if (!g) groups.push((g = { reception: p.reception, bars: [] }));
+    g.bars.push(p);
+  }
+  const tickAll = (g, on) => {
+    const ids = g.bars.filter(canPick).map((p) => p.id);
+    setPicked(on ? [...new Set([...picked, ...ids])] : picked.filter((x) => !ids.includes(x)));
+  };
   const check = (p) =>
     canEdit && { can: canPick(p) || picked.includes(p.id), on: picked.includes(p.id), toggle: (on) => setPicked(on ? [...picked, p.id] : picked.filter((x) => x !== p.id)) };
   const onSaved = () => {
@@ -118,11 +125,32 @@ function Queue({ canEdit }) {
           {t('lab.emptyQueue')}
         </div>
       ) : (
-        <ul className="space-y-3">
-          {rows.map((p) => (
-            <QueueItem key={p.id} p={p} active={selected?.id === p.id} onSelect={select} check={check(p)} />
-          ))}
-        </ul>
+        <div className="space-y-4">
+          {groups.map((g) => {
+            const pickable = g.bars.filter(canPick);
+            const allOn = pickable.length > 0 && pickable.every((p) => picked.includes(p.id));
+            return (
+              <section key={g.reception.id} className="space-y-2">
+                <div className="flex items-center gap-2 px-1">
+                  {canEdit && <Checkbox aria-label={t('lots.selectAll', { no: g.reception.reception_no })} disabled={!pickable.length && !allOn} checked={allOn} onCheckedChange={(on) => tickAll(g, on)} />}
+                  <div className="min-w-0 flex-1">
+                    <Link to={`/bullion/reception/${g.reception.id}`} className="font-semibold hover:underline">
+                      {g.reception.reception_no}
+                    </Link>
+                    <p className="truncate text-xs text-muted-foreground">
+                      <span>{g.reception.party.name}</span> · {relativeDateTime(g.reception.received_at)} · {t('lots.barsCount', { count: g.bars.length })}
+                    </p>
+                  </div>
+                </div>
+                <ul className="space-y-2">
+                  {g.bars.map((p) => (
+                    <QueueItem key={p.id} p={p} active={selected?.id === p.id} onSelect={select} check={check(p)} />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
       )}
     </div>
   );

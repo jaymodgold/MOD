@@ -83,6 +83,7 @@ export default {
     search: 'Rechercher un n° de lot ou un labo',
     empty: 'Aucun lot pour l’instant.',
     stockGroup: 'Pièces en stock',
+    selectAll: 'Sélectionner toutes les barres de {{no}}',
     barsCount_one: '{{count}} barre',
     barsCount_other: '{{count}} barres',
     agreedCarat: 'Carat convenu',

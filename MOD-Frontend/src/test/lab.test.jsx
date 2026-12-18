@@ -47,7 +47,7 @@ describe('lab queue', () => {
     setup();
     renderApp('/bullion/lab?tab=queue');
     expect(await screen.findByRole('tab', { name: 'Waiting (2)' })).toBeInTheDocument();
-    expect((await screen.findAllByText('Emirates Bullion')).length).toBeGreaterThanOrEqual(2);
+    expect((await screen.findAllByText('Emirates Bullion')).length).toBeGreaterThanOrEqual(1);
     await userEvent.click(screen.getByRole('button', { name: 'Waiting' }));
     await waitFor(() => expect(screen.getAllByRole('button', { name: /BKO-RC-2026-00001/ })).toHaveLength(1));
   });

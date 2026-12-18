@@ -83,6 +83,7 @@ export default {
     search: 'Search lot number or lab',
     empty: 'No lots yet.',
     stockGroup: 'Stock records',
+    selectAll: 'Select all bars of {{no}}',
     barsCount_one: '{{count}} bar',
     barsCount_other: '{{count}} bars',
     agreedCarat: 'Agreed carat',
