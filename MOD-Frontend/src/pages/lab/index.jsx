@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { FlaskConical, Layers } from 'lucide-react';
@@ -155,6 +155,18 @@ function Queue({ canEdit }) {
   );
 }
 
+/** The page's reports grouped by lot, in the order they first appear; reports without a lot come last. */
+function groupByLot(rows) {
+  const groups = [];
+  for (const r of rows) {
+    const key = r.lot ? `l${r.lot.id}` : 'none';
+    let g = groups.find((x) => x.key === key);
+    if (!g) groups.push((g = { key, lot: r.lot, lab: r.lab, rows: [] }));
+    g.rows.push(r);
+  }
+  return groups.sort((a, b) => (a.lot ? 0 : 1) - (b.lot ? 0 : 1));
+}
+
 function Reports() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -200,7 +212,26 @@ function Reports() {
           </SelectContent>
         </Select>
       </FilterBar>
-      <Table columns={columns} rows={q.data?.data ?? []} loading={q.isPending} empty={t('lab.noReports')} onRowClick={(r) => navigate(`/bullion/lab/reports/${r.id}`)} rowLabel={(r) => r.report_no} />
+      {q.isPending && <Table columns={columns} rows={[]} loading />}
+      {!q.isPending && !(q.data?.data ?? []).length && <Table columns={columns} rows={[]} empty={t('lab.noReports')} />}
+      {groupByLot(q.data?.data ?? []).map((g) => (
+        <div key={g.key} className="overflow-hidden rounded-lg border bg-card shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/50 px-4 py-2.5 text-sm">
+            {g.lot ? (
+              <Link className="font-medium hover:underline" to={`/bullion/lab/lots/${g.lot.id}`}>
+                {g.lot.lot_no}
+              </Link>
+            ) : (
+              <span className="font-medium">{t('lab.noLot')}</span>
+            )}
+            <span className="text-xs text-muted-foreground">
+              {g.lot ? `${t(`lots.types.${g.lot.lot_type}`)} · ${g.lab?.name ?? ''} · ` : ''}
+              {t('lab.reportsCount', { count: g.rows.length })}
+            </span>
+          </div>
+          <Table columns={columns} rows={g.rows} onRowClick={(r) => navigate(`/bullion/lab/reports/${r.id}`)} rowLabel={(r) => r.report_no} />
+        </div>
+      ))}
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>

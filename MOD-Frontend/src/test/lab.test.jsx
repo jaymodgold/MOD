@@ -97,6 +97,23 @@ describe('lab reports', () => {
     expect(screen.getByRole('link', { name: /print report/i })).toHaveAttribute('href', '/print/bullion/lab/40');
   });
 
+  it('groups the reports by lot, single reports last', async () => {
+    const inLot = { ...report, id: 41, report_no: 'BKO-LAB-2026-00002', lot: { id: 9, lot_no: 'BKO-LOT-2026-00001', lot_type: 'lot' }, lab: { id: 1, code: 'SGS', name: 'SGS Bamako' } };
+    const inLot2 = { ...inLot, id: 42, report_no: 'BKO-LAB-2026-00003' };
+    setup(undefined, { 'GET /bullion/lab/reports?page=1&page_size=50': () => [200, { total: 3, data: [{ ...report, lot: null }, inLot, inLot2] }] });
+    renderApp('/bullion/lab?tab=reports');
+    const lotLink = await screen.findByRole('link', { name: 'BKO-LOT-2026-00001' });
+    expect(lotLink).toHaveAttribute('href', '/bullion/lab/lots/9');
+    const lotGroup = lotLink.closest('div.rounded-lg');
+    expect(within(lotGroup).getByText('BKO-LAB-2026-00002')).toBeInTheDocument();
+    expect(within(lotGroup).getByText('BKO-LAB-2026-00003')).toBeInTheDocument();
+    expect(within(lotGroup).queryByText('BKO-LAB-2026-00001')).toBeNull();
+    const none = screen.getByText('No lot (single reports)').closest('div.rounded-lg');
+    expect(within(none).getByText('BKO-LAB-2026-00001')).toBeInTheDocument();
+    // the lot comes before the single reports
+    expect(lotLink.compareDocumentPosition(screen.getByText('No lot (single reports)')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('prints the report', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {});
     setup();
