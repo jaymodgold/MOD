@@ -49,16 +49,16 @@ export function RangePicker({ value, onChange }) {
 }
 
 /** Small segmented control (AM/PM, Gold/Silver). */
-export function Segmented({ label, options, value, onChange }) {
+export function Segmented({ label, options, value, onChange, full }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-lg border p-0.5">
+    <div role="group" aria-label={label} className={cn('rounded-lg border p-0.5', full ? 'flex w-full' : 'inline-flex')}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn('rounded-md px-3 py-1 text-xs font-medium transition-colors', value === o.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
+          className={cn('rounded-md px-3 py-1 text-xs font-medium transition-colors', full && 'flex-1 py-1.5', value === o.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
         >
           {o.label}
         </button>
