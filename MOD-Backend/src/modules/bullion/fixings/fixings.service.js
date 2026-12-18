@@ -39,8 +39,11 @@ async function checkParty(db, partyId, type) {
 }
 
 /** The day's rate to pre-fill: buy rate for a buy fixing, sell rate for a sell fixing. */
-export async function suggestedRate({ metal, fixing_type, location_id, rate_session }) {
-  const { rate, currency_code } = await lookupMetalRate({ metal, location_id, rate_session });
+export async function suggestedRate({ metal, fixing_type, location_id, currency_code: wanted, rate_session }) {
+  // A currency other than the office's has no office rate: use the company sheet in that currency.
+  const office = wanted ? await prisma.location.findUnique({ where: { id: location_id }, select: { currency_code: true } }) : null;
+  const other = wanted && office && wanted !== office.currency_code;
+  const { rate, currency_code } = await lookupMetalRate(other ? { metal, currency_code: wanted, rate_session } : { metal, location_id, rate_session });
   if (!rate) return { currency_code, rate_per_g: null, metal_rate_id: null };
   const perGram = fixing_type === 'buy' ? rate.buy_per_gram : rate.sell_per_gram;
   return { currency_code, rate_per_g: s(D(perGram).toDecimalPlaces(4)), metal_rate_id: rate.id, rate_session: rate.rate_session, effective_at: rate.effective_at };

@@ -51,6 +51,7 @@ export const suggestQuery = z.object({
   metal: z.enum(['gold', 'silver']),
   fixing_type: z.enum(['buy', 'sell']),
   location_id: id,
+  currency_code: currencyCode.optional(), // a currency other than the office's: the company rate sheet in that currency
   rate_session: z.enum(['am', 'pm']).optional(),
 });
 

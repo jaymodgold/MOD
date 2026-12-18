@@ -56,6 +56,7 @@ export default function FixingFormPage() {
     party_id: params.get('party') ?? '',
     location_id: params.get('office') ?? '',
     weight_g: params.get('grams') ?? '',
+    currency: '', // empty = the office's currency
     rate_per_g: '',
     rate_for: 'gram', // 'gram' or 'w<id>' (a weight type from Setup)
     rate_typed: '',
@@ -65,6 +66,10 @@ export default function FixingFormPage() {
   });
   const [alloc, setAlloc] = useState(null); // null = follow the weight
   const [errors, setErrors] = useState({});
+  const pickCurrency = (code) => {
+    setV((o) => ({ ...o, currency: code, rate_per_g: '', rate_typed: '', metal_rate_id: null }));
+    setAlloc(null);
+  };
   const set = (k) => (x) => (setV((o) => ({ ...o, [k]: x?.target ? x.target.value : x })), setErrors((e) => ({ ...e, [k]: undefined })));
   const reset = (k) => (x) => (set(k)(x), setAlloc(null));
 
@@ -72,8 +77,8 @@ export default function FixingFormPage() {
   const parties = useQuery({ queryKey: ['parties', 'pick'], queryFn: async () => (await api('/parties?status=active&page_size=200')).data });
   const offices = useQuery({ queryKey: ['locations', 'active'], queryFn: async () => (await api('/locations?status=active')).data, enabled: allOffices });
   const rateOf = (session) => ({
-    queryKey: ['fixings', 'rate', v.metal, v.fixing_type, office, session],
-    queryFn: async () => (await api(`/bullion/fixings/suggested-rate?metal=${v.metal}&fixing_type=${v.fixing_type}&location_id=${office}&rate_session=${session}`)).data,
+    queryKey: ['fixings', 'rate', v.metal, v.fixing_type, office, session, v.currency],
+    queryFn: async () => (await api(`/bullion/fixings/suggested-rate?metal=${v.metal}&fixing_type=${v.fixing_type}&location_id=${office}&rate_session=${session}${v.currency ? `&currency_code=${v.currency}` : ''}`)).data,
     enabled: !!office,
     retry: false,
   });
@@ -81,7 +86,10 @@ export default function FixingFormPage() {
   const rateG = v.rate_for.startsWith('w') ? Number(weights.find((w) => 'w' + w.id === v.rate_for)?.weight_g ?? 1) : 1;
   const am = useQuery(rateOf('am'));
   const pm = useQuery(rateOf('pm'));
-  const currency = pm.data?.currency_code ?? am.data?.currency_code ?? '';
+  const currencies = useQuery({ queryKey: ['currencies'], queryFn: async () => (await api('/currencies')).data, enabled: false }); // the app shell has already loaded it; this only reads it
+  const officeCurrency = (allOffices ? (offices.data ?? []).find((o) => String(o.id) === v.location_id)?.currency_code : user?.location?.currency_code) ?? '';
+  const currency = v.currency || officeCurrency || pm.data?.currency_code || am.data?.currency_code || '';
+  const currencyChoices = (currencies.data ?? []).filter((c) => c.is_active || c.code === currency);
   const open = useQuery({
     queryKey: ['fixings', 'open-invoices', v.party_id, v.metal, v.fixing_type, office],
     queryFn: async () => (await api(`/bullion/fixings/open-invoices?party_id=${v.party_id}&metal=${v.metal}&fixing_type=${v.fixing_type}${office ? `&location_id=${office}` : ''}`)).data,
@@ -132,6 +140,7 @@ export default function FixingFormPage() {
     save.mutate({
       fixing_type: v.fixing_type,
       metal: v.metal,
+      ...(v.currency && { currency_code: v.currency }),
       party_id: Number(v.party_id),
       ...(allOffices && { location_id: Number(v.location_id) }),
       weight_g: v.weight_g,
@@ -189,14 +198,18 @@ export default function FixingFormPage() {
           </Field>
           {allOffices && (
             <Field id="location_id" label={t('reception.office')} error={errors.location_id} className="md:col-span-4">
-              <Pick id="location_id" value={v.location_id} onChange={reset('location_id')} options={(offices.data ?? []).map((o) => ({ value: String(o.id), label: `${o.name} (${o.code})` }))} placeholder={t('departments.pickOffice')} invalid={!!errors.location_id} />
+              <Pick id="location_id" value={v.location_id} onChange={(x) => (reset('location_id')(x), set('currency')(''))} options={(offices.data ?? []).map((o) => ({ value: String(o.id), label: `${o.name} (${o.code})` }))} placeholder={t('departments.pickOffice')} invalid={!!errors.location_id} />
             </Field>
           )}
           <Field id="fixed_at" label={t('fixing.dateTime')} hint={t('fixing.nowHint')} className={allOffices ? 'md:col-span-4' : 'md:col-span-6'}>
             <Input id="fixed_at" type="datetime-local" value={v.fixed_at} onChange={set('fixed_at')} />
           </Field>
           <Field id="currency" label={t('invoices.currency')} className={allOffices ? 'md:col-span-4' : 'md:col-span-6'}>
-            <Input id="currency" value={currency} readOnly disabled />
+            {currencyChoices.length > 1 ? (
+              <Pick id="currency" value={currency} onChange={pickCurrency} options={currencyChoices.map((c) => ({ value: c.code, label: c.code }))} placeholder={t('invoices.currency')} />
+            ) : (
+              <Input id="currency" value={currency} readOnly disabled />
+            )}
           </Field>
           <Field id="weight_g" label={t('fixing.weight')} error={errors.weight_g} className={three}>
             <Input id="weight_g" inputMode="decimal" className="text-right tabular-nums" value={v.weight_g} onChange={(e) => reset('weight_g')(e.target.value.replace(',', '.'))} aria-invalid={!!errors.weight_g} />

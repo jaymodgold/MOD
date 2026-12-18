@@ -273,3 +273,17 @@ describe('fixing quoted for a weight type', () => {
     assert.equal((await fixing(admin, party, { weight_type_id: 99999, rate_typed: '510000' })).status, 400);
   });
 });
+
+describe('fixing in another currency', () => {
+  test('suggested rate and the fixing follow the chosen currency', async () => {
+    const party = await newParty('Fix Co USD');
+    const sug = await accounts.get('/api/bullion/fixings/suggested-rate').query({ metal: 'gold', fixing_type: 'buy', location_id: bko.id, currency_code: 'USD' });
+    assert.equal(sug.status, 200);
+    assert.equal(sug.body.data.currency_code, 'USD');
+    assert.equal(sug.body.data.rate_per_g, null); // no company rate in USD yet
+    const res = await fixing(admin, party, { currency_code: 'USD', rate_per_g: '85' });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.data.currency_code, 'USD');
+    assert.equal(res.body.data.amount, '127500');
+  });
+});

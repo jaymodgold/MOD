@@ -108,6 +108,25 @@ describe('bullion price fixing', () => {
     expect(calls[0][1]).toMatchObject({ rate_per_g: '51000', weight_type_id: 4, rate_typed: '5100000' });
   });
 
+  it('lets the currency be changed: its rate is asked for and the fixing is saved in it', async () => {
+    const asked = [];
+    const calls = setup(accounts, {
+      'GET /currencies': () => [200, { data: [{ code: 'XOF', is_active: true, is_base: true }, { code: 'USD', is_active: true, is_base: false }] }],
+      'GET /bullion/fixings/suggested-rate?metal=gold&fixing_type=buy&location_id=3&rate_session=pm&currency_code=USD': () => (asked.push('pm'), [200, { data: { currency_code: 'USD', rate_per_g: '88.1500', metal_rate_id: 21 } }]),
+      'GET /bullion/fixings/suggested-rate?metal=gold&fixing_type=buy&location_id=3&rate_session=am&currency_code=USD': () => [200, { data: { currency_code: 'USD', rate_per_g: null, metal_rate_id: null } }],
+    });
+    renderApp('/bullion/fixing/new?party=5&side=buy&metal=gold&office=3&grams=1500');
+    await screen.findByRole('heading', { name: 'New price fixing' });
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Currency' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'USD' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Use the PM rate' }));
+    expect(screen.getByLabelText(/Rate\/g/)).toHaveValue('88.15');
+    expect(asked).toContain('pm');
+    await userEvent.click(screen.getByRole('button', { name: 'Save fixing' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0][1]).toMatchObject({ currency_code: 'USD', rate_per_g: '88.15', metal_rate_id: 21 });
+  });
+
   it('refuses more grams than an invoice has unfixed', async () => {
     const calls = setup();
     renderApp('/bullion/fixing/new?party=5&grams=100');
