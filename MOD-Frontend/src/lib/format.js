@@ -4,9 +4,18 @@ import i18n from '@/i18n';
 const locale = () => (i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US');
 
 // Amounts and weights arrive as decimal strings; they are only shown, never added up here.
+// How many decimals each currency shows (Setup > Currencies, "Decimals"). Filled whenever the
+// currency list is loaded (see lib/query.js); a currency not in the list shows 2.
+const decimalsOf = new Map();
+export function setCurrencyDecimals(list) {
+  decimalsOf.clear();
+  for (const c of list ?? []) if (c?.code && Number.isInteger(c.decimals)) decimalsOf.set(c.code, c.decimals);
+}
+
 export function money(value, currency) {
   const n = Number(value ?? 0);
-  const text = new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const d = decimalsOf.get(currency) ?? 2;
+  const text = new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
   return currency ? `${currency} ${text}` : text;
 }
 

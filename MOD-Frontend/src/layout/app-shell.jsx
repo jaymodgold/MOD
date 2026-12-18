@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Navigate, Outlet, useParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 import { useDesktop } from '@/lib/use-media';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -17,6 +19,9 @@ export function AppShell() {
   const [pref, setPref] = useState({});
   const cls = desktop ? 'desktop' : 'tablet';
   const open = pref[cls] ?? desktop;
+  // Amounts use each currency's Decimals setting (lib/format.js money), so the pages wait for the
+  // list once. A failure is not shown here: amounts then use 2 decimals.
+  const currencies = useQuery({ queryKey: ['currencies'], queryFn: async () => (await api('/currencies')).data, meta: { silent: true }, retry: false });
   if (!user.modules.includes(module)) return <Navigate to="/" replace />;
   return (
     <OfficeProvider>
@@ -26,7 +31,7 @@ export function AppShell() {
           <SidebarInset>
             <Topbar />
             <main className="flex-1 p-4 sm:p-6">
-              <Outlet />
+              {!currencies.isPending && <Outlet />}
             </main>
           </SidebarInset>
         </SidebarProvider>
