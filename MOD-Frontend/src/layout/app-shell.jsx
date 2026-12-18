@@ -20,8 +20,12 @@ export function AppShell() {
   const cls = desktop ? 'desktop' : 'tablet';
   const open = pref[cls] ?? desktop;
   // Amounts use each currency's Decimals setting (lib/format.js money), so the pages wait for the
-  // list once. A failure is not shown here: amounts then use 2 decimals.
+  // list once. A failure is not shown here: amounts then use 2 decimals. Only the first answer holds
+  // the pages back: a later refetch (a failed list asked for again goes back to "pending") must not
+  // unmount the page the user is on.
   const currencies = useQuery({ queryKey: ['currencies'], queryFn: async () => (await api('/currencies')).data, meta: { silent: true }, retry: false });
+  const [listed, setListed] = useState(false);
+  if (!currencies.isPending && !listed) setListed(true);
   if (!user.modules.includes(module)) return <Navigate to="/" replace />;
   return (
     <OfficeProvider>
@@ -31,7 +35,7 @@ export function AppShell() {
           <SidebarInset>
             <Topbar />
             <main className="flex-1 p-4 sm:p-6">
-              {!currencies.isPending && <Outlet />}
+              {(listed || !currencies.isPending) && <Outlet />}
             </main>
           </SidebarInset>
         </SidebarProvider>
