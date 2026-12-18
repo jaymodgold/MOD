@@ -76,7 +76,7 @@ describe('labs in Setup', () => {
 describe('lab lots', () => {
   it('makes a lot from ticked waiting bars', async () => {
     const calls = setup();
-    renderApp('/bullion/lab');
+    renderApp('/bullion/lab?tab=queue');
     await screen.findAllByText('Emirates Bullion');
     expect(screen.getByRole('checkbox', { name: 'Select BKO-RC-2026-00001 barre 3' })).toBeDisabled();
     expect(screen.getByText(/BKO-LOT-2026-00000/)).toBeInTheDocument();
@@ -99,9 +99,24 @@ describe('lab lots', () => {
   it('lists lots with their results count', async () => {
     setup();
     renderApp('/bullion/lab?tab=lots');
-    const row = (await screen.findByText('BKO-LOT-2026-00001')).closest('tr');
+    const row = (await screen.findByText('BKO-LOT-2026-00001')).closest('div.rounded-lg');
     expect(within(row).getByText('1 / 2')).toBeInTheDocument();
     expect(within(row).getByText('At the lab')).toBeInTheDocument();
+  });
+
+  it('opens a lot to show its bars under the reception, with their results and links', async () => {
+    const withResult = lot({ items: [lotItem(1, { lab_report_id: 41, report: { id: 41, report_no: 'BKO-LAB-2026-00002', lab_ref: 'SGS-778', purity_ppt: '916.75', purity_pct: '91.675', fine_weight_g: '458.375', certificate_attachment_id: 55, certificate_page: 2 } }), lotItem(2)] });
+    setup(manager, { 'GET /bullion/lab/lots/9': () => [200, { data: withResult }] });
+    renderApp('/bullion/lab');
+    await userEvent.click(await screen.findByRole('button', { name: 'Show bars of BKO-LOT-2026-00001' }));
+    const rc = await screen.findByRole('link', { name: 'BKO-RC-2026-00001' });
+    expect(rc).toHaveAttribute('href', '/bullion/reception/7');
+    const group = rc.closest('div.rounded-lg');
+    expect(within(group).getByText('Barre 1')).toBeInTheDocument();
+    expect(within(group).getByText('SGS-778')).toBeInTheDocument();
+    expect(within(group).getByRole('link', { name: 'BKO-LAB-2026-00002' })).toHaveAttribute('href', '/bullion/lab/reports/41');
+    expect(within(group).getByText('No result yet')).toBeInTheDocument();
+    expect(within(group).getByText(/2 bars/)).toBeInTheDocument();
   });
 
   it('enters a result per bar in ppt, cut to 3 decimals, with the certificate page', async () => {

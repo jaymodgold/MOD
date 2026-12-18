@@ -80,7 +80,7 @@ function Queue({ canEdit }) {
   });
   const rows = q.data ?? [];
   const selectedId = Number(params.get('piece')) || null;
-  const select = (id) => setParams(id ? { piece: String(id) } : {}, { replace: !id });
+  const select = (id) => setParams(id ? { tab: 'queue', piece: String(id) } : { tab: 'queue' }, { replace: !id });
   const selected = rows.find((p) => p.id === selectedId) ?? (desktop ? rows[0] : null);
   // Bars for a new lot: waiting, in no lot, and of the same office and metal as the first ticked.
   const pickedRows = rows.filter((p) => picked.includes(p.id));
@@ -220,15 +220,16 @@ export default function Lab() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
-  const tab = ['reports', 'lots', 'purity'].includes(params.get('tab')) ? params.get('tab') : 'queue';
+  // Lots open first; a link with a piece (the queue's own) still opens the queue.
+  const tab = ['queue', 'reports', 'lots', 'purity'].includes(params.get('tab')) ? params.get('tab') : params.get('piece') ? 'queue' : 'lots';
   const count = useQuery({ queryKey: ['lab', 'queue', ALL], queryFn: async () => (await api('/bullion/lab/queue?page_size=200')).data });
   return (
     <div className="space-y-6">
       <PageHeader title={t('lab.title')} />
-      <Tabs value={tab} onValueChange={(v) => setParams(v === 'queue' ? {} : { tab: v })}>
+      <Tabs value={tab} onValueChange={(v) => setParams({ tab: v })}>
         <TabsList>
-          <TabsTrigger value="queue">{t('lab.queue', { count: count.data?.length ?? 0 })}</TabsTrigger>
           <TabsTrigger value="lots">{t('lots.title')}</TabsTrigger>
+          <TabsTrigger value="queue">{t('lab.queue', { count: count.data?.length ?? 0 })}</TabsTrigger>
           <TabsTrigger value="reports">{t('lab.reports')}</TabsTrigger>
           <TabsTrigger value="purity">{t('purity.title')}</TabsTrigger>
         </TabsList>

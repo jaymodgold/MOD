@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { api } from '@/lib/api';
 import { shortDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { FilterBar, SearchBox, Table } from '../setup/common';
+import { FilterBar, SearchBox } from '../setup/common';
+import { LotTree } from './lot-tree';
 
-// Lab lots (B2.5): newest first, with how many bars have their result.
+// Lab lots (B2.5): newest first, with how many bars have their result. A lot opens to show its bars
+// grouped by reception, with each result (lot-tree.jsx).
 
 const ALL = 'all';
 const PAGE = 50;
@@ -25,9 +28,35 @@ export function LotStatus({ status }) {
   );
 }
 
+function LotRow({ lot }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const Chevron = open ? ChevronDown : ChevronRight;
+  return (
+    <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+        <Button variant="ghost" size="icon-sm" aria-expanded={open} aria-label={t(open ? 'lots.collapse' : 'lots.expand', { no: lot.lot_no })} onClick={() => setOpen(!open)}>
+          <Chevron className="size-4" />
+        </Button>
+        <Link className="font-medium hover:underline" to={`/bullion/lab/lots/${lot.id}`}>
+          {lot.lot_no}
+        </Link>
+        <span className="text-muted-foreground">{t(`lots.types.${lot.lot_type}`)}</span>
+        <span>{lot.lab.name}</span>
+        <span className="text-muted-foreground">{lot.location.code}</span>
+        <span className="ml-auto flex items-center gap-4">
+          <span className="tabular-nums">{`${lot.result_count} / ${lot.piece_count}`}</span>
+          <span className="hidden text-muted-foreground sm:inline">{shortDateTime(lot.created_at)}</span>
+          <LotStatus status={lot.status} />
+        </span>
+      </div>
+      {open && <LotTree lotId={lot.id} />}
+    </div>
+  );
+}
+
 export function Lots() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState(ALL);
   const [page, setPage] = useState(1);
@@ -43,15 +72,6 @@ export function Lots() {
   });
   const pages = Math.max(1, Math.ceil((q.data?.total ?? 0) / PAGE));
   const filter = (set) => (v) => (set(v), setPage(1));
-  const columns = [
-    { key: 'no', label: t('lots.no'), title: true, render: (l) => <span className="font-medium">{l.lot_no}</span> },
-    { key: 'type', label: t('lots.type'), render: (l) => t(`lots.types.${l.lot_type}`) },
-    { key: 'lab', label: t('lots.lab'), render: (l) => l.lab.name },
-    { key: 'office', label: t('reception.office'), tablet: false, render: (l) => l.location.code },
-    { key: 'bars', label: t('lots.results'), className: 'text-right', render: (l) => <span className="tabular-nums">{`${l.result_count} / ${l.piece_count}`}</span> },
-    { key: 'date', label: t('lots.createdAt'), tablet: false, render: (l) => shortDateTime(l.created_at) },
-    { key: 'status', label: t('setup.status'), render: (l) => <LotStatus status={l.status} /> },
-  ];
   return (
     <div className="space-y-4">
       <FilterBar>
@@ -69,7 +89,13 @@ export function Lots() {
           </SelectContent>
         </Select>
       </FilterBar>
-      <Table columns={columns} rows={q.data?.data ?? []} loading={q.isPending} empty={t('lots.empty')} onRowClick={(l) => navigate(`/bullion/lab/lots/${l.id}`)} rowLabel={(l) => l.lot_no} />
+      <div className="space-y-3">
+        {q.isPending && <p className="text-sm text-muted-foreground">…</p>}
+        {(q.data?.data ?? []).map((l) => (
+          <LotRow key={l.id} lot={l} />
+        ))}
+        {!q.isPending && !(q.data?.data ?? []).length && <p className="rounded-lg border bg-card px-4 py-8 text-center text-sm text-muted-foreground">{t('lots.empty')}</p>}
+      </div>
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>

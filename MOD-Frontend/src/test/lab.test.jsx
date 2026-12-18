@@ -45,7 +45,7 @@ function setup(u = manager, over = {}) {
 describe('lab queue', () => {
   it('lists queued pieces and filters waiting ones', async () => {
     setup();
-    renderApp('/bullion/lab');
+    renderApp('/bullion/lab?tab=queue');
     expect(await screen.findByRole('tab', { name: 'Waiting (2)' })).toBeInTheDocument();
     expect((await screen.findAllByText('Emirates Bullion')).length).toBeGreaterThanOrEqual(2);
     await userEvent.click(screen.getByRole('button', { name: 'Waiting' }));
@@ -54,7 +54,7 @@ describe('lab queue', () => {
 
   it('previews worked-out values and the difference, then saves the report', async () => {
     const calls = setup();
-    renderApp('/bullion/lab');
+    renderApp('/bullion/lab?tab=queue');
     await userEvent.click((await screen.findAllByRole('button', { name: /BKO-RC-2026-00001\s*Piece 1/ }))[0]);
     expect(await screen.findByText('Agreed carat')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Net g'), '1000');
@@ -69,7 +69,7 @@ describe('lab queue', () => {
 
   it('refuses percentages over 100 before sending', async () => {
     const calls = setup();
-    renderApp('/bullion/lab');
+    renderApp('/bullion/lab?tab=queue');
     await userEvent.click((await screen.findAllByRole('button', { name: /BKO-RC-2026-00001\s*Piece 1/ }))[0]);
     await userEvent.type(await screen.findByLabelText('Purity %'), '99.5');
     await userEvent.type(screen.getByLabelText('Silver %'), '1');
@@ -80,7 +80,7 @@ describe('lab queue', () => {
 
   it('is read-only without manage permission', async () => {
     setup(viewer);
-    renderApp('/bullion/lab');
+    renderApp('/bullion/lab?tab=queue');
     await userEvent.click((await screen.findAllByRole('button', { name: /BKO-RC-2026-00001\s*Piece 1/ }))[0]);
     expect(await screen.findByLabelText('Purity %')).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Save report' })).toBeNull();
