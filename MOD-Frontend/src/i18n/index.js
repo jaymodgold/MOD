@@ -59,13 +59,15 @@ import prEn from './partyrates.en';
 import prFr from './partyrates.fr';
 import aiEn from './airead.en';
 import aiFr from './airead.fr';
+import crEn from './certread.en';
+import crFr from './certread.fr';
 
 // English by default; the user's choice is remembered in this browser.
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources: { en: { translation: { ...en, ...shellEn, ...dashEn, ...apprEn, ...setupEn, ...ratesEn, ...partiesEn, ...agentsEn, ...catsEn, ...recEn, ...labEn, ...invEn, ...payEn, ...fixEn, ...swapEn, ...cashEn, ...ledEn, ...stockEn, ...trEn, ...refEn, ...repEn, ...purEn, ...delEn, ...liEn, ...jsEn, ...jcEn, ...wtEn, ...prEn, ...aiEn } }, fr: { translation: { ...fr, ...shellFr, ...dashFr, ...apprFr, ...setupFr, ...ratesFr, ...partiesFr, ...agentsFr, ...catsFr, ...recFr, ...labFr, ...invFr, ...payFr, ...fixFr, ...swapFr, ...cashFr, ...ledFr, ...stockFr, ...trFr, ...refFr, ...repFr, ...purFr, ...delFr, ...liFr, ...jsFr, ...jcFr, ...wtFr, ...prFr, ...aiFr } } },
+    resources: { en: { translation: { ...en, ...shellEn, ...dashEn, ...apprEn, ...setupEn, ...ratesEn, ...partiesEn, ...agentsEn, ...catsEn, ...recEn, ...labEn, ...invEn, ...payEn, ...fixEn, ...swapEn, ...cashEn, ...ledEn, ...stockEn, ...trEn, ...refEn, ...repEn, ...purEn, ...delEn, ...liEn, ...jsEn, ...jcEn, ...wtEn, ...prEn, ...aiEn, ...crEn } }, fr: { translation: { ...fr, ...shellFr, ...dashFr, ...apprFr, ...setupFr, ...ratesFr, ...partiesFr, ...agentsFr, ...catsFr, ...recFr, ...labFr, ...invFr, ...payFr, ...fixFr, ...swapFr, ...cashFr, ...ledFr, ...stockFr, ...trFr, ...refFr, ...repFr, ...purFr, ...delFr, ...liFr, ...jsFr, ...jcFr, ...wtFr, ...prFr, ...aiFr, ...crFr } } },
     fallbackLng: 'en',
     supportedLngs: ['en', 'fr'],
     interpolation: { escapeValue: false },

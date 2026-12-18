@@ -14,9 +14,11 @@ import { assertOfficeAccess, officeForNew, officeWhere } from '../../../permissi
 import { writeAudit } from '../../../utils/audit.js';
 import { nextDocNo } from '../../../utils/docNumbers.js';
 import { badRequest, notFound } from '../../../utils/errors.js';
+import { aiLimiter, readFilesFrom } from '../../../utils/ai.js';
 import { idParams } from '../../../utils/validation.js';
 import { registerAttachable } from '../../shared/attachments/attachments.service.js';
 import { refreshStatus } from '../receptions/receptions.service.js';
+import { buildCertificateDraft, readCertificateFiles } from './certificate-reader.js';
 import { createInTx } from './lab.service.js';
 import * as v from './lab.validation.js';
 
@@ -384,6 +386,21 @@ router.post('/:id/cancel', manage, validate({ params: idParams, body: v.lotCance
 router.post('/:id/results', manage, validate({ params: idParams, body: v.lotResultsBody }), async (req, res) =>
   res.status(201).json({ data: await recordResults(req.user, req.valid.params.id, req.valid.body) }),
 );
+// Read the lab's certificate (PDF or pictures) into a DRAFT of the rows of "Import results" (B25). Nothing is saved.
+router.post('/:id/read-certificate', manage, validate({ params: idParams }), aiLimiter(), ...readFilesFrom({ maxFiles: 10, maxPdfMb: 20 }), async (req, res) => {
+  const lot = await get(req.user, req.valid.params.id);
+  if (lot.status !== 'sent') throw badRequest('LOT_NOT_SENT', 'Certificates can be read only for a lot that has been sent to the lab.');
+  const { reading, usage, model } = await readCertificateFiles(req.readFiles);
+  const draft = buildCertificateDraft(reading, lot);
+  await writeAudit(prisma, {
+    userId: req.user.id,
+    action: 'ai_read_certificate',
+    tableName: TABLE,
+    recordId: lot.id,
+    changes: { lot_no: lot.lot_no, files: req.readFiles.length, model, certificates: draft.certificate_count, input_tokens: usage?.input_tokens ?? null, output_tokens: usage?.output_tokens ?? null },
+  });
+  res.json({ data: draft });
+});
 router.post('/:id/items/:itemId/result', manage, validate({ params: v.lotItemParams, body: v.lotResultBody }), async (req, res) =>
   res.status(201).json({ data: await recordResult(req.user, req.valid.params.id, req.valid.params.itemId, req.valid.body) }),
 );

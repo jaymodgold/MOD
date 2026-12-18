@@ -194,3 +194,54 @@ describe('retest and the report that counts', () => {
     await waitFor(() => expect(all).toContainEqual(['lot', expect.objectContaining({ lot_type: 'retest', lab_id: 2, items: [{ reception_item_id: 2 }] })]));
   });
 });
+
+describe('read certificate', () => {
+  const draft = {
+    lab_name: 'A.R.Y', test_method: 'fire_assay', tested_at: '2026-12-30', certificate_count: 2, waiting_count: 2,
+    rows: [
+      { page: 2, report_no: 'CE9207', purity_ppt: 916.7, item_id: 101, deviation: 'none', warnings: [] },
+      { page: 3, report_no: 'CE9208', purity_ppt: 995.1, item_id: 102, deviation: 'non-homogeneous', warnings: [{ code: 'DEVIATION', message: 'The lab says the bar is not homogeneous.' }] },
+    ],
+    unmatched_items: [], skipped_pages: [1], summary: null, notes: '', warnings: [],
+  };
+
+  it('reads a PDF, shows the matches and saves the file then the results', async () => {
+    const calls = [];
+    setup(manager, {
+      'POST /bullion/lab/lots/9/read-certificate': (b) => (calls.push(['read', b.getAll('files').map((f) => f.name)]), [200, { data: draft }]),
+      'POST /attachments': (b) => (calls.push(['file', b.get('table_name'), b.get('record_id')]), [201, { data: { id: 77 } }]),
+      'POST /bullion/lab/lots/9/results': (b) => (calls.push(['results', b]), [201, { data: { lot: lot() } }]),
+    });
+    renderApp('/bullion/lab/lots/9');
+    await screen.findByRole('heading', { name: 'BKO-LOT-2026-00001' });
+    await userEvent.click(screen.getByRole('button', { name: 'Read certificate' }));
+    const pdf = new File(['%PDF-1.4'], 'ary.pdf', { type: 'application/pdf' });
+    await userEvent.upload(await screen.findByLabelText('Choose certificate files'), pdf);
+    await userEvent.click(screen.getByRole('button', { name: 'Read the certificate' }));
+    expect(await screen.findByText('The lab says the bar is not homogeneous.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Purity ‰ of page 2')).toHaveValue('916.7');
+    await userEvent.click(screen.getByRole('button', { name: /^Save/ }));
+    await waitFor(() => expect(calls.find((c) => c[0] === 'results')).toBeTruthy());
+    expect(calls[0]).toEqual(['read', ['ary.pdf']]);
+    expect(calls).toContainEqual(['file', 'bullion_lab_lot', '9']);
+    const body = calls.find((c) => c[0] === 'results')[1];
+    expect(body).toMatchObject({ test_method: 'fire_assay', certificate_attachment_id: 77 });
+    expect(body.results).toEqual([
+      { item_id: 101, lab_ref: 'CE9207', purity_ppt: 916.7, certificate_page: 2 },
+      { item_id: 102, lab_ref: 'CE9208', purity_ppt: 995.1, certificate_page: 3, remarks: 'non-homogeneous' },
+    ]);
+  });
+
+  it('blocks Save while a bar is used twice', async () => {
+    setup(manager, { 'POST /bullion/lab/lots/9/read-certificate': () => [200, { data: draft }] });
+    renderApp('/bullion/lab/lots/9');
+    await screen.findByRole('heading', { name: 'BKO-LOT-2026-00001' });
+    await userEvent.click(screen.getByRole('button', { name: 'Read certificate' }));
+    await userEvent.upload(await screen.findByLabelText('Choose certificate files'), new File(['%PDF-1.4'], 'ary.pdf', { type: 'application/pdf' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Read the certificate' }));
+    await screen.findByLabelText('Bar for page 3');
+    await userEvent.selectOptions(screen.getByLabelText('Bar for page 3'), '101');
+    expect(screen.getAllByText('This bar is used twice.').length).toBe(2);
+    expect(screen.getByRole('button', { name: /^Save/ })).toBeDisabled();
+  });
+});

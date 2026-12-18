@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ArrowLeft, Ban, Check, FileUp, Send, Trash2 } from 'lucide-react';
+import { ArrowLeft, Ban, Check, FileUp, ScanText, Send, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +20,7 @@ import { Field, FormDialog } from '../setup/common';
 import { purityFromPpt, purityToKarat } from '../reception/calc';
 import { LotStatus } from './lots';
 import { ImportResultsDialog } from './import-dialog';
+import { CertificateDialog } from './certificate-dialog';
 
 // A lab lot (B2.5), as in the Gold Settlement Ledger: one row per bar. While open, bars can be
 // removed and the lot sent; once sent, each bar's result is typed in its row (lab ref, purity in
@@ -120,6 +121,7 @@ export default function LabLot() {
   const [certificate, setCertificate] = useState('');
   const [cancelling, setCancelling] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [reading, setReading] = useState(false);
   const key = ['lab', 'lot', id];
   const q = useQuery({ queryKey: key, queryFn: async () => (await api(`/bullion/lab/lots/${id}`)).data });
   const files = useQuery({ queryKey: ['attachments', 'bullion_lab_lot', Number(id)], queryFn: async () => (await api(`/attachments?table_name=bullion_lab_lot&record_id=${id}`)).data });
@@ -228,7 +230,10 @@ export default function LabLot() {
                 </SelectContent>
               </Select>
             </Field>
-            <Button type="button" variant="outline" className="sm:ml-auto" onClick={() => setImporting(true)}>
+            <Button type="button" variant="outline" className="sm:ml-auto" onClick={() => setReading(true)}>
+              <ScanText /> {t('certRead.button')}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setImporting(true)}>
               <FileUp /> {t('lots.import')}
             </Button>
           </div>
@@ -313,6 +318,7 @@ export default function LabLot() {
           onClose={() => setImporting(false)}
         />
       )}
+      {reading && <CertificateDialog lot={lot} method={method} onDone={(l) => update(l)} onClose={() => setReading(false)} />}
       <CancelLot open={cancelling} onClose={() => setCancelling(false)} onConfirm={(reason) => cancel.mutate(reason)} saving={cancel.isPending} />
     </div>
   );
