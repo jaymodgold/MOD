@@ -111,6 +111,11 @@ describe('purity reports', () => {
     await screen.findByRole('heading', { name: 'BKO-PR-2026-00001' });
     expect(screen.getByText('Pending')).toBeInTheDocument();
     expect(screen.getByText('Provisional')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Mark sent' })).toBeDisabled();
+    const button = screen.getByRole('button', { name: 'Mark sent' });
+    expect(button).toBeDisabled();
+    // the reason is written next to the button and is also its hover tooltip
+    const reason = screen.getAllByText(/buyer weights? missing|Every bar needs its lab result first/)[0];
+    expect(reason).toBeVisible();
+    expect(button.parentElement).toHaveAttribute('title', reason.textContent);
   });
 });
