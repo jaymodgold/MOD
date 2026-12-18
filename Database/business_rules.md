@@ -70,9 +70,14 @@ Full accounting (chart of accounts, journals) is not included.
 | `jewellery_payment_allocation` | one target document (`installment_id` is added beside its invoice) |
 
 ### Weights and money
-- Fine weight = net weight x purity % / 100.
+- Fine weight = net weight x purity % / 100 (purity ‰ / 1000).
+- (Decided 2026-12-18.) **Purity is shown and typed in per mille (‰) on the bullion screens**, with 2
+  decimals (91.675 % = 916.75 ‰; 24 carat = 999.9 ‰ is typed as such). The database and the API keep
+  `purity_pct` as a percentage with 3 decimals; the screens convert (‰ = % x 10; typed ‰ ÷ 10).
+  Where a purity is typed it goes up to 1000. Carat figures are unchanged, and the silver, copper
+  and other-metal shares of a lab result stay in %. Jewellery screens keep % for now.
 - 1 troy ounce = 31.1034768 g. 1 tola = 11.6638 g.
-- Decimal places: weights 3, purity 3, rates 4, money 2, currency exchange rates 8.
+- Decimal places: weights 3, purity 3 (as %; 2 as ‰), rates 4, money 2, currency exchange rates 8.
   Never use floating point.
 - Account balance = opening balance + counted money received - counted money paid.
 - (Decided 2026-12-12, B7.) The cash & bank page shows each account's statement for a period
@@ -144,7 +149,8 @@ Full accounting (chart of accounts, journals) is not included.
   - A piece is in at most one open or sent lot. A normal lot takes untested pieces; a retest lot
     takes pieces with a report, at a lab that has not tested them. One result per piece per lot.
   - Single reports without a lot remain possible.
-  - Purity can be entered in ppt (as on the certificate) or %; given both, they must agree.
+  - Purity is entered in ppt (‰, as on the certificate); the API also accepts %, and given both they
+    must agree. (The screens ask for ‰ only since 2026-12-18.)
   - Each lab result keeps the lab's own reference and the certificate: a file attached to the
     lot and the page number for the piece.
   - After a retest, the first report counts until the retest has results; then the user chooses,
@@ -160,7 +166,7 @@ Full accounting (chart of accounts, journals) is not included.
   - Screens (B2.5): a lot is made by ticking waiting bars in the lab queue (same office and
     metal, not already in a lot) and choosing the lab. A retest is started from the reception
     page on tested bars; only labs that have not tested them can be chosen. Results are typed
-    on the lot page one row per bar (lab ref, purity in ‰ or %, certificate page); one test
+    on the lot page one row per bar (lab ref, purity in ‰ with the carat worked out from it, certificate page); one test
     method and one certificate file are chosen for the rows. The report that counts is chosen
     per bar on the reception page.
 
