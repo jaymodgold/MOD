@@ -127,6 +127,26 @@ describe('bullion price fixing', () => {
     expect(calls[0][1]).toMatchObject({ currency_code: 'USD', rate_per_g: '88.15', metal_rate_id: 21 });
   });
 
+  it('on a phone: invoices are cards, the footer shows Remaining and a full-width Save', async () => {
+    const real = window.matchMedia;
+    window.matchMedia = (q) => ({ matches: q.includes('max-width: 639px'), addEventListener() {}, removeEventListener() {} });
+    try {
+      const calls = setup();
+      renderApp('/bullion/fixing/new?party=5&side=buy&metal=gold&office=3&grams=1500');
+      await screen.findByRole('heading', { name: 'New price fixing' });
+      await userEvent.click(await screen.findByRole('button', { name: 'Use the PM rate' }));
+      expect(await screen.findByLabelText('Grams for BKO-PI-2026-00010')).toHaveValue('1000');
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      expect(screen.getByText('Remaining: 0.000 g')).toBeInTheDocument();
+      expect(screen.getByText('Allocated 1,500.000 / 1,500.000 g')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Save fixing' }));
+      await waitFor(() => expect(calls).toHaveLength(1));
+    } finally {
+      window.matchMedia = real;
+    }
+  });
+
   it('refuses more grams than an invoice has unfixed', async () => {
     const calls = setup();
     renderApp('/bullion/fixing/new?party=5&grams=100');

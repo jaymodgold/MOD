@@ -12,6 +12,7 @@ import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
 import { grams, money, shortDate } from '@/lib/format';
+import { usePhone } from '@/lib/use-media';
 import { Field } from '../setup/common';
 import { Tone } from '@/components/tone';
 import { Segmented } from '../rates/chart';
@@ -171,7 +172,9 @@ export default function FixingFormPage() {
     ['PM', pm.data],
   ].filter(([, r]) => r?.rate_per_g);
 
-  const three = weights.length > 0 ? 'md:col-span-3' : 'md:col-span-4';
+  const phone = usePhone();
+  // Phones: Side and Metal share a row, Weight and Rate share a row (Stitch phone). Tablet and up: 12 columns.
+  const three = weights.length > 0 ? 'sm:col-span-3' : 'sm:col-span-4';
   const partyName = (parties.data ?? []).find((p) => String(p.id) === v.party_id)?.name ?? '';
   const remaining = Math.max(0, weight - used);
 
@@ -186,36 +189,36 @@ export default function FixingFormPage() {
 
       <section className="rounded-lg border bg-card shadow-sm">
         <h2 className="px-6 py-4 text-base font-semibold">{t('fixing.details')}</h2>
-        <div className="grid gap-4 border-t p-6 md:grid-cols-12">
-          <Field id="fixing_type" label={t('fixing.side')} className="md:col-span-3">
+        <div className="grid grid-cols-12 gap-4 border-t p-4 sm:p-6">
+          <Field id="fixing_type" label={t('fixing.side')} className="col-span-6 sm:col-span-3">
             <Segmented full label={t('fixing.side')} value={v.fixing_type} onChange={(x) => (reset('fixing_type')(x), set('party_id')(''))} options={['buy', 'sell'].map((x) => ({ value: x, label: t(`fixing.sides.${x}`) }))} />
           </Field>
-          <Field id="metal" label={t('reception.metal')} className="md:col-span-3">
+          <Field id="metal" label={t('reception.metal')} className="col-span-6 sm:col-span-3">
             <Segmented full label={t('reception.metal')} value={v.metal} onChange={reset('metal')} options={['gold', 'silver'].map((x) => ({ value: x, label: t(`metal.${x}`) }))} />
           </Field>
-          <Field id="party_id" label={t('invoices.party')} error={errors.party_id} className="md:col-span-6">
+          <Field id="party_id" label={t('invoices.party')} error={errors.party_id} className="col-span-12 sm:col-span-6">
             <SearchSelect id="party_id" value={v.party_id} onChange={reset('party_id')} options={partyOptions} placeholder={v.fixing_type === 'buy' ? t('reception.pickSupplier') : t('fixing.pickCustomer')} invalid={!!errors.party_id} />
           </Field>
           {allOffices && (
-            <Field id="location_id" label={t('reception.office')} error={errors.location_id} className="md:col-span-4">
+            <Field id="location_id" label={t('reception.office')} error={errors.location_id} className="col-span-12 sm:col-span-4">
               <Pick id="location_id" value={v.location_id} onChange={(x) => (reset('location_id')(x), set('currency')(''))} options={(offices.data ?? []).map((o) => ({ value: String(o.id), label: `${o.name} (${o.code})` }))} placeholder={t('departments.pickOffice')} invalid={!!errors.location_id} />
             </Field>
           )}
-          <Field id="fixed_at" label={t('fixing.dateTime')} hint={t('fixing.nowHint')} className={allOffices ? 'md:col-span-4' : 'md:col-span-6'}>
+          <Field id="fixed_at" label={t('fixing.dateTime')} hint={t('fixing.nowHint')} className={allOffices ? 'col-span-12 sm:col-span-4' : 'col-span-12 sm:col-span-6'}>
             <Input id="fixed_at" type="datetime-local" value={v.fixed_at} onChange={set('fixed_at')} />
           </Field>
-          <Field id="currency" label={t('invoices.currency')} className={allOffices ? 'md:col-span-4' : 'md:col-span-6'}>
+          <Field id="currency" label={t('invoices.currency')} className={allOffices ? 'col-span-12 sm:col-span-4' : 'col-span-12 sm:col-span-6'}>
             {currencyChoices.length > 1 ? (
               <Pick id="currency" value={currency} onChange={pickCurrency} options={currencyChoices.map((c) => ({ value: c.code, label: c.code }))} placeholder={t('invoices.currency')} />
             ) : (
               <Input id="currency" value={currency} readOnly disabled />
             )}
           </Field>
-          <Field id="weight_g" label={t('fixing.weight')} error={errors.weight_g} className={three}>
+          <Field id="weight_g" label={t('fixing.weight')} error={errors.weight_g} className={`col-span-6 ${three}`}>
             <Input id="weight_g" inputMode="decimal" className="text-right tabular-nums" value={v.weight_g} onChange={(e) => reset('weight_g')(e.target.value.replace(',', '.'))} aria-invalid={!!errors.weight_g} />
           </Field>
           {weights.length > 0 && (
-            <Field id="rate_for" label={t('fixing.rateFor')} className="md:col-span-3">
+            <Field id="rate_for" label={t('fixing.rateFor')} className="order-1 col-span-12 sm:order-none sm:col-span-3">
               <Select value={v.rate_for} onValueChange={pickRateFor}>
                 <SelectTrigger id="rate_for" className="w-full">
                   <SelectValue />
@@ -231,7 +234,7 @@ export default function FixingFormPage() {
               </Select>
             </Field>
           )}
-          <Field id="rate_per_g" label={rateG === 1 ? (currency ? t('fixing.rateIn', { c: currency }) : t('fixing.rate')) : currency ? t('fixing.rateForIn', { c: currency }) : t('fixing.rateFor')} error={errors.rate_per_g} className={three}>
+          <Field id="rate_per_g" label={rateG === 1 ? (currency ? t('fixing.rateIn', { c: currency }) : t('fixing.rate')) : currency ? t('fixing.rateForIn', { c: currency }) : t('fixing.rateFor')} error={errors.rate_per_g} className={`col-span-6 ${three}`}>
             <Input id="rate_per_g" inputMode="decimal" className="text-right tabular-nums" value={rateG === 1 ? v.rate_per_g : v.rate_typed} onChange={(e) => typeRate(e.target.value.replace(',', '.'))} aria-invalid={!!errors.rate_per_g} />
             {rateG !== 1 && RATE.test(v.rate_per_g) && <p className="text-xs tabular-nums text-muted-foreground">{t('metal.perGram', { value: v.rate_per_g })}</p>}
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -249,20 +252,55 @@ export default function FixingFormPage() {
               )}
             </div>
           </Field>
-          <Field id="amount" label={t('payments.amount')} className={three}>
-            <Input id="amount" readOnly className="bg-muted text-right font-medium tabular-nums" value={amount == null ? '' : money(amount, currency)} />
+          <Field id="amount" label={t('payments.amount')} className={`order-2 col-span-12 sm:order-none ${three}`}>
+            <Input id="amount" readOnly className="h-14 bg-muted text-xl font-semibold tabular-nums sm:h-10 sm:text-right sm:text-base sm:font-medium lg:text-sm" value={amount == null ? '' : money(amount, currency)} />
           </Field>
-          <Field id="remarks" label={t('reception.remarks')} className="md:col-span-12">
+          <Field id="remarks" label={t('reception.remarks')} className="order-3 col-span-12 sm:order-none">
             <Textarea id="remarks" rows={2} value={v.remarks} onChange={set('remarks')} />
           </Field>
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-lg border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4">
+      <section className="overflow-hidden sm:rounded-lg sm:border sm:bg-card sm:shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-2 sm:px-6 sm:py-4">
           <h2 className="text-base font-semibold">{t('fixing.allocateTitle')}</h2>
           {v.party_id && <span className="text-sm text-muted-foreground">{t('fixing.unfixedFor', { count: invoices.length, party: partyName })}</span>}
         </div>
+        {phone ? (
+          <div className="space-y-3">
+            {invoices.map((i) => (
+              <div key={i.id} className="space-y-3 rounded-lg border bg-card p-3.5 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold">{i.invoice_no}</span>
+                  <span className="text-xs text-muted-foreground">{shortDate(i.invoice_date)}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 border-y py-2">
+                  {[
+                    ['fixing.fineShort', i.total_fine_weight_g],
+                    ['fixing.fixedShort', i.fixed_weight_g],
+                    ['fixing.unfixedShort', i.open_g],
+                  ].map(([k, g]) => (
+                    <div key={k}>
+                      <span className="block text-[11px] text-muted-foreground">{t(k)}</span>
+                      <span className="text-xs font-medium tabular-nums">{grams(g)} g</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-1 items-center gap-2">
+                    <span className="whitespace-nowrap text-xs text-muted-foreground">{t('payments.allocateG')}</span>
+                    <Input aria-label={t('fixing.allocateTo', { no: i.invoice_no })} className="h-9 text-right tabular-nums" inputMode="decimal" value={values[i.id] ?? ''} onChange={(e) => setAlloc({ ...values, [i.id]: e.target.value.replace(',', '.') })} />
+                  </div>
+                  <div className="text-right">
+                    <span className="block text-[11px] text-muted-foreground">{t('payments.amount')}</span>
+                    <span className="text-sm font-semibold tabular-nums">{RATE.test(v.rate_per_g) ? money(Number(values[i.id] || 0) * Number(v.rate_per_g), currency) : '—'}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+            {!invoices.length && <p className="rounded-lg border bg-card px-4 py-6 text-center text-sm text-muted-foreground">{!v.party_id ? t('fixing.pickPartyFirst') : open.isPending ? '…' : t('fixing.noOpen')}</p>}
+          </div>
+        ) : (
         <div className="overflow-x-auto border-t">
           <table className="w-full text-sm">
             <thead className="bg-muted text-left text-xs text-muted-foreground">
@@ -279,15 +317,15 @@ export default function FixingFormPage() {
             <tbody className="divide-y">
               {invoices.map((i) => (
                 <tr key={i.id}>
-                  <td className="px-4 py-2.5 font-medium">{i.invoice_no}</td>
-                  <td className="px-4 py-2.5">{shortDate(i.invoice_date)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{grams(i.total_fine_weight_g)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{grams(i.fixed_weight_g)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{grams(i.open_g)}</td>
+                  <td className="px-4 py-3 lg:py-2.5 font-medium">{i.invoice_no}</td>
+                  <td className="px-4 py-3 lg:py-2.5">{shortDate(i.invoice_date)}</td>
+                  <td className="px-4 py-3 lg:py-2.5 text-right tabular-nums">{grams(i.total_fine_weight_g)}</td>
+                  <td className="px-4 py-3 lg:py-2.5 text-right tabular-nums">{grams(i.fixed_weight_g)}</td>
+                  <td className="px-4 py-3 lg:py-2.5 text-right tabular-nums">{grams(i.open_g)}</td>
                   <td className="px-4 py-2">
-                    <Input aria-label={t('fixing.allocateTo', { no: i.invoice_no })} className="ml-auto h-8 w-28 text-right tabular-nums" inputMode="decimal" value={values[i.id] ?? ''} onChange={(e) => setAlloc({ ...values, [i.id]: e.target.value.replace(',', '.') })} />
+                    <Input aria-label={t('fixing.allocateTo', { no: i.invoice_no })} className="ml-auto h-9 w-28 text-right tabular-nums lg:h-8" inputMode="decimal" value={values[i.id] ?? ''} onChange={(e) => setAlloc({ ...values, [i.id]: e.target.value.replace(',', '.') })} />
                   </td>
-                  <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">{RATE.test(v.rate_per_g) ? money(Number(values[i.id] || 0) * Number(v.rate_per_g), currency) : '—'}</td>
+                  <td className="px-4 py-3 lg:py-2.5 text-right whitespace-nowrap tabular-nums">{RATE.test(v.rate_per_g) ? money(Number(values[i.id] || 0) * Number(v.rate_per_g), currency) : '—'}</td>
                 </tr>
               ))}
               {!invoices.length && (
@@ -300,6 +338,7 @@ export default function FixingFormPage() {
             </tbody>
           </table>
         </div>
+        )}
         {errors.alloc && (
           <div className="border-t px-6 py-3">
             <p role="alert" className="text-sm text-destructive">{errors.alloc}</p>
@@ -307,7 +346,20 @@ export default function FixingFormPage() {
         )}
       </section>
 
+      {phone && needsApproval && <Tone tone="amber">{t('fixing.needsApproval')}</Tone>}
       <div className="sticky bottom-0 z-20 -mx-4 -mb-4 flex flex-wrap items-center justify-between gap-3 border-t bg-card px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
+        {phone ? (
+          <>
+            <div className="flex w-full items-center justify-between">
+              <span className="text-sm font-semibold tabular-nums">{t('fixing.remainingLine', { r: grams(remaining) })}</span>
+              <span className="text-xs tabular-nums text-muted-foreground">{t('fixing.allocatedOf', { a: grams(used), w: grams(weight) })}</span>
+            </div>
+            <Button type="submit" disabled={save.isPending} className="h-11 w-full">
+              {t('fixing.save')}
+            </Button>
+          </>
+        ) : (
+          <>
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm tabular-nums">{t('fixing.summaryLine', { w: grams(weight), a: grams(used), r: grams(remaining) })}</span>
           {needsApproval && <Tone tone="amber">{t('fixing.needsApproval')}</Tone>}
@@ -320,6 +372,8 @@ export default function FixingFormPage() {
             {t('fixing.save')}
           </Button>
         </div>
+          </>
+        )}
       </div>
     </form>
   );
