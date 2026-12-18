@@ -100,6 +100,17 @@ describe('receptions', () => {
     expect(await screen.findByRole('heading', { name: 'BKO-RC-2026-00001' })).toBeInTheDocument();
   });
 
+  it('saves a bar without a carat and leaves its pure weight empty', async () => {
+    const calls = setup();
+    renderApp('/bullion/reception/new');
+    await userEvent.type(await screen.findByLabelText('Weight (g) Barre 1'), '100');
+    await userEvent.click(screen.getByLabelText('Supplier/customer'));
+    await userEvent.click(await screen.findByRole('option', { name: /Emirates Bullion/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save reception' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0][1].items).toEqual([{ item_type: 'bar', declared_gross_weight_g: '100', declared_karat: null }]);
+  });
+
   it('refuses a carat above 24', async () => {
     const calls = setup();
     renderApp('/bullion/reception/new');

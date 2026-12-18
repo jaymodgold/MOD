@@ -24,7 +24,7 @@ export function diffBars(items, rows) {
 }
 /** Row → API piece. */
 // Water weight and density come only from an image reading; they follow the weight they were read with.
-export const toPiece = (r) => ({ item_type: 'bar', declared_gross_weight_g: r.weight, declared_karat: r.karat, ...(r.water && { declared_water_weight_g: r.water }), ...(r.density && { declared_density: r.density }) });
+export const toPiece = (r) => ({ item_type: 'bar', declared_gross_weight_g: r.weight, declared_karat: r.karat === '' ? null : r.karat, ...(r.water && { declared_water_weight_g: r.water }), ...(r.density && { declared_density: r.density }) });
 
 /** Problems per row key: { weight?, karat? }. Empty when all rows are fine. */
 export function checkBars(rows, t) {
@@ -33,8 +33,8 @@ export function checkBars(rows, t) {
     const e = {};
     if (!r.weight) e.weight = t('signIn.required');
     else if (!W3.test(r.weight) || Number(r.weight) <= 0) e.weight = t('bars.badWeight');
-    if (!r.karat) e.karat = t('signIn.required');
-    else if (!W3.test(r.karat) || Number(r.karat) <= 0 || Number(r.karat) > 24) e.karat = t('bars.badKarat');
+    // The carat is optional: a bar without one is saved, and has no pure weight until the lab tests it.
+    if (r.karat && (!W3.test(r.karat) || Number(r.karat) <= 0 || Number(r.karat) > 24)) e.karat = t('bars.badKarat');
     if (Object.keys(e).length) errors[r.key] = e;
   }
   return errors;

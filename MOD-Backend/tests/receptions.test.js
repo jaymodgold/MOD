@@ -121,6 +121,13 @@ describe('reception by the Inventory Manager', () => {
     assert.equal((await manager.post('/api/bullion/receptions').send(reception({ agreed_karat: '25' }))).status, 400);
   });
 
+  test('a bar may be saved without a carat: no purity or pure weight until it is tested', async () => {
+    const r = (await manager.post('/api/bullion/receptions').send(reception({ items: [{ item_type: 'bar', declared_gross_weight_g: '500', declared_karat: null }] }))).body.data;
+    assert.equal(r.items[0].declared_karat, null);
+    assert.equal(r.items[0].declared_purity_pct, null);
+    assert.equal(r.items[0].declared_fine_weight_g, null);
+  });
+
   test('a reception keeps an optional agreed purity (%), separate from the carat', async () => {
     const r = (await manager.post('/api/bullion/receptions').send(reception({ agreed_purity_ppt: '995', agreed_karat: '22' }))).body.data;
     assert.equal(r.agreed_purity_ppt, '995');
