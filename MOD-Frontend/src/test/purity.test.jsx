@@ -113,9 +113,8 @@ describe('purity reports', () => {
     expect(screen.getByText('Provisional')).toBeInTheDocument();
     const button = screen.getByRole('button', { name: 'Mark sent' });
     expect(button).toBeDisabled();
-    // the reason is written next to the button and is also its hover tooltip
-    const reason = screen.getAllByText(/buyer weights? missing|Every bar needs its lab result first/)[0];
-    expect(reason).toBeVisible();
-    expect(button.parentElement).toHaveAttribute('title', reason.textContent);
+    // the reason is the hover tooltip only, with no text beside the button
+    expect(button.parentElement.getAttribute('title')).toMatch(/buyer weights? missing|Every bar needs its lab result first/);
+    expect(screen.queryByText(/buyer weights? missing|Every bar needs its lab result first/)).toBeNull();
   });
 });

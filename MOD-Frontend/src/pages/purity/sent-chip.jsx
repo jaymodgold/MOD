@@ -37,13 +37,12 @@ export function ReportSent({ sentAt, path, canEdit, disabledReason, onDone }) {
         {t('purity.reportToSend')}
       </Badge>
       {canEdit && (
-        // A disabled button gets no hover in some browsers, so the tooltip is on the wrapper and the
-        // reason is also written next to the button.
-        <span className="inline-flex items-center gap-2" title={disabledReason}>
+        // The reason is a hover tooltip only (no text beside the button). A disabled button gets no hover
+        // in some browsers, so the tooltip is on the wrapper around it.
+        <span className="inline-flex items-center" title={disabledReason}>
           <Button variant="outline" size="xs" disabled={toggle.isPending || !!disabledReason} onClick={() => toggle.mutate(true)}>
             <Send /> {t('purity.markSent')}
           </Button>
-          {disabledReason && <span className="text-xs text-muted-foreground">{disabledReason}</span>}
         </span>
       )}
     </span>
