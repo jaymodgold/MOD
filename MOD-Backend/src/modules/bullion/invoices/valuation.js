@@ -81,7 +81,7 @@ export async function saveValuation(tx, user, invoiceId, { rate, metal_rate_id =
  * grams x (fixing rate + the invoice's average premium); fixed grams and fixing status follow;
  * the money so far = fixed value -/+ fees - discount + other charges; fully fixed → final.
  */
-export async function recomputeInvoice(tx, user, invoiceId, remarks = 'fixing', { propagate = true } = {}) {
+export async function recomputeInvoice(tx, user, invoiceId, remarks = 'fixing', { propagate = true, check = true } = {}) {
   const inv = await tx.bullion_invoice.findUnique({ where: { id: invoiceId } });
   if (inv.pricing_type !== 'unfixed' || inv.status === 'cancelled') return;
   const lines = await tx.bullion_invoice_item.findMany({ where: { invoice_id: invoiceId } });
@@ -125,6 +125,8 @@ export async function recomputeInvoice(tx, user, invoiceId, remarks = 'fixing', 
   value = value.plus(premiumSettled);
   const sub = value.plus(inv.invoice_type === 'purchase' ? fees(lines).neg() : fees(lines));
   const total = sub.minus(inv.discount_amount ?? 0).plus(inv.other_charges ?? 0);
+  // A fully fixed invoice's total is final, like a fixed invoice's: it cannot be below zero (the last fixing is refused).
+  if (check && open.lte(0) && total.lt(0)) throw badRequest('TOTAL_NEGATIVE', 'The invoice total cannot be below zero: the fees, discount and charges are more than the fixed metal.');
   await tx.bullion_invoice.update({
     where: { id: invoiceId },
     data: {

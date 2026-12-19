@@ -285,7 +285,7 @@ async function provisionalRate(tx, ctx, typed) {
 export async function recostPieces(tx, user, invoiceId) {
   const inv = await tx.bullion_invoice.findUnique({ where: { id: invoiceId } });
   if (!inv || inv.invoice_type !== 'purchase' || inv.status === 'cancelled' || !inv.metal) return;
-  if (inv.pricing_type === 'unfixed') return recomputeInvoice(tx, user, invoiceId, 'recost');
+  if (inv.pricing_type === 'unfixed') return recomputeInvoice(tx, user, invoiceId, 'recost', { check: false });
   const lines = await tx.bullion_invoice_item.findMany({ where: { invoice_id: invoiceId, reception_item_id: { not: null } }, orderBy: { line_no: 'asc' } });
   if (!lines.length || lines.some((l) => l.amount == null)) return;
   const costs = spreadHeaderCost(lines.map((l) => D(l.amount)), inv, await placesOf(tx, inv.currency_code));

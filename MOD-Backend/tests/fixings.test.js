@@ -461,6 +461,22 @@ describe('per-bar charges on an unfixed invoice', () => {
   });
 });
 
+describe("an unfixed invoice's final total cannot be below zero", () => {
+  test('the fixing that would make the total negative is refused and changes nothing', async () => {
+    const party = await newParty('Negative Co');
+    // 985 g fixed at 51,000 less the 50 premium is about 50.2 million; a discount of 60,000,000 is more.
+    const inv = await unfixed(party, '11', { discount_amount: '60000000' });
+    const res = await fixing(finance, party, { weight_g: '985' });
+    assert.equal(res.status, 400, JSON.stringify(res.body));
+    assert.equal(res.body.error.code, 'TOTAL_NEGATIVE');
+    const after = await invoice(inv.id);
+    assert.equal(after.fixing_status, 'unfixed');
+    assert.equal(after.total_amount, null);
+    // part of it is fine: the total is only checked once the invoice is fully fixed
+    assert.equal((await fixing(finance, party, { weight_g: '500' })).status, 201);
+  });
+});
+
 describe('the invoice header (discount, other charges) in stock cost and profit', () => {
   const costOf = async (itemId) => Number((await t.prisma.bullion_inventory.findFirst({ where: { reception_item_id: itemId, item_type: { not: 'sample' } } })).cost_amount);
 

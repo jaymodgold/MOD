@@ -34,7 +34,7 @@ try {
     if (missing) {
       withoutCost += missing;
       console.log(`${inv.invoice_no}: ${missing} piece(s) without cost${apply ? ' -> costing' : ''}`);
-      if (apply) await prisma.$transaction((tx) => recomputeInvoice(tx, { id: admin.id }, inv.id, 'recost'));
+      if (apply) await prisma.$transaction((tx) => recomputeInvoice(tx, { id: admin.id }, inv.id, 'recost', { check: false }));
     }
   }
   console.log(`Fully fixed unfixed purchases: ${invoices.length}; pieces without cost: ${withoutCost}`);
@@ -71,7 +71,7 @@ try {
   });
   for (const inv of charged) {
     console.log(`${inv.invoice_no} (${inv.fixing_status}): bar charges counted now; total ${inv.total_amount ?? 'not known yet'}${apply ? ' -> recalculating' : ' [dry run]'}`);
-    if (apply) await prisma.$transaction((tx) => recomputeInvoice(tx, { id: admin.id }, inv.id, 'bar charges'));
+    if (apply) await prisma.$transaction((tx) => recomputeInvoice(tx, { id: admin.id }, inv.id, 'bar charges', { check: false }));
   }
   console.log(`Unfixed invoices with bar charges: ${charged.length}${apply ? ' (done)' : ' (run with --apply to save)'}`);
 
