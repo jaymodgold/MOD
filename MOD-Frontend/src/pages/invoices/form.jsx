@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DateInput } from '@/components/date-input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SearchSelect, partyOptionsOf } from '@/components/search-select';
@@ -34,7 +33,7 @@ import { DEC2, DEC4, barRow, karatOf, lineAmount, rowFine, rowFromLine, stockRow
 // fixed once saved.
 
 const NONE = '__none';
-const blank = { metal: 'gold', pricing_type: 'fixed', location_id: '', party_id: '', currency_code: '', invoice_date: '', base: '', margin_pct: '', provisional_rate_per_g: '', discount_amount: '', other_charges: '', lab_engagement: true, remarks: '' };
+const blank = { metal: 'gold', pricing_type: 'fixed', location_id: '', party_id: '', currency_code: '', invoice_date: '', base: '', margin_pct: '', provisional_rate_per_g: '', discount_amount: '', other_charges: '', remarks: '' };
 const orNull = (v) => (v === '' || v == null ? null : v);
 const day = (v) => (v ? String(v).slice(0, 10) : '');
 
@@ -184,7 +183,7 @@ function InvoiceForm() {
       currency_code: inv.currency_code, invoice_date: day(inv.invoice_date), base: b,
       margin_pct: inv.margin_pct == null ? '' : String(Number(inv.margin_pct)), provisional_rate_per_g: '',
       discount_amount: Number(inv.discount_amount ?? 0) ? String(Number(inv.discount_amount)) : '', other_charges: Number(inv.other_charges ?? 0) ? String(Number(inv.other_charges)) : '',
-      lab_engagement: inv.lab_engagement, remarks: inv.remarks ?? '',
+      remarks: inv.remarks ?? '',
     });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time load of the saved lines
     setRows(metalLines.filter((l) => bars.has(keyOf(l))).map((l) => (sale ? stockRowFromLine(l, bars.get(l.inventory_id), b) : rowFromLine(l, bars.get(l.reception_item_id), b))));
@@ -207,7 +206,10 @@ function InvoiceForm() {
         party_id: Number(v.party_id), currency_code: v.currency_code || undefined,
         invoice_date: v.invoice_date || undefined, discount_amount: orNull(v.discount_amount), other_charges: orNull(v.other_charges),
         remarks: orNull(v.remarks), lines,
-        ...(fixed ? (sale ? {} : { lab_engagement: v.lab_engagement }) : { margin_pct: orNull(v.margin_pct), provisional_rate_per_g: orNull(v.provisional_rate_per_g) }),
+        // Lab engagement is not offered here (it will live in its own module for some offices): a new purchase is
+        // priced on its agreed carat; an existing invoice keeps what it has.
+        ...(isNew && !sale && { lab_engagement: false }),
+        ...(fixed ? {} : { margin_pct: orNull(v.margin_pct), provisional_rate_per_g: orNull(v.provisional_rate_per_g) }),
       };
       if (!isNew) return api(`/bullion/invoices/${id}`, { method: 'PUT', body: header });
       return api('/bullion/invoices', { method: 'POST', body: { ...header, invoice_type: sale ? 'sale' : 'purchase', metal: v.metal, pricing_type: v.pricing_type, ...(allOffices && { location_id: Number(v.location_id) }) } });
@@ -294,15 +296,6 @@ function InvoiceForm() {
                 <Field id="base" label={t('invoices.base')} error={errors.base?.message} hint={t('invoices.baseHint')}>
                   <Controller name="base" control={control} rules={dec4} render={({ field }) => <RateInput id="base" value={field.value} onChange={field.onChange} weights={weights} placeholder={t('invoices.dayRate')} invalid={!!errors.base} />} />
                 </Field>
-                {!sale && <Controller name="lab_engagement" control={control} render={({ field }) => (
-                  <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
-                    <div>
-                      <label htmlFor="lab_engagement" className="font-medium">{t('invoices.engagement')}</label>
-                      <p className="text-xs text-muted-foreground">{field.value ? t('invoices.engagementYes') : t('invoices.engagementNo')}</p>
-                    </div>
-                    <Switch id="lab_engagement" checked={field.value} onCheckedChange={field.onChange} />
-                  </div>
-                )} />}
               </>
             ) : (
               <>

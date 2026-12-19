@@ -125,6 +125,7 @@ describe('bullion invoices', () => {
     await screen.findByRole('heading', { name: 'New purchase' });
     expect(screen.getByRole('button', { name: 'New reception' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Add reception' })).toBeDisabled();
+    expect(screen.queryByText('Lab engagement')).toBeNull(); // not offered: a new purchase uses its agreed carat
     await ue.click(screen.getByLabelText('Supplier'));
     await ue.click(await screen.findByRole('option', { name: /Ledger Supplier/ }));
     await ue.click(screen.getByRole('button', { name: 'New reception' }));
@@ -235,7 +236,7 @@ describe('bullion invoices', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save invoice' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     const body = calls[0][1];
-    expect(body).toMatchObject({ invoice_type: 'purchase', metal: 'gold', pricing_type: 'fixed', party_id: 5, lab_engagement: true });
+    expect(body).toMatchObject({ invoice_type: 'purchase', metal: 'gold', pricing_type: 'fixed', party_id: 5, lab_engagement: false });
     expect(body).not.toHaveProperty('agent_id');
     expect(body.lines).toEqual([
       { line_type: 'gold', reception_item_id: 1, value_source: 'declared', rate_per_g: '50000', premium_per_g: null, other_charges: null },
