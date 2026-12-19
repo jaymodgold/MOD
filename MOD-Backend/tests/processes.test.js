@@ -57,7 +57,10 @@ describe('bullion processes', () => {
     assert.equal(d.loss_fine_weight_g, '0.68');
     assert.equal(d.loss_weight_g, '6');
     assert.equal(d.loss_pct, '0.471');
-    assert.deepEqual(d.outputs.map((o) => o.cost_amount), ['6807259.07', '192740.93']); // 7,000,000 by fine
+    // The outputs carry the cost of the grams that came out: 7,000,000 less the lost 0.68 fine g at 7,000,000 / 144.5
+    // (32,941.18, expensed as weight loss in Profit and losses), shared by fine weight.
+    assert.deepEqual(d.outputs.map((o) => o.cost_amount), ['6775224.91', '191833.91']);
+    assert.equal((Number(d.outputs[0].cost_amount) + Number(d.outputs[1].cost_amount)).toFixed(2), '6967058.82');
     assert.equal(await status(a.id), 'melted');
     const out = d.outputs[0];
     assert.equal(out.status, 'in_stock');
@@ -87,7 +90,8 @@ describe('bullion processes', () => {
     assert.equal(d.silver_loss_fine_g, '0.076');
     const [gold, silver] = d.outputs;
     assert.equal(silver.metal, 'silver');
-    assert.equal(Number(gold.cost_amount) + Number(silver.cost_amount), 4500000);
+    // 4,500,000 less the lost gold (0.509 fine g at 4,500,000 / 90 = 25,450), which is expensed as weight loss.
+    assert.equal(Number(gold.cost_amount) + Number(silver.cost_amount), 4474550);
     // Market value: gold 89.491 x 50,000 vs silver 8.924 x 600 → silver gets about 5,378.
     assert.ok(Number(silver.cost_amount) > 5300 && Number(silver.cost_amount) < 5400, silver.cost_amount);
   });

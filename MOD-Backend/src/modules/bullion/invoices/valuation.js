@@ -122,8 +122,38 @@ export async function recomputeInvoice(tx, user, invoiceId, remarks = 'fixing') 
   if (inv.provisional_rate_per_g != null) {
     await saveValuation(tx, user, invoiceId, { rate: s(inv.provisional_rate_per_g), marginPct: s(inv.margin_pct), remarks });
   }
+  await setPieceCosts(tx, inv, lines, allocs, { complete: fixing_status === 'fixed' && settled.eq(0) });
   await refreshInvoicePayment(tx, invoiceId); // the total may now be known
   await postSource(tx, user, 'invoice', invoiceId); // final → agent commission
+}
+
+/**
+ * Stock cost of an unfixed purchase (working assumption 3: the cost comes from the purchase invoice or the
+ * fixing). Once the invoice is fully fixed in money, each piece takes its share: the money at the fixing
+ * rates shared by fine weight, plus its own premium. The pieces' costs add up to the invoice's metal value
+ * (the last piece takes the rounding). Until then, or when grams were settled in metal (no money value),
+ * the pieces have no cost.
+ */
+async function setPieceCosts(tx, inv, lines, allocs, fixed) {
+  if (inv.invoice_type !== 'purchase') return;
+  const metal = lines.filter((l) => l.line_type !== 'service' && l.reception_item_id);
+  if (!metal.length) return;
+  const complete = fixed.complete && allocs.length > 0;
+  const fine = metal.reduce((t, l) => t.plus(l.fine_weight_g), D(0));
+  // Money at the fixing rates; the premium is added line by line below.
+  const atRates = allocs.reduce((t, a) => t.plus(D(a.weight_g).mul(a.bullion_fixing.rate_per_g)), D(0));
+  let left = money(atRates.plus(metal.reduce((t, l) => t.plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)), D(0))));
+  for (const [i, l] of metal.entries()) {
+    let cost = null;
+    if (complete && fine.gt(0)) {
+      cost = i === metal.length - 1 ? left : money(atRates.mul(l.fine_weight_g).div(fine).plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)));
+      left = left.minus(cost);
+    }
+    await tx.bullion_inventory.updateMany({
+      where: { reception_item_id: l.reception_item_id, item_type: { not: 'sample' } },
+      data: { cost_amount: cost == null ? null : s(cost), cost_currency_code: cost == null ? null : inv.currency_code },
+    });
+  }
 }
 
 /** A fixing's allocated grams and status follow its allocations. */

@@ -287,3 +287,69 @@ describe('fixing in another currency', () => {
     assert.equal(res.body.data.amount, '127500');
   });
 });
+
+describe('stock cost of an unfixed purchase', () => {
+  const stockOf = (itemId) => t.prisma.bullion_inventory.findFirst({ where: { reception_item_id: itemId, item_type: { not: 'sample' } } });
+
+  test('the pieces take their cost when the invoice is fully fixed, and lose it when a fixing is removed', async () => {
+    const party = await newParty('Fix Co Cost');
+    const rec = (
+      await admin.post('/api/bullion/receptions').send({
+        location_id: bko.id, metal: 'gold', entry_type: 'purchase', party_id: party.id, received_at: at('05', '08'),
+        items: [{ item_type: 'bar', declared_gross_weight_g: '400', declared_karat: '22' }, { item_type: 'bar', declared_gross_weight_g: '300.5', declared_karat: '21.5' }],
+      })
+    ).body.data;
+    const inv = (
+      await accounts.post('/api/bullion/invoices').send({
+        location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'unfixed', margin_pct: '5', provisional_rate_per_g: '50000', invoice_date: at('06', '10'), party_id: party.id,
+        lines: [{ line_type: 'gold', reception_item_id: rec.items[0].id, premium_per_g: '-60.5' }, { line_type: 'gold', reception_item_id: rec.items[1].id, premium_per_g: '-20' }],
+      })
+    ).body.data;
+    const [a, b] = inv.lines;
+    const fine = Number(inv.total_fine_weight_g);
+    assert.equal((await stockOf(rec.items[0].id)).cost_amount, null, 'no cost while unfixed');
+
+    // Fixed in two parts at different rates: nothing is costed until the last gram is fixed.
+    await finance.post('/api/bullion/fixings').send({ location_id: bko.id, metal: 'gold', fixing_type: 'buy', party_id: party.id, weight_g: '300', rate_per_g: '50123.4567', fixed_at: at('07', '09') });
+    assert.equal((await stockOf(rec.items[0].id)).cost_amount, null, 'still partly fixed');
+    const second = (await finance.post('/api/bullion/fixings').send({ location_id: bko.id, metal: 'gold', fixing_type: 'buy', party_id: party.id, weight_g: String((fine - 300).toFixed(3)), rate_per_g: '50321.1111', fixed_at: at('08', '09') })).body.data;
+    const done = (await accounts.get(`/api/bullion/invoices/${inv.id}`)).body.data;
+    assert.equal(done.fixing_status, 'fixed');
+
+    const costs = [(await stockOf(rec.items[0].id)).cost_amount, (await stockOf(rec.items[1].id)).cost_amount].map(Number);
+    // The pieces' costs add up to the invoice's metal value (sub-total, no fees here).
+    assert.equal(costs.reduce((x, y) => x + y, 0).toFixed(2), Number(done.sub_total).toFixed(2));
+    // Each piece: its fine grams at the average fixing rate, plus its own premium.
+    const avg = (300 * 50123.4567 + (fine - 300) * 50321.1111) / fine;
+    assert.ok(Math.abs(costs[0] - (Number(a.fine_weight_g) * (avg - 60.5))) < 0.02, `${costs[0]}`);
+    assert.ok(Math.abs(costs[1] - (Number(b.fine_weight_g) * (avg - 20))) < 0.02, `${costs[1]}`);
+    assert.equal((await stockOf(rec.items[0].id)).cost_currency_code, 'XOF');
+
+    // Taking a fixing's grams off the invoice takes the costs away again.
+    await finance.delete(`/api/bullion/fixings/${second.id}/allocations/${(await finance.get(`/api/bullion/fixings/${second.id}`)).body.data.allocations[0].id}`);
+    assert.equal((await stockOf(rec.items[0].id)).cost_amount, null);
+  });
+});
+
+describe('profit and losses of a melted purchase', () => {
+  test('the lost grams are expensed once: a sale of the melted output shows the true result', async () => {
+    const party = await newParty('Fix Co Melt');
+    const rec = (await admin.post('/api/bullion/receptions').send({ location_id: bko.id, metal: 'gold', entry_type: 'purchase', party_id: party.id, received_at: at('05', '08'), items: [{ item_type: 'bar', declared_gross_weight_g: '100', declared_karat: '24' }] })).body.data;
+    const buy = await accounts.post('/api/bullion/invoices').send({ location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'fixed', invoice_date: at('06', '10'), party_id: party.id, lab_engagement: false, lines: [{ line_type: 'gold', reception_item_id: rec.items[0].id, rate_per_g: '50000' }] });
+    assert.equal(buy.status, 201, JSON.stringify(buy.body));
+    const stock = await t.prisma.bullion_inventory.findFirst({ where: { reception_item_id: rec.items[0].id, item_type: { not: 'sample' } } });
+    const p = (await admin.post('/api/bullion/processes').send({ process_type: 'melting', location_id: bko.id, inventory_ids: [stock.id] })).body.data;
+    const done = await admin.post(`/api/bullion/processes/${p.id}/complete`).send({ completed_at: at('07', '10'), outputs: [{ metal: 'gold', item_type: 'bar', gross_weight_g: '98', purity_pct: '100', serial_no: 'MELT-1' }] });
+    assert.equal(done.status, 200, JSON.stringify(done.body));
+    const out = await t.prisma.bullion_inventory.findFirst({ where: { source_process_id: p.id } });
+    assert.equal(String(out.cost_amount), '4900000', 'the output carries 98 g at 50,000; the 2 g lost (100,000) are not in its cost');
+    assert.equal((await admin.get('/api/bullion/reports/profit-loss').query({ from: '2026-12-07T00:00:00Z', to: '2026-12-07T23:59:59Z' })).body.data.currencies[0].lines.weight_loss, '-100000');
+    const sale = await accounts.post('/api/bullion/invoices').send({ location_id: bko.id, invoice_type: 'sale', metal: 'gold', pricing_type: 'fixed', invoice_date: at('08', '10'), party_id: party.id, lines: [{ line_type: 'gold', inventory_id: out.id, rate_per_g: '51000' }] });
+    assert.equal(sale.status, 201, JSON.stringify(sale.body));
+    const lines = (await admin.get('/api/bullion/reports/profit-loss').query({ from: '2026-12-01', to: '2026-12-31' })).body.data.currencies[0].lines;
+    // 98 g sold at 51,000 = 4,998,000 against 5,000,000 paid: the true result is -2,000, not -102,000.
+    assert.equal(lines.trading, '98000');
+    assert.equal(lines.weight_loss, '-100000');
+    assert.equal(lines.net, '-2000');
+  });
+});

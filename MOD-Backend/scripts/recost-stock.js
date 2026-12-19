@@ -1,0 +1,59 @@
+// One-time clean-up of stock costs after two fixes (2026-12-19). Dry run by default; --apply saves.
+//  1. Unfixed purchases that are fully fixed now give their pieces a cost (before, the pieces stayed without one).
+//  2. Completed melting/refining jobs: the outputs carried the whole input cost, but the lost grams are expensed
+//     in Profit and losses as "weight loss"; so the outputs' cost is lowered by the lost grams' cost (loss fine g ×
+//     input cost ÷ input fine g), shared in the same proportions. Only jobs whose outputs still carry the whole
+//     input cost are touched, so running it twice changes nothing the second time.
+// Pieces that were already sold or melted again keep what they passed on; check those by hand.
+import { prisma } from '../src/config/prisma.js';
+import { D } from '../src/utils/weights.js';
+import { recomputeInvoice } from '../src/modules/bullion/invoices/valuation.js';
+import { shareCost } from '../src/modules/bullion/processes/processes.js';
+
+const apply = process.argv.includes('--apply');
+const adminRole = await prisma.user_role.findFirst({ where: { role: { code: 'ADMIN' } }, select: { user_id: true } });
+const admin = adminRole ? { id: adminRole.user_id } : null;
+if (!admin) throw new Error('No Admin user found.');
+
+try {
+  // 1. fully fixed unfixed purchases
+  const invoices = await prisma.bullion_invoice.findMany({
+    where: { invoice_type: 'purchase', pricing_type: 'unfixed', fixing_status: 'fixed', status: { not: 'cancelled' } },
+    select: { id: true, invoice_no: true, bullion_invoice_item: { select: { reception_item_id: true } } },
+  });
+  let withoutCost = 0;
+  for (const inv of invoices) {
+    const ids = inv.bullion_invoice_item.map((l) => l.reception_item_id).filter(Boolean);
+    const missing = await prisma.bullion_inventory.count({ where: { reception_item_id: { in: ids }, item_type: { not: 'sample' }, cost_amount: null } });
+    if (missing) {
+      withoutCost += missing;
+      console.log(`${inv.invoice_no}: ${missing} piece(s) without cost${apply ? ' -> costing' : ''}`);
+      if (apply) await prisma.$transaction((tx) => recomputeInvoice(tx, { id: admin.id }, inv.id, 'recost'));
+    }
+  }
+  console.log(`Fully fixed unfixed purchases: ${invoices.length}; pieces without cost: ${withoutCost}`);
+
+  // 2. completed jobs with a loss
+  const jobs = await prisma.bullion_process.findMany({
+    where: { status: 'completed', loss_fine_weight_g: { gt: 0 } },
+    select: { id: true, process_no: true, input_fine_weight_g: true, loss_fine_weight_g: true, bullion_process_input: { select: { bullion_inventory: { select: { cost_amount: true } } } } },
+  });
+  let changed = 0;
+  for (const j of jobs) {
+    const inCosts = j.bullion_process_input.map((i) => i.bullion_inventory.cost_amount);
+    if (inCosts.some((c) => c == null) || !D(j.input_fine_weight_g ?? 0).gt(0)) continue;
+    const total = inCosts.reduce((t, c) => t.plus(c), D(0));
+    const outs = await prisma.bullion_inventory.findMany({ where: { source_process_id: j.id }, orderBy: { id: 'asc' }, select: { id: true, stock_code: true, cost_amount: true } });
+    if (!outs.length || outs.some((o) => o.cost_amount == null)) continue;
+    const outTotal = outs.reduce((t, o) => t.plus(o.cost_amount), D(0));
+    if (outTotal.minus(total).abs().gt(0.01)) continue; // already lowered, or changed since
+    const lossCost = D(j.loss_fine_weight_g).mul(total.div(j.input_fine_weight_g)).toDecimalPlaces(2);
+    const shares = shareCost(total.minus(lossCost), outs.map((o) => D(o.cost_amount)));
+    console.log(`${j.process_no}: outputs ${outTotal} -> ${total.minus(lossCost)} (weight loss ${lossCost})${apply ? '' : ' [dry run]'}`);
+    changed += 1;
+    if (apply) for (const [i, o] of outs.entries()) await prisma.bullion_inventory.update({ where: { id: o.id }, data: { cost_amount: shares[i] } });
+  }
+  console.log(`Completed jobs with a loss: ${jobs.length}; to lower: ${changed}${apply ? ' (done)' : ' (run with --apply to save)'}`);
+} finally {
+  await prisma.$disconnect();
+}

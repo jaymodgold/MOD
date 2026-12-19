@@ -202,6 +202,12 @@ Full accounting (chart of accounts, journals) is not included.
 - Input cost is shared over the outputs: silver separation by market value (fine x latest buy
   rate per metal; by fine weight if a rate is missing), melting and refining by fine weight
   (confirms working assumption 2). Any input without cost leaves the outputs without cost.
+- (Decided 2026-12-19.) **The outputs carry the cost of the fine grams that came out, not of the grams
+  lost.** The lost grams' cost (loss fine g × input cost ÷ input fine g) is expensed when the job is
+  completed, as "weight loss" in Profit and losses; if it also stayed in the outputs' cost it would be
+  counted again when they are sold. Example: 100 g bought at 50,000 (5,000,000), melted to 98 g: the
+  output costs 4,900,000, the weight loss is 100,000; sold for 4,998,000 the result is -2,000, not
+  -102,000. `npm run recost` (dry run; `--apply`) lowers the outputs of jobs completed before this rule.
 - The refinery fee is a fee-only purchase invoice made by Accounts and linked to the process; it
   is not stock cost. An open process can be cancelled; its inputs return to stock.
 - Stock with a waiting transfer or adjustment takes part in nothing else until it is decided.
@@ -277,6 +283,11 @@ Full accounting (chart of accounts, journals) is not included.
 | Purchase limit (maximum to pay) | fixed value + provisional amount - margin amount - swap amount - fees |
 | Sale limit (minimum to collect) | fixed value + provisional amount + margin amount + swap amount + fees |
 
+- (Decided 2026-12-19.) **Stock cost of an unfixed purchase:** once the invoice is fully fixed in money,
+  each piece takes its cost: the money at the fixing rates shared by fine weight, plus its own premium
+  (the last piece takes the rounding), so the pieces add up to the invoice's metal value. Until then,
+  or when grams were settled in metal, the pieces have no cost; removing a fixing's grams takes the
+  costs away again. (Before, such pieces never had a cost and their sales stayed "not yet valued".)
 - Fees are the amounts charged to the party on service lines (for example assay and handling).
   They are deducted on a purchase and added on a sale. Example: purchase 100,000 - margin 10,000 -
   swap 16.67 - fee 250 = limit 89,733.33.

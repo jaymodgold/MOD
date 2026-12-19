@@ -180,7 +180,12 @@ async function complete(user, pid, { completed_at, outputs, remarks }) {
         }
         if (Object.values(rates).every(Boolean)) basis = outs.map((o) => D(o.fine_weight_g).mul(rates[o.metal]));
       }
-      shares = shareCost(sum(costs, 'cost_amount'), basis);
+      // The outputs carry the cost of the fine grams that came out; the cost of the grams lost is expensed
+      // now (Profit and losses, "weight loss"), so it must not stay in the stock cost as well (it would be
+      // counted again when the output is sold). Same expression as the report: loss × (input cost ÷ input fine).
+      const totalCost = sum(costs, 'cost_amount');
+      const lossCost = inFine.gt(0) ? D(inFine.minus(outFine)).mul(totalCost.div(inFine)).toDecimalPlaces(2) : D(0);
+      shares = shareCost(totalCost.minus(lossCost), basis);
     }
 
     for (const [i, o] of outs.entries()) {
