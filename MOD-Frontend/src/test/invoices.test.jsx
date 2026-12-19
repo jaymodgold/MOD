@@ -174,6 +174,32 @@ describe('bullion invoices', () => {
     it('keeps the file with the invoice when the user cannot manage receptions', () => run(accounts, 'bullion_invoice', 20));
   });
 
+  it('prices per gram, per ounce or per any weight type of Setup: the invoice keeps the rate per gram', async () => {
+    const calls = setup(accounts, { 'GET /weight-types?status=active&page_size=200': () => [200, { total: 1, data: [{ id: 4, name: 'Ounce', weight_g: '31.1035', is_active: true }, { id: 5, name: '100 g bar', weight_g: '100', is_active: true }] }] });
+    renderApp('/bullion/invoices/new');
+    const ue = userEvent.setup();
+    await screen.findByRole('heading', { name: 'New purchase' });
+    await ue.click(screen.getByLabelText('Supplier'));
+    await ue.click(await screen.findByRole('option', { name: /Ledger Supplier/ }));
+    await ue.click(screen.getByRole('button', { name: 'New bars' }));
+    await ue.type(screen.getByLabelText('Weight g of new bar 1'), '500');
+    await ue.type(screen.getByLabelText('Carat of new bar 1'), '22');
+    await ue.click(await screen.findByRole('combobox', { name: 'Rate for' }));
+    await ue.click(await screen.findByRole('option', { name: '100 g bar (100 g)' }));
+    await ue.type(screen.getByLabelText('Base (per fine g)'), '5000000');
+    expect(screen.getByText('= 50000 per gram')).toBeInTheDocument();
+    // going back to gram turns the typed rate into the per-gram rate
+    await ue.click(screen.getByRole('combobox', { name: 'Rate for' }));
+    await ue.click(await screen.findByRole('option', { name: 'gram' }));
+    expect(screen.getByLabelText('Base (per fine g)')).toHaveValue('50000');
+    await ue.click(screen.getByRole('combobox', { name: 'Rate for' }));
+    await ue.click(await screen.findByRole('option', { name: 'Ounce (31.1035 g)' }));
+    expect(screen.getByLabelText('Base (per fine g)')).toHaveValue('1555175'); // 50,000 x 31.1035
+    await ue.click(screen.getByRole('button', { name: 'Save invoice' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0][1].new_bars[0].rate_per_g).toBe('50000');
+  });
+
   it('makes a purchase from bars of two receptions at one base', async () => {
     const calls = setup();
     renderApp('/bullion/invoices/new');

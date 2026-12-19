@@ -22,6 +22,7 @@ import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { ImageReadDialog } from '../reception/image-read-dialog';
 import { BarPicker } from './picker';
+import { RateInput } from './rate-input';
 import { StockPicker } from './stock-picker';
 import { DEC2, DEC4, badNewBars, barRow, karatOf, lineAmount, newBarRow, rowFine, rowFromLine, stockRow, stockRowFromLine, toLine, toNewBar, toStockLine, totals, withNewBar } from './lines';
 
@@ -156,6 +157,7 @@ function InvoiceForm() {
   const offices = useQuery({ queryKey: ['locations', 'active'], queryFn: async () => (await api('/locations?status=active')).data, enabled: allOffices });
   const parties = useQuery({ queryKey: ['parties', 'pick'], queryFn: async () => (await api('/parties?status=active&page_size=200')).data });
   const currencies = useQuery({ queryKey: ['currencies'], queryFn: async () => (await api('/currencies')).data });
+  const weights = useQuery({ queryKey: ['weight-types', 'active'], queryFn: async () => (await api('/weight-types?status=active&page_size=200')).data, staleTime: 60_000 }).data ?? [];
 
   const { register, control, handleSubmit, reset, setError, setValue, formState: { errors } } = useForm({ defaultValues: { ...blank, invoice_date: toLocalInput().slice(0, 10) } }); // a new invoice is dated today
   const [metal, pricing, partyId, locationId, currency, base, discount, other] = useWatch({
@@ -329,7 +331,7 @@ function InvoiceForm() {
             {fixed ? (
               <>
                 <Field id="base" label={t('invoices.base')} error={errors.base?.message} hint={t('invoices.baseHint')}>
-                  <Input id="base" inputMode="decimal" placeholder={t('invoices.dayRate')} {...register('base', dec4)} />
+                  <Controller name="base" control={control} rules={dec4} render={({ field }) => <RateInput id="base" value={field.value} onChange={field.onChange} weights={weights} placeholder={t('invoices.dayRate')} invalid={!!errors.base} />} />
                 </Field>
                 {!sale && <Controller name="lab_engagement" control={control} render={({ field }) => (
                   <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
@@ -347,7 +349,7 @@ function InvoiceForm() {
                   <Input id="margin_pct" inputMode="decimal" {...register('margin_pct', { ...(isNew && req), ...dec4 })} />
                 </Field>
                 <Field id="provisional_rate_per_g" label={t('invoices.provisionalRate')} error={errors.provisional_rate_per_g?.message} hint={t('invoices.provisionalHint')}>
-                  <Input id="provisional_rate_per_g" inputMode="decimal" placeholder={t('invoices.dayRate')} {...register('provisional_rate_per_g', dec4)} />
+                  <Controller name="provisional_rate_per_g" control={control} rules={dec4} render={({ field }) => <RateInput id="provisional_rate_per_g" value={field.value} onChange={field.onChange} weights={weights} placeholder={t('invoices.dayRate')} invalid={!!errors.provisional_rate_per_g} />} />
                 </Field>
               </>
             )}

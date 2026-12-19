@@ -119,6 +119,7 @@ export default {
     save: "Save invoice",
     created: "Invoice {{no}} created.",
     editPending: "The change waits for Finance approval.",
+    rateFor: "Rate for",
     newBars: "New bars",
     readFiles: "Read from files",
     newBarRef: "New bar {{n}}",

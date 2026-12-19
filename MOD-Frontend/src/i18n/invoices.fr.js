@@ -121,6 +121,7 @@ export default {
     save: "Enregistrer la facture",
     created: "Facture {{no}} créée.",
     editPending: "La modification attend l’accord de la Finance.",
+    rateFor: "Cours pour",
     newBars: "Nouvelles barres",
     readFiles: "Lire depuis des fichiers",
     newBarRef: "Nouvelle barre {{n}}",
