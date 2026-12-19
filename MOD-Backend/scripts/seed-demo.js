@@ -252,7 +252,7 @@ async function main() {
   if (company.length >= 6) {
     const dl = await call(inventory, 'post', '/bullion/deliveries', { location_id: BKO, metal: 'gold', delivered_at: daysAgo(4, 9), delivered_by_id: carrier.id, delivered_to_id: recipient.id, remarks: 'Vol EK 794', inventory_ids: company.slice(0, 3).map((s) => s.id) });
     await call(finance, 'post', '/bullion/invoices', { location_id: BKO, invoice_type: 'sale', metal: 'gold', pricing_type: 'fixed', invoice_date: daysAgo(3), party_id: both[0].id, lines: dl.items.slice(0, 2).map((i) => ({ line_type: 'gold', inventory_id: i.stock.id, rate_per_g: '53800' })) });
-    await call(inventory, 'post', '/bullion/stock/transfers', { inventory_ids: [company[3].id], to_location_id: KYS, remarks: 'Pour le comptoir de Kayes' });
+    await call(inventory, 'post', '/bullion/stock/transfers', { inventory_ids: [company[3].id], to_location_id: KYS, carrier_id: carrier.id, remarks: 'Pour le comptoir de Kayes' });
     await approvePending(keep);
     const tr = await prisma.bullion_inventory_movement.findFirst({ where: { inventory_id: company[3].id, movement_type: 'transfer' }, orderBy: { id: 'desc' } });
     if (tr) await call(kayes, 'post', `/bullion/stock/transfers/${tr.id}/receive`, { received_weight_g: String(tr.weight_g), remarks: 'Reçu' }).catch((e) => console.log('  (transfer left in transit)', e.message.split('\n')[0]));

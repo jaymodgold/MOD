@@ -153,6 +153,7 @@ export default function TransferPage() {
           <Item label={t('transfer.type')}>{`${t(`stock.metals.${tr.stock.metal}`)} · ${t(`stock.types.${tr.stock.item_type}`)}`}</Item>
           <Item label={t('transfer.from')}>{`${tr.from.name} (${tr.from.code})`}</Item>
           <Item label={t('transfer.to')}>{`${tr.to.name} (${tr.to.code})`}</Item>
+          <Item label={t('transfer.shippingParty')}>{tr.carrier && (tr.carrier.phone ? `${tr.carrier.name} · ${tr.carrier.phone}` : tr.carrier.name)}</Item>
           <Item label={t('transfer.sentAt')}>{dateTime(tr.moved_at)}</Item>
           <Item label={t('transfer.receivedAt')}>{tr.received_at && dateTime(tr.received_at)}</Item>
           <Item label={t('transfer.sentG')}>{tr.weight_g != null && `${grams(tr.weight_g)} g`}</Item>

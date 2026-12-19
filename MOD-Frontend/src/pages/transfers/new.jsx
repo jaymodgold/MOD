@@ -45,10 +45,13 @@ export default function NewTransfer() {
   const allOffices = user?.access?.bullion?.scope?.type === 'all';
   const [from, setFrom] = useState(() => String(preset[0]?.location.id ?? (allOffices ? '' : (user?.location?.id ?? ''))));
   const [to, setTo] = useState('');
+  const [carrier, setCarrier] = useState('');
   const [remarks, setRemarks] = useState('');
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState(() => new Map(preset.map((p) => [p.id, p])));
   const [errors, setErrors] = useState({});
+  // The shipping parties of Setup > Delivery parties (a carrier, or one that is both carrier and recipient).
+  const carriers = useQuery({ queryKey: ['delivery-parties', 'carrier'], queryFn: async () => (await api('/delivery-parties?kind=carrier&status=active&page_size=200')).data });
   const offices = useQuery({ queryKey: ['locations', 'active'], queryFn: async () => (await api('/locations?status=active')).data });
   const q = new URLSearchParams({ page: '1', page_size: '200', status: 'in_stock', ...(from && { location_id: from }), ...(search.trim() && { search: search.trim() }) });
   const available = useQuery({ queryKey: ['stock', 'list', 'transfer', from, search], queryFn: async () => (await api(`/bullion/stock?${q}`)).data, enabled: !!from });
@@ -82,10 +85,11 @@ export default function NewTransfer() {
     const fe = {};
     if (!from) fe.from = t('signIn.required');
     if (!to) fe.to = t('signIn.required');
+    if (!carrier) fe.carrier = t('signIn.required');
     if (!list.length) fe.pieces = t('transfer.needPieces');
     setErrors(fe);
     if (Object.keys(fe).length) return;
-    send.mutate({ inventory_ids: list.map((p) => p.id), to_location_id: Number(to), remarks: remarks.trim() || null });
+    send.mutate({ inventory_ids: list.map((p) => p.id), to_location_id: Number(to), carrier_id: Number(carrier), remarks: remarks.trim() || null });
   };
   return (
     <form noValidate onSubmit={submit} className="space-y-6">
@@ -96,7 +100,7 @@ export default function NewTransfer() {
         <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t('transfer.new')}</h1>
         <p className="text-sm text-muted-foreground">{t('transfer.newSubtitle')}</p>
       </div>
-      <div className="grid gap-4 rounded-lg border bg-card p-5 shadow-sm sm:grid-cols-3">
+      <div className="grid gap-4 rounded-lg border bg-card p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
         <Field id="tr_from" label={t('transfer.from')} error={errors.from}>
           {allOffices ? (
             <Pick id="tr_from" value={from} onChange={changeFrom} options={officeOptions} placeholder={t('transfer.pickOffice')} />
@@ -108,6 +112,9 @@ export default function NewTransfer() {
         </Field>
         <Field id="tr_to" label={t('transfer.to')} error={errors.to}>
           <Pick id="tr_to" value={to} onChange={setTo} options={officeOptions.filter((o) => o.value !== from)} placeholder={t('transfer.pickOffice')} />
+        </Field>
+        <Field id="tr_carrier" label={t('transfer.shippingParty')} error={errors.carrier} hint={<Link to="/bullion/delivery-parties" className="hover:underline">{t('transfer.manageShipping')}</Link>}>
+          <Pick id="tr_carrier" value={carrier} onChange={(v) => (setCarrier(v), setErrors((e) => ({ ...e, carrier: undefined })))} options={(carriers.data ?? []).map((c) => ({ value: String(c.id), label: c.phone ? `${c.name} · ${c.phone}` : c.name }))} placeholder={t('transfer.pickShipping')} />
         </Field>
         <Field id="tr_remarks" label={t('transfer.remarks')}>
           <Textarea id="tr_remarks" rows={1} value={remarks} onChange={(e) => setRemarks(e.target.value)} />

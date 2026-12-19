@@ -111,10 +111,14 @@ async function stopTransfer(tx, actor, movementId, note) {
   await tx.bullion_inventory.update({ where: { id: m.inventory_id }, data: { status: 'in_stock', updated_at: new Date(), updated_by: actor.id } });
 }
 
-export async function sendTransfer(user, { inventory_ids, to_location_id, remarks }) {
+export async function sendTransfer(user, { inventory_ids, to_location_id, carrier_id, remarks }) {
   const ids = await prisma.$transaction(async (tx) => {
     const to = await tx.location.findUnique({ where: { id: to_location_id } });
     if (!to?.is_active) throw badRequest('OFFICE_INACTIVE', 'The receiving office is not active.');
+    const carrier = await tx.delivery_party.findUnique({ where: { id: carrier_id } });
+    if (!carrier) throw badRequest('BAD_REFERENCE', 'Shipping party not found.');
+    if (!carrier.is_active) throw badRequest('CARRIER_INACTIVE', `${carrier.name} is not active.`);
+    if (carrier.kind === 'recipient') throw badRequest('NOT_A_CARRIER', `${carrier.name} is a recipient, not a shipping party.`);
     const out = [];
     for (const id of new Set(inventory_ids)) {
       const stock = await usableStock(tx, user, id);
@@ -125,6 +129,7 @@ export async function sendTransfer(user, { inventory_ids, to_location_id, remark
           movement_type: 'transfer',
           from_location_id: stock.location_id,
           to_location_id,
+          carrier_id,
           weight_g: s(stock.net_weight_g),
           moved_at: new Date(),
           status: 'pending',
@@ -133,9 +138,9 @@ export async function sendTransfer(user, { inventory_ids, to_location_id, remark
           updated_by: user.id,
         },
       });
-      const request = await requestApproval(tx, user, { module: MODULE, tableName: TABLE, recordId: m.id, action: 'create', proposedChanges: { stock_code: stock.stock_code, to: to.code }, locationId: stock.location_id, area: AREAS.STOCK });
+      const request = await requestApproval(tx, user, { module: MODULE, tableName: TABLE, recordId: m.id, action: 'create', proposedChanges: { stock_code: stock.stock_code, to: to.code, carrier: carrier.name }, locationId: stock.location_id, area: AREAS.STOCK });
       if (!request) await dispatch(tx, user, m.id);
-      await writeAudit(tx, { userId: user.id, action: 'transfer', tableName: 'bullion_inventory', recordId: id, changes: { to: to.code, approval: request ? 'pending' : 'none' } });
+      await writeAudit(tx, { userId: user.id, action: 'transfer', tableName: 'bullion_inventory', recordId: id, changes: { to: to.code, carrier: carrier.name, approval: request ? 'pending' : 'none' } });
       out.push(m.id);
     }
     return out;
@@ -375,12 +380,13 @@ const transferSelect = {
   bullion_inventory: { select: { id: true, stock_code: true, metal: true, item_type: true, serial_no: true, gross_weight_g: true, net_weight_g: true, purity_pct: true, fine_weight_g: true } },
   location_bullion_inventory_movement_from_location_idTolocation: { select: { id: true, code: true, name: true } },
   location_bullion_inventory_movement_to_location_idTolocation: { select: { id: true, code: true, name: true } },
+  delivery_party: { select: { id: true, name: true, phone: true } },
 };
 
 const transferState = (m) => (m.status === 'pending' ? (m.approved_at ? 'in_transit' : 'waiting_approval') : m.status === 'completed' ? 'received' : 'cancelled');
 
-function presentTransfer({ bullion_inventory: stock, location_bullion_inventory_movement_from_location_idTolocation: from, location_bullion_inventory_movement_to_location_idTolocation: to, ...m }) {
-  return { ...m, state: transferState(m), stock, from, to };
+function presentTransfer({ bullion_inventory: stock, location_bullion_inventory_movement_from_location_idTolocation: from, location_bullion_inventory_movement_to_location_idTolocation: to, delivery_party: carrier, ...m }) {
+  return { ...m, state: transferState(m), stock, from, to, carrier };
 }
 
 export async function getTransfer(user, id) {

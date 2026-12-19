@@ -232,6 +232,8 @@ model bullion_inventory_movement {
   created_by                                                     Int?
   updated_by                                                     Int?
   delivery_id                                                    Int?
+  carrier_id                                                     Int?
+  delivery_party                                                 delivery_party?       @relation(fields: [carrier_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_inventory_movement_carrier_id")
   user_bullion_inventory_movement_approved_byTouser              user?                 @relation("bullion_inventory_movement_approved_byTouser", fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_inventory_movement_approved_by")
   user_bullion_inventory_movement_created_byTouser               user?                 @relation("bullion_inventory_movement_created_byTouser", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_inventory_movement_created_by")
   bullion_delivery                                               bullion_delivery?     @relation(fields: [delivery_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_inventory_movement_delivery_id")
@@ -2399,6 +2401,7 @@ model delivery_party {
   updated_by                                                        Int?
   bullion_delivery_bullion_delivery_delivered_by_idTodelivery_party bullion_delivery[] @relation("bullion_delivery_delivered_by_idTodelivery_party")
   bullion_delivery_bullion_delivery_delivered_to_idTodelivery_party bullion_delivery[] @relation("bullion_delivery_delivered_to_idTodelivery_party")
+  bullion_inventory_movement                                        bullion_inventory_movement[]
   user_delivery_party_created_byTouser                              user?              @relation("delivery_party_created_byTouser", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_delivery_party_created_by")
   user_delivery_party_updated_byTouser                              user?              @relation("delivery_party_updated_byTouser", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_delivery_party_updated_by")
 }

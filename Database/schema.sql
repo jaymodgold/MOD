@@ -2274,6 +2274,12 @@ ALTER TABLE bullion_fixing ADD CONSTRAINT fk_bullion_fixing_weight_type_id FOREI
 ALTER TABLE bullion_fixing ADD CONSTRAINT ck_bullion_fixing_weight CHECK (rate_weight_g IS NULL OR rate_weight_g > 0);
 ALTER TABLE bullion_fixing ADD CONSTRAINT ck_bullion_fixing_weight_trio CHECK ((weight_type_id IS NULL) = (rate_weight_g IS NULL) AND (weight_type_id IS NULL) = (rate_typed IS NULL));
 
+-- B28 (2026-12-19): a stock transfer names its shipping party (see migrations/2026-12-19_b28_transfer_carrier.sql)
+
+ALTER TABLE bullion_inventory_movement ADD COLUMN carrier_id integer;
+ALTER TABLE bullion_inventory_movement ADD CONSTRAINT fk_bullion_inventory_movement_carrier_id FOREIGN KEY (carrier_id) REFERENCES delivery_party (id);
+CREATE INDEX ix_bullion_inventory_movement_carrier_id ON bullion_inventory_movement (carrier_id);
+
 -- ======================================================================
 -- Roles
 -- ======================================================================

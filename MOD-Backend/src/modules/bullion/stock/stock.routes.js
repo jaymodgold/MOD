@@ -40,6 +40,7 @@ const adjustBody = z
 const transferBody = z.object({
   inventory_ids: z.array(id).min(1).max(200),
   to_location_id: id,
+  carrier_id: id, // the shipping party that carries it (Setup > Delivery parties); required
   remarks: optionalText(500),
 });
 const receiveBody = z.object({ received_weight_g: weight, remarks: optionalText(500) });

@@ -18,7 +18,7 @@ const bkoManager = user(['INVENTORY_MANAGER']);
 const kysManager = user(['INVENTORY_MANAGER'], kys);
 const kysAssistant = user(['INVENTORY_ASSISTANT'], kys);
 const piece = { id: 11, stock_code: 'BKO-AU-0001', metal: 'gold', item_type: 'bar', serial_no: 'SN-1', gross_weight_g: '100.500', net_weight_g: '100.000', purity_pct: '99.5', fine_weight_g: '99.500' };
-const tr = (over = {}) => ({ id: 70, weight_g: '100.000', received_weight_g: null, moved_at: '2026-12-10T09:00:00Z', approved_at: '2026-12-10T09:00:00Z', received_at: null, status: 'pending', remarks: 'Weekly', state: 'in_transit', stock: piece, from: bko, to: kys, approval_request: null, ...over });
+const tr = (over = {}) => ({ id: 70, weight_g: '100.000', received_weight_g: null, moved_at: '2026-12-10T09:00:00Z', approved_at: '2026-12-10T09:00:00Z', received_at: null, status: 'pending', remarks: 'Weekly', state: 'in_transit', stock: piece, from: bko, to: kys, carrier: { id: 9, name: 'Moussa (convoyeur)', phone: '+223 70 00 00 01' }, approval_request: null, ...over });
 
 function setup(u = bkoManager, over = {}) {
   const calls = [];
@@ -29,6 +29,7 @@ function setup(u = bkoManager, over = {}) {
     'GET /bullion/stock/transfers?page=1&page_size=50&direction=outgoing': () => [200, { total: 1, data: [tr({ id: 71, received_weight_g: '99.800', state: 'received', status: 'completed' })] }],
     'GET /bullion/stock/transfers/70': () => [200, { data: tr() }],
     'GET /locations?status=active': () => [200, { data: [bko, kys] }],
+    'GET /delivery-parties?kind=carrier&status=active&page_size=200': () => [200, { data: [{ id: 9, name: 'Moussa (convoyeur)', kind: 'carrier', phone: '+223 70 00 00 01' }] }],
     'GET /bullion/stock?page=1&page_size=200&status=in_stock&location_id=3': () => [200, { total: 1, data: [{ ...piece, status: 'in_stock', location: bko }] }],
     'POST /bullion/stock/transfers': (b) => (calls.push(['send', b]), [201, { data: [tr({ id: 72 })] }]),
     'POST /bullion/stock/transfers/70/receive': (b) => (calls.push(['receive', b]), [200, { data: tr({ state: 'received' }) }]),
@@ -65,9 +66,23 @@ describe('transfers', () => {
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Add BKO-AU-0001' }));
     await userEvent.click(screen.getByLabelText('To office'));
     await userEvent.click(await screen.findByRole('option', { name: 'Kayes (KYS)' }));
+    await userEvent.click(screen.getByLabelText('Shipping party'));
+    await userEvent.click(await screen.findByRole('option', { name: /Moussa/ }));
+    expect(screen.getByRole('link', { name: 'Manage shipping parties' })).toHaveAttribute('href', '/bullion/delivery-parties');
     await userEvent.click(screen.getByRole('button', { name: /Send transfer/ }));
-    await waitFor(() => expect(calls).toEqual([['send', { inventory_ids: [11], to_location_id: 4, remarks: null }]]));
+    await waitFor(() => expect(calls).toEqual([['send', { inventory_ids: [11], to_location_id: 4, carrier_id: 9, remarks: null }]]));
     expect(await screen.findByRole('link', { name: /Print delivery note/ })).toHaveAttribute('href', '/print/bullion/transfer-note?ids=72');
+  });
+
+  it('refuses to send without a shipping party', async () => {
+    const calls = setup();
+    renderApp('/bullion/transfers/new');
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Add BKO-AU-0001' }));
+    await userEvent.click(screen.getByLabelText('To office'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Kayes (KYS)' }));
+    await userEvent.click(screen.getByRole('button', { name: /Send transfer/ }));
+    expect((await screen.findAllByText('Required')).length).toBeGreaterThan(0);
+    expect(calls).toEqual([]);
   });
 
   it('refuses to send without pieces', async () => {
@@ -82,6 +97,7 @@ describe('transfers', () => {
   it('the receiving manager confirms arrival with a different weight', async () => {
     const calls = setup(kysManager);
     renderApp('/bullion/transfers/70');
+    expect(await screen.findByText('Moussa (convoyeur) · +223 70 00 00 01')).toBeInTheDocument(); // the shipping party is on the transfer page
     await userEvent.click(await screen.findByRole('button', { name: /Confirm arrival/ }));
     const dialog = await screen.findByRole('dialog');
     const w = within(dialog).getByLabelText('Received net g');

@@ -11,6 +11,7 @@ let bkoManager;
 let bkoAssistant;
 let kysManager;
 let kysAssistant;
+let carrier;
 let n = 0;
 
 before(async () => {
@@ -23,6 +24,7 @@ before(async () => {
   bkoAssistant = await t.login(await t.user({ roles: [['INVENTORY_ASSISTANT', 'bullion']], location_id: bko.id }));
   kysManager = await t.login(await t.user({ roles: [['INVENTORY_MANAGER', 'bullion']], location_id: kys.id }));
   kysAssistant = await t.login(await t.user({ roles: [['INVENTORY_ASSISTANT', 'bullion']], location_id: kys.id }));
+  carrier = (await admin.post('/api/delivery-parties').send({ name: 'Test Carrier', kind: 'carrier', phone: '+223 70 00 00 09' })).body.data;
 });
 after(() => t.stop());
 
@@ -40,10 +42,12 @@ const approve = async (requestId) => {
 describe('bullion stock transfers', () => {
   test("an Assistant's transfer waits for the Manager, then the receiving Manager confirms", async () => {
     const s = await stock();
-    const res = await bkoAssistant.post('/api/bullion/stock/transfers').send({ inventory_ids: [s.id], to_location_id: kys.id });
+    const res = await bkoAssistant.post('/api/bullion/stock/transfers').send({ inventory_ids: [s.id], to_location_id: kys.id, carrier_id: carrier.id });
     assert.equal(res.status, 201, JSON.stringify(res.body));
     const tr = res.body.data[0];
     assert.equal(tr.state, 'waiting_approval');
+    assert.equal(tr.carrier.name, 'Test Carrier');
+    assert.equal(tr.carrier.phone, '+223 70 00 00 09');
     assert.equal((await reload(s.id)).status, 'in_stock');
     assert.equal((await kysManager.post(`/api/bullion/stock/transfers/${tr.id}/receive`).send({ received_weight_g: '100' })).body.error.code, 'TRANSFER_STATUS');
     // Busy: no second transfer or adjustment meanwhile.
@@ -68,7 +72,7 @@ describe('bullion stock transfers', () => {
 
   test('a different arrival weight is explained by an adjustment', async () => {
     const s = await stock();
-    const tr = (await bkoManager.post('/api/bullion/stock/transfers').send({ inventory_ids: [s.id], to_location_id: kys.id })).body.data[0];
+    const tr = (await bkoManager.post('/api/bullion/stock/transfers').send({ inventory_ids: [s.id], to_location_id: kys.id, carrier_id: carrier.id })).body.data[0];
     assert.equal(tr.state, 'in_transit', "the Manager's transfer leaves at once");
     assert.ok('net_weight_g' in tr.stock && 'serial_no' in tr.stock && tr.from.name && tr.to.name, 'piece and office details for the delivery note');
     await kysManager.post(`/api/bullion/stock/transfers/${tr.id}/receive`).send({ received_weight_g: '99.8' });
@@ -84,13 +88,13 @@ describe('bullion stock transfers', () => {
 
   test('the sender can stop a transfer before it arrives; checks', async () => {
     const s = await stock();
-    const tr = (await bkoManager.post('/api/bullion/stock/transfers').send({ inventory_ids: [s.id], to_location_id: kys.id })).body.data[0];
+    const tr = (await bkoManager.post('/api/bullion/stock/transfers').send({ inventory_ids: [s.id], to_location_id: kys.id, carrier_id: carrier.id })).body.data[0];
     const stop = await bkoManager.post(`/api/bullion/stock/transfers/${tr.id}/cancel`).send({ reason: 'wrong office' });
     assert.equal(stop.body.data.state, 'cancelled');
     assert.equal((await reload(s.id)).status, 'in_stock');
-    assert.equal((await bkoManager.post('/api/bullion/stock/transfers').send({ inventory_ids: [s.id], to_location_id: bko.id })).body.error.code, 'SAME_OFFICE');
-    assert.equal((await kysManager.post('/api/bullion/stock/transfers').send({ inventory_ids: [s.id], to_location_id: kys.id })).status, 404);
-    assert.equal((await accounts.post('/api/bullion/stock/transfers').send({ inventory_ids: [s.id], to_location_id: kys.id })).status, 403);
+    assert.equal((await bkoManager.post('/api/bullion/stock/transfers').send({ inventory_ids: [s.id], to_location_id: bko.id, carrier_id: carrier.id })).body.error.code, 'SAME_OFFICE');
+    assert.equal((await kysManager.post('/api/bullion/stock/transfers').send({ inventory_ids: [s.id], to_location_id: kys.id, carrier_id: carrier.id })).status, 404);
+    assert.equal((await accounts.post('/api/bullion/stock/transfers').send({ inventory_ids: [s.id], to_location_id: kys.id, carrier_id: carrier.id })).status, 403);
   });
 });
 
@@ -137,5 +141,26 @@ describe('bullion stock adjustments', () => {
     assert.ok(Number(kysGold.held_fine_weight_g) >= 99.5);
     assert.equal(typeof kysGold.by_type, 'object'); // company fine grams per bar / scrap / sample
     assert.equal(typeof kysGold.in_transit_pieces, 'number');
+  });
+});
+
+describe('the shipping party of a transfer', () => {
+  test('is required, must be an active carrier (or both), and shows on the transfer', async () => {
+    const s = await stock();
+    const send = (extra) => bkoManager.post('/api/bullion/stock/transfers').send({ inventory_ids: [s.id], to_location_id: kys.id, ...extra });
+    assert.equal((await send({})).status, 400, 'a shipping party is required');
+    const recipient = (await admin.post('/api/delivery-parties').send({ name: 'Only A Recipient', kind: 'recipient' })).body.data;
+    assert.equal((await send({ carrier_id: recipient.id })).body.error.code, 'NOT_A_CARRIER');
+    assert.equal((await send({ carrier_id: 999999 })).body.error.code, 'BAD_REFERENCE');
+    const off = (await admin.post('/api/delivery-parties').send({ name: 'Stopped Carrier', kind: 'carrier' })).body.data;
+    await admin.patch(`/api/delivery-parties/${off.id}`).send({ is_active: false });
+    assert.equal((await send({ carrier_id: off.id })).body.error.code, 'CARRIER_INACTIVE');
+    const both = (await admin.post('/api/delivery-parties').send({ name: 'Carrier And Recipient', kind: 'both' })).body.data;
+    const ok = await send({ carrier_id: both.id });
+    assert.equal(ok.status, 201, JSON.stringify(ok.body));
+    const tr = (await bkoManager.get(`/api/bullion/stock/transfers/${ok.body.data[0].id}`)).body.data;
+    assert.equal(tr.carrier.id, both.id);
+    const list = (await bkoManager.get('/api/bullion/stock/transfers')).body.data;
+    assert.equal(list.find((x) => x.id === tr.id).carrier.name, 'Carrier And Recipient');
   });
 });

@@ -40,6 +40,7 @@ export default function Transfers() {
     { key: 'piece', title: true, label: t('transfer.col.piece'), render: (r) => <span className="font-medium">{r.stock.stock_code}</span> },
     { key: 'metal', label: t('transfer.col.metal'), tablet: false, render: (r) => `${t(`stock.metals.${r.stock.metal}`)} · ${t(`stock.types.${r.stock.item_type}`)}` },
     { key: 'route', label: t('transfer.col.route'), render: (r) => `${r.from.code} → ${r.to.code}` },
+    { key: 'carrier', label: t('transfer.col.carrier'), tablet: false, render: (r) => r.carrier?.name ?? '—' },
     { key: 'date', label: t('transfer.col.date'), tablet: false, render: (r) => dateTime(r.moved_at) },
     { key: 'sent', label: t('transfer.col.sent'), className: 'text-right tabular-nums', render: (r) => grams(r.weight_g) },
     { key: 'received', label: t('transfer.col.received'), className: 'text-right tabular-nums', render: (r) => (r.received_weight_g == null ? '—' : grams(r.received_weight_g)) },

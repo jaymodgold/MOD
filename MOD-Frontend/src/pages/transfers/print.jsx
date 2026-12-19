@@ -114,6 +114,12 @@ export default function TransferNote() {
           {['sender', 'carrier', 'receiver'].map((k) => (
             <div key={k} className="border-t border-paper-line pt-2 text-paper-muted">
               {t(`transfer.${k}`)}
+              {k === 'carrier' && first.carrier && (
+                <p className="font-medium text-paper-ink">
+                  {first.carrier.name}
+                  {first.carrier.phone ? ` · ${first.carrier.phone}` : ''}
+                </p>
+              )}
             </div>
           ))}
         </div>

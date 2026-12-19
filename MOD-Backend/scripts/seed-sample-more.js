@@ -87,7 +87,8 @@ async function main() {
   await step('Stock transfers to Kayes (2 more, received)', async () => {
     const stock = await prisma.bullion_inventory.findMany({ where: { location_id: BKO, owner_party_id: null, status: 'in_stock' }, orderBy: { id: 'asc' }, take: 2 });
     if (stock.length < 2) throw new Error('not enough stock at Bamako');
-    for (const s of stock) await call(inventory, 'post', '/bullion/stock/transfers', { inventory_ids: [s.id], to_location_id: KYS, remarks: 'Pour le comptoir de Kayes' });
+    const carrier = await prisma.delivery_party.findFirstOrThrow({ where: { kind: 'carrier' } });
+    for (const s of stock) await call(inventory, 'post', '/bullion/stock/transfers', { inventory_ids: [s.id], to_location_id: KYS, carrier_id: carrier.id, remarks: 'Pour le comptoir de Kayes' });
     await approvePending();
     for (const s of stock) {
       const tr = await prisma.bullion_inventory_movement.findFirst({ where: { inventory_id: s.id, movement_type: 'transfer' }, orderBy: { id: 'desc' } });
