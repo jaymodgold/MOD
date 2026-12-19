@@ -47,34 +47,6 @@ let seq = 0;
 /** A picked bar → an editable line row. */
 export const barRow = (bar, reception, extra = {}) => ({ key: `b${bar.id}-${++seq}`, bar: { ...bar, reception }, source: 'declared', rate: '', premium: '', charges: '', ...extra });
 
-/**
- * A bar typed on the invoice itself (purchase, new invoice only): its reception is made when the invoice
- * is saved. `w` and `k` are what is typed (grams, carat); `bar` is rebuilt from them so the usual
- * fine-weight and amount maths apply.
- */
-export function withNewBar(row, patch = {}) {
-  const r = { ...row, ...patch };
-  const w = num(r.w);
-  const k = num(r.k);
-  r.bar = { id: null, line_no: null, declared_gross_weight_g: w == null ? null : r.w, declared_karat: k == null ? null : r.k, declared_purity_pct: k == null ? null : Math.round((k / 24) * 100 * 1000) / 1000, reception: null };
-  return r;
-}
-export const newBarRow = (extra = {}) => withNewBar({ key: `n${++seq}`, newBar: true, w: '', k: '', source: 'declared', rate: '', premium: '', charges: '', ...extra });
-
-/** Typed bar rows that are not usable yet: weight above 0 (3 decimals) and a carat above 0 up to 24 are needed. */
-export const badNewBars = (rows) =>
-  rows.some((r) => r.newBar && (!/^\d+(\.\d{1,3})?$/.test(r.w) || Number(r.w) <= 0 || !/^\d+(\.\d{1,3})?$/.test(r.k) || Number(r.k) <= 0 || Number(r.k) > 24));
-
-/** Typed bar row → the invoice's `new_bars` entry. */
-export const toNewBar = (r, base, fixed) => ({
-  weight_g: r.w,
-  karat: r.k,
-  value_source: 'declared',
-  ...(fixed && { rate_per_g: r.rate || base || null }),
-  premium_per_g: r.premium || null,
-  other_charges: r.charges || null,
-});
-
 /** Saved invoice line → row (keeps the line id so its rate stays). */
 export function rowFromLine(line, bar, base) {
   const rate = line.rate_per_g == null ? '' : String(Number(line.rate_per_g));

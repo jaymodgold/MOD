@@ -194,7 +194,8 @@ export function FormDialog({ open, title, description, onClose, onSubmit, saving
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className={cn('flex max-h-[90svh] flex-col gap-0 p-0', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')}>
-        <form noValidate onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+        {/* A pop-up's submit must not reach a page form it was opened from (the dialog sits inside it in the React tree). */}
+        <form noValidate onSubmit={(e) => (e.stopPropagation(), onSubmit?.(e))} className="flex min-h-0 flex-1 flex-col">
           <DialogHeader className="border-b p-5">
             <DialogTitle className="text-xl">{title}</DialogTitle>
             <DialogDescription className={description ? '' : 'sr-only'}>{description ?? title}</DialogDescription>

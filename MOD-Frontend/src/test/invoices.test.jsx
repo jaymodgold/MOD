@@ -110,106 +110,113 @@ describe('bullion invoices', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('types new bars on the invoice: the reception is made when it is saved', async () => {
-    const calls = setup(accounts, { 'POST /bullion/invoices': (b) => (calls.push(['create', b]), [201, { data: invoice({ created_reception: { id: 8, reception_no: 'BKO-RC-2026-00009' } }) }]) });
+  const received = (extra = {}) => ({ id: 9, reception_no: 'BKO-RC-2026-00009', received_at: '2026-12-19T08:00:00Z', agreed_karat: null, bars: [bar(31), bar(32, { declared_gross_weight_g: '250.5', declared_karat: '21.5' })], ...extra });
+  const withNewReception = (who, calls, draft) =>
+    setup(who, {
+      'POST /bullion/receptions/read-image': (b) => (calls.push(['read', b.getAll('files').map((f) => f.name)]), [200, { data: draft }]),
+      'POST /bullion/invoices/receptions': (b) => (calls.push(['reception', b]), [201, { data: { id: 9, reception_no: 'BKO-RC-2026-00009' } }]),
+      'GET /bullion/invoices/open-bars?party_id=5&metal=gold&location_id=3': () => [200, { data: [...groups, received()] }],
+      'POST /attachments': (b) => (calls.push(['upload', b.get('table_name'), b.get('record_id'), b.get('file').name]), [201, { data: {} }]),
+      'POST /bullion/invoices': (b) => (calls.push(['create', b]), [201, { data: invoice() }]),
+    });
+  const openDialog = async () => {
     renderApp('/bullion/invoices/new');
+    const ue = userEvent.setup();
     await screen.findByRole('heading', { name: 'New purchase' });
-    expect(screen.getByRole('button', { name: 'New bars' })).toBeDisabled();
-    await userEvent.click(screen.getByLabelText('Supplier'));
-    await userEvent.click(await screen.findByRole('option', { name: /Ledger Supplier/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'New bars' }));
-    await userEvent.type(screen.getByLabelText('Base (per fine g)'), '50000');
-    await userEvent.click(screen.getByRole('button', { name: 'Save invoice' }));
+    expect(screen.getByRole('button', { name: 'New reception' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add reception' })).toBeDisabled();
+    await ue.click(screen.getByLabelText('Supplier'));
+    await ue.click(await screen.findByRole('option', { name: /Ledger Supplier/ }));
+    await ue.click(screen.getByRole('button', { name: 'New reception' }));
+    return { ue, dialog: await screen.findByRole('dialog') };
+  };
+
+  it('New reception: type the bars, Create reception makes it at once and its bars come onto the invoice', async () => {
+    const calls = [];
+    withNewReception(accounts, calls, {});
+    const { ue, dialog } = await openDialog();
+    // a bar needs its carat: the price needs a purity
+    await ue.type(within(dialog).getByLabelText('Weight (g) Barre 1'), '500');
+    await ue.click(within(dialog).getByRole('button', { name: 'Create reception' }));
     await new Promise((r) => setTimeout(r, 100));
-    expect(calls).toHaveLength(0); // an empty new bar is refused before sending
-    await userEvent.type(screen.getByLabelText('Weight g of new bar 1'), '500');
-    await userEvent.type(screen.getByLabelText('Carat of new bar 1'), '22{Enter}'); // Enter adds the next row
-    expect(screen.getByLabelText('Weight g of new bar 2')).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Weight g of new bar 2'), '250.5');
-    await userEvent.type(screen.getByLabelText('Carat of new bar 2'), '21.5');
-    expect(screen.getByText('458.335')).toBeInTheDocument(); // 500 g at 22 K
-    await userEvent.click(screen.getByRole('button', { name: 'Save invoice' }));
-    await waitFor(() => expect(calls).toHaveLength(1));
-    const body = calls[0][1];
-    expect(body.lines).toEqual([]);
-    expect(body.new_bars).toEqual([
-      { weight_g: '500', karat: '22', value_source: 'declared', rate_per_g: '50000', premium_per_g: null, other_charges: null },
-      { weight_g: '250.5', karat: '21.5', value_source: 'declared', rate_per_g: '50000', premium_per_g: null, other_charges: null },
-    ]);
-    expect(await screen.findByRole('heading', { name: 'BKO-PI-2026-00001' })).toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+    await ue.type(within(dialog).getByLabelText('Agreed carat'), '22'); // fills the empty carats
+    expect(within(dialog).getByLabelText('Carat Barre 1')).toHaveValue('22');
+    await ue.click(within(dialog).getByRole('button', { name: 'Add bar' }));
+    await ue.type(within(dialog).getByLabelText('Weight (g) Barre 2'), '250.5');
+    await ue.clear(within(dialog).getByLabelText('Carat Barre 2'));
+    await ue.type(within(dialog).getByLabelText('Carat Barre 2'), '21.5');
+    await ue.click(within(dialog).getByRole('button', { name: 'Create reception' }));
+    await waitFor(() => expect(calls).toContainEqual(['reception', { party_id: 5, metal: 'gold', bars: [{ weight_g: '500', karat: '22' }, { weight_g: '250.5', karat: '21.5' }] }]));
+    // the bars are on the invoice as received bars of the new reception
+    expect(await screen.findByText('BKO-RC-2026-00009 · Barre 31')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await ue.type(screen.getByLabelText('Base (per fine g)'), '50000');
+    await ue.click(screen.getByRole('button', { name: 'Save invoice' }));
+    await waitFor(() => expect(calls.find((c) => c[0] === 'create')).toBeTruthy());
+    const body = calls.find((c) => c[0] === 'create')[1];
+    expect(body.lines.map((l) => l.reception_item_id)).toEqual([31, 32]);
+    expect(body).not.toHaveProperty('new_bars');
   });
 
-  describe('bars read from files', () => {
-    const slip = () => new File([new Uint8Array(50)], 'slip.png', { type: 'image/png' });
-    const readWith = async (calls, pieces) => {
-      renderApp('/bullion/invoices/new');
-      const ue = userEvent.setup();
-      await screen.findByRole('heading', { name: 'New purchase' });
-      expect(screen.getByRole('button', { name: 'Read from files' })).toBeDisabled();
-      await ue.click(screen.getByLabelText('Supplier'));
-      await ue.click(await screen.findByRole('option', { name: /Ledger Supplier/ }));
-      await ue.click(screen.getByRole('button', { name: 'Read from files' }));
-      await ue.upload(await screen.findByLabelText('Choose images'), slip());
-      await ue.click(screen.getByRole('button', { name: 'Read the images' }));
-      await waitFor(() => expect(calls[0]).toEqual(['read', ['slip.png']]));
-      return { ue, dialog: await screen.findByRole('dialog'), pieces };
-    };
+  it('New reception: Create from image fills the bars, the files are attached to the reception', async () => {
+    const calls = [];
+    withNewReception(accounts, calls, { pieces: [{ weight: '500', karat: '22', uncertain: false }, { weight: '250.5', karat: '21.5', uncertain: true }], stated_total_weight_g: null, warnings: [{ code: 'X', message: 'Check the weights.' }] });
+    const { ue, dialog } = await openDialog();
+    await ue.click(within(dialog).getByRole('button', { name: /Create from image/ }));
+    await ue.upload(await screen.findByLabelText('Choose images'), new File([new Uint8Array(50)], 'slip.png', { type: 'image/png' }));
+    await ue.click(screen.getByRole('button', { name: 'Read the images' }));
+    await waitFor(() => expect(calls[0]).toEqual(['read', ['slip.png']]));
+    await ue.click(within(screen.getAllByRole('dialog').at(-1)).getByRole('button', { name: 'Fill the bars' }));
+    // nothing is created by reading: the bars fill the pop-up to check, with the doubts shown
+    expect(calls.some((c) => c[0] === 'reception')).toBe(false);
+    expect(within(screen.getByRole('dialog')).getByLabelText('Weight (g) Barre 1')).toHaveValue('500');
+    expect(screen.getByText('Check the weights.')).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: 'Check this bar' })).toHaveLength(1);
+    await ue.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create reception' }));
+    await waitFor(() => expect(calls).toContainEqual(['upload', 'bullion_reception', '9', 'slip.png']));
+    expect(calls).toContainEqual(['reception', { party_id: 5, metal: 'gold', bars: [{ weight_g: '500', karat: '22' }, { weight_g: '250.5', karat: '21.5' }] }]);
+    expect(await screen.findByText('BKO-RC-2026-00009 · Barre 32')).toBeInTheDocument();
+  });
 
-    it('creates the reception at once when every bar has a weight and a carat, attaches the files and puts the bars on the invoice', async () => {
-      const calls = setup(accounts, {
-        'POST /bullion/receptions/read-image': (b) => (calls.push(['read', b.getAll('files').map((f) => f.name)]), [200, { data: { pieces: [{ weight: '500', karat: '22', uncertain: false }, { weight: '250.5', karat: '21.5', uncertain: true }], stated_total_weight_g: null, warnings: [{ code: 'X', message: 'Check the weights.' }] } }]),
-        'POST /bullion/invoices/receptions': (b) => (calls.push(['reception', b]), [201, { data: { id: 9, reception_no: 'BKO-RC-2026-00009' } }]),
-        'GET /bullion/invoices/open-bars?party_id=5&metal=gold&location_id=3': () => [200, { data: [...groups, { id: 9, reception_no: 'BKO-RC-2026-00009', received_at: '2026-12-19T08:00:00Z', agreed_karat: null, bars: [bar(31), bar(32, { declared_gross_weight_g: '250.5', declared_karat: '21.5' })] }] }],
-        'POST /attachments': (b) => (calls.push(['upload', b.get('table_name'), b.get('record_id'), b.get('file').name]), [201, { data: {} }]),
-        'POST /bullion/invoices': (b) => (calls.push(['create', b]), [201, { data: invoice() }]),
-      });
-      const { ue, dialog } = await readWith(calls);
-      await ue.click(within(dialog).getByRole('button', { name: 'Create the reception' }));
-      await waitFor(() => expect(calls).toContainEqual(['reception', { party_id: 5, metal: 'gold', bars: [{ weight_g: '500', karat: '22' }, { weight_g: '250.5', karat: '21.5' }] }]));
-      await waitFor(() => expect(calls).toContainEqual(['upload', 'bullion_reception', '9', 'slip.png']));
-      // the new bars are on the invoice as received bars of the new reception, not as typed rows
-      expect(await screen.findByText('BKO-RC-2026-00009 · Barre 31')).toBeInTheDocument();
-      expect(screen.queryByLabelText('Weight g of new bar 1')).toBeNull();
-      expect(screen.getByText('Check the weights.')).toBeInTheDocument();
-      await ue.type(screen.getByLabelText('Base (per fine g)'), '50000');
-      await ue.click(screen.getByRole('button', { name: 'Save invoice' }));
-      await waitFor(() => expect(calls.find((c) => c[0] === 'create')).toBeTruthy());
-      const body = calls.find((c) => c[0] === 'create')[1];
-      expect(body.lines.map((l) => l.reception_item_id)).toEqual([31, 32]);
-      expect(body).not.toHaveProperty('new_bars');
-    });
-
-    it('a bar without a carat is not made into a reception yet: it fills new bar rows to complete, files follow the invoice', async () => {
-      const calls = setup(accounts, {
-        'POST /bullion/receptions/read-image': (b) => (calls.push(['read', b.getAll('files').map((f) => f.name)]), [200, { data: { pieces: [{ weight: '500', karat: '22', uncertain: false }, { weight: '250.5', karat: null, uncertain: true }], stated_total_weight_g: null, warnings: [] } }]),
-        'POST /attachments': (b) => (calls.push(['upload', b.get('table_name'), b.get('record_id'), b.get('file').name]), [201, { data: {} }]),
-        'POST /bullion/invoices': (b) => (calls.push(['create', b]), [201, { data: invoice({ created_reception: { id: 8, reception_no: 'BKO-RC-2026-00009' } }) }]),
-      });
-      const { ue, dialog } = await readWith(calls);
-      expect(within(dialog).queryByRole('button', { name: 'Create the reception' })).toBeNull();
-      await ue.click(within(dialog).getByRole('button', { name: 'Fill the bars' }));
-      expect(screen.getByLabelText('Weight g of new bar 1')).toHaveValue('500');
-      expect(screen.getByLabelText('Carat of new bar 2')).toHaveValue('');
-      expect(calls.some((c) => c[0] === 'create' || c[0] === 'reception')).toBe(false);
-      await ue.type(screen.getByLabelText('Carat of new bar 2'), '21.5');
-      await ue.type(screen.getByLabelText('Base (per fine g)'), '50000');
-      await ue.click(screen.getByRole('button', { name: 'Save invoice' }));
-      await waitFor(() => expect(calls).toContainEqual(['upload', 'bullion_reception', '8', 'slip.png']));
-      expect(calls.find((c) => c[0] === 'create')[1].new_bars).toHaveLength(2);
-    });
+  it('prices per gram, per ounce or per any weight type of Setup: the invoice keeps the rate per gram', async () => {
+    const calls = setup(accounts, { 'GET /weight-types?status=active&page_size=200': () => [200, { total: 2, data: [{ id: 4, name: 'Ounce', weight_g: '31.1035', is_active: true }, { id: 5, name: '100 g bar', weight_g: '100', is_active: true }] }] });
+    renderApp('/bullion/invoices/new');
+    const ue = userEvent.setup();
+    await screen.findByRole('heading', { name: 'New purchase' });
+    await ue.click(screen.getByLabelText('Supplier'));
+    await ue.click(await screen.findByRole('option', { name: /Ledger Supplier/ }));
+    await ue.click(screen.getByRole('button', { name: 'Add reception' }));
+    const dialog = await screen.findByRole('dialog');
+    await ue.click(await within(dialog).findByRole('checkbox', { name: 'Tick all of BKO-RC-2026-00002' }));
+    await ue.click(within(dialog).getByRole('button', { name: /Add 1 bar/ }));
+    await ue.click(await screen.findByRole('combobox', { name: 'Rate for' }));
+    await ue.click(await screen.findByRole('option', { name: '100 g bar (100 g)' }));
+    await ue.type(screen.getByLabelText('Base (per fine g)'), '5000000');
+    expect(screen.getByText('= 50000 per gram')).toBeInTheDocument();
+    // going back to gram turns the typed rate into the per-gram rate
+    await ue.click(screen.getByRole('combobox', { name: 'Rate for' }));
+    await ue.click(await screen.findByRole('option', { name: 'gram' }));
+    expect(screen.getByLabelText('Base (per fine g)')).toHaveValue('50000');
+    await ue.click(screen.getByRole('combobox', { name: 'Rate for' }));
+    await ue.click(await screen.findByRole('option', { name: 'Ounce (31.1035 g)' }));
+    expect(screen.getByLabelText('Base (per fine g)')).toHaveValue('1555175'); // 50,000 x 31.1035
+    await ue.click(screen.getByRole('button', { name: 'Save invoice' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0][1].lines[0].rate_per_g).toBe('50000');
   });
 
   it('makes a purchase from bars of two receptions at one base', async () => {
     const calls = setup();
     renderApp('/bullion/invoices/new');
     await screen.findByRole('heading', { name: 'New purchase' });
-    expect(screen.getByRole('button', { name: 'Add bars' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add reception' })).toBeDisabled();
     await userEvent.click(screen.getByLabelText('Supplier'));
     await userEvent.click(await screen.findByRole('option', { name: /Ledger Supplier/ }));
     // there is no agent box: the agent is the supplier's own, shown under the supplier
     expect(screen.queryByLabelText('Agent')).toBeNull();
     expect(screen.getByText('No agent: direct (an agent is linked in Suppliers & customers)')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Add bars' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add reception' }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(await within(dialog).findByRole('checkbox', { name: 'Tick all of BKO-RC-2026-00001' }));
     await userEvent.click(within(dialog).getByRole('button', { name: /BKO-RC-2026-00002/ }));

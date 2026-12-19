@@ -19,11 +19,11 @@ import { applyServerErrors } from '@/lib/form';
 import { grams, money, toLocalInput } from '@/lib/format';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
-import { ImageReadDialog } from '../reception/image-read-dialog';
+import { NewReceptionDialog } from './new-reception';
 import { BarPicker } from './picker';
 import { RateInput } from './rate-input';
 import { StockPicker } from './stock-picker';
-import { DEC2, DEC4, badNewBars, barRow, karatOf, lineAmount, newBarRow, rowFine, rowFromLine, stockRow, stockRowFromLine, toLine, toNewBar, toStockLine, totals, withNewBar } from './lines';
+import { DEC2, DEC4, barRow, karatOf, lineAmount, rowFine, rowFromLine, stockRow, stockRowFromLine, toLine, toStockLine, totals } from './lines';
 
 // New / edit purchase or sale invoice (B3.2, sales B3.3), a full page. A sale takes company stock
 // (stock picker) at the sell rate and adds its fees; the rest works like a purchase.
@@ -55,35 +55,22 @@ function Pick({ id, value, onChange, options, placeholder, disabled, invalid }) 
   );
 }
 
-function BarLine({ row, i, n, fixed, base, currency, onChange, onRemove, onEnter }) {
+function BarLine({ row, i, fixed, base, currency, onChange, onRemove }) {
   const { t } = useTranslation();
   const [more, setMore] = useState(!!(row.rate || row.premium || row.charges || row.source === 'lab'));
   const b = row.bar;
   const st = row.stock;
   const fine = rowFine(row);
   const amount = fixed ? lineAmount(row, base) : null;
-  const typed = !!row.newBar; // a bar typed here: its reception is made with the invoice
-  const ref = typed ? t('invoices.newBarRef', { n }) : st ? st.stock_code : `${b.reception.reception_no} · ${t('bars.ref', { n: b.line_no })}`;
-  const typeNew = (f) => (e) => onChange(withNewBar(row, { [f]: e.target.value.replace(',', '.') }));
+  const ref = st ? st.stock_code : `${b.reception.reception_no} · ${t('bars.ref', { n: b.line_no })}`;
   const set = (f) => (e) => onChange({ ...row, [f]: e.target.value.replace(',', '.') });
   return (
     <>
       <tr className="align-top">
-        <td className="px-3 py-2 whitespace-nowrap">
-          {ref}
-          {row.check && <span className="ml-1 text-amber-700" role="img" aria-label={t('aiRead.check')}>⚠</span>}
-        </td>
-        <td className="px-3 py-2 text-right tabular-nums">
-          {typed ? (
-            <Input aria-label={t('invoices.newBarWeight', { n })} className="ml-auto h-8 w-28 text-right tabular-nums" inputMode="decimal" value={row.w} onChange={typeNew('w')} />
-          ) : (
-            grams(st ? st.net_weight_g : b.declared_gross_weight_g)
-          )}
-        </td>
+        <td className="px-3 py-2 whitespace-nowrap">{ref}</td>
+        <td className="px-3 py-2 text-right tabular-nums">{grams(st ? st.net_weight_g : b.declared_gross_weight_g)}</td>
         <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
-          {typed ? (
-            <Input aria-label={t('invoices.newBarCarat', { n })} className="ml-auto h-8 w-20 text-right tabular-nums" inputMode="decimal" value={row.k} onChange={typeNew('k')} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), onEnter?.())} />
-          ) : st ? (st.purity_pct == null ? '—' : `${karatOf(st.purity_pct)} K`) : b.declared_karat == null ? '—' : `${Number(b.declared_karat)} K`}
+          {st ? (st.purity_pct == null ? '—' : `${karatOf(st.purity_pct)} K`) : b.declared_karat == null ? '—' : `${Number(b.declared_karat)} K`}
           {b?.lab && <span className="text-muted-foreground"> → {karatOf(b.lab.purity_pct)} K</span>}
         </td>
         <td className="px-3 py-2 text-right tabular-nums">{fine == null ? '—' : grams(fine)}</td>
@@ -101,7 +88,7 @@ function BarLine({ row, i, n, fixed, base, currency, onChange, onRemove, onEnter
         <tr className="bg-muted/20">
           <td colSpan={fixed ? 6 : 5} className="px-3 py-2">
             <div className="grid gap-3 sm:grid-cols-4">
-              {!st && !typed && (
+              {!st && (
               <Field id={`src-${row.key}`} label={t('invoices.source')}>
                 <Pick
                   id={`src-${row.key}`}
@@ -147,9 +134,8 @@ function InvoiceForm() {
   const [fees, setFees] = useState([]);
   const [picking, setPicking] = useState(false);
   const [loaded, setLoaded] = useState(isNew);
-  // Bars read from photos or PDFs (new purchase): the files are kept with the reception made by the invoice.
-  const [reading, setReading] = useState(false);
-  const [readFiles, setReadFiles] = useState([]);
+  // New reception (purchase): a reception made on the spot, its bars come onto the invoice.
+  const [creating, setCreating] = useState(false);
   const [ai, setAi] = useState(null);
 
   const existing = useQuery({ queryKey: ['invoices', 'one', id], queryFn: async () => (await api(`/bullion/invoices/${id}`)).data, enabled: !isNew });
@@ -213,35 +199,22 @@ function InvoiceForm() {
   const save = useMutation({
     meta: { silent: true },
     mutationFn: (v) => {
-      const newBars = rows.filter((r) => r.newBar);
       const lines = [
-        ...rows.filter((r) => !r.newBar).map((r) => (sale ? toStockLine(r, v.metal, v.base, fixed) : toLine(r, v.metal, v.base, fixed))),
+        ...rows.map((r) => (sale ? toStockLine(r, v.metal, v.base, fixed) : toLine(r, v.metal, v.base, fixed))),
         ...fees.map((f) => ({ ...(f.id && { id: f.id }), line_type: 'service', description: f.description.trim(), amount: f.amount })),
       ];
       const header = {
         party_id: Number(v.party_id), currency_code: v.currency_code || undefined,
         invoice_date: v.invoice_date || undefined, discount_amount: orNull(v.discount_amount), other_charges: orNull(v.other_charges),
         remarks: orNull(v.remarks), lines,
-        ...(newBars.length && { new_bars: newBars.map((r) => toNewBar(r, v.base, fixed)) }),
         ...(fixed ? (sale ? {} : { lab_engagement: v.lab_engagement }) : { margin_pct: orNull(v.margin_pct), provisional_rate_per_g: orNull(v.provisional_rate_per_g) }),
       };
       if (!isNew) return api(`/bullion/invoices/${id}`, { method: 'PUT', body: header });
-      return api('/bullion/invoices', { method: 'POST', body: { ...header, invoice_type: sale ? 'sale' : 'purchase', metal: v.metal, pricing_type: v.pricing_type, ...(allOffices && { location_id: Number(v.location_id) }) } }).then(async (res) => {
-        // The loaded files of bars that were completed on the form go with the reception the invoice made.
-        for (const f of readFiles) {
-          const body = new FormData();
-          body.append('table_name', res.data.created_reception ? 'bullion_reception' : 'bullion_invoice');
-          body.append('record_id', String(res.data.created_reception ? res.data.created_reception.id : res.data.id));
-          body.append('file', f);
-          await api('/attachments', { method: 'POST', body }).catch(() => toast.error(t('reception.fileFailed', { name: f.name })));
-        }
-        return res;
-      });
+      return api('/bullion/invoices', { method: 'POST', body: { ...header, invoice_type: sale ? 'sale' : 'purchase', metal: v.metal, pricing_type: v.pricing_type, ...(allOffices && { location_id: Number(v.location_id) }) } });
     },
     onSuccess: (res) => {
       if (res.pending_approval) toast.info(t('invoices.editPending'));
       else toast.success(isNew ? t('invoices.created', { no: res.data.invoice_no }) : t('setup.saved'));
-      if (res.data?.created_reception) toast.info(t('invoices.receptionCreated', { no: res.data.created_reception.reception_no }));
       qc.invalidateQueries({ queryKey: ['invoices'] });
       qc.invalidateQueries({ queryKey: ['receptions'] });
       navigate(`/bullion/invoices/${res.data.id}`);
@@ -250,38 +223,6 @@ function InvoiceForm() {
       if (e.fields?.length) applyServerErrors(e, setError);
       toast.error(e.message);
     },
-  });
-
-  // Bars read from files whose weight and carat are all there: the reception is made at once (files attached),
-  // and its bars come onto the invoice like any received bar.
-  const complete = (d) => d.pieces.length > 0 && d.pieces.every((p) => p.weight && p.karat);
-  const makeReception = useMutation({
-    meta: { silent: true },
-    mutationFn: async ({ draft: d, files }) => {
-      const rec = (
-        await api('/bullion/invoices/receptions', {
-          method: 'POST',
-          body: { ...(allOffices && { location_id: Number(officeId) }), metal, party_id: Number(partyId), bars: d.pieces.map((p) => ({ weight_g: String(p.weight), karat: String(p.karat) })) },
-        })
-      ).data;
-      for (const f of files) {
-        const body = new FormData();
-        body.append('table_name', 'bullion_reception');
-        body.append('record_id', String(rec.id));
-        body.append('file', f);
-        await api('/attachments', { method: 'POST', body }).catch(() => toast.error(t('reception.fileFailed', { name: f.name })));
-      }
-      const open = (await api(`/bullion/invoices/open-bars?party_id=${partyId}&metal=${metal}&location_id=${officeId}`)).data;
-      return { rec, group: open.find((g) => g.id === rec.id) };
-    },
-    onSuccess: ({ rec, group }, { draft: d }) => {
-      toast.success(t('invoices.receptionMade', { no: rec.reception_no, count: group?.bars.length ?? 0 }));
-      if (group) setRows((rs) => [...rs, ...group.bars.map((b) => barRow(b, group))]);
-      setAi({ warnings: d.warnings });
-      qc.invalidateQueries({ queryKey: ['receptions'] });
-      setReading(false);
-    },
-    onError: (e) => toast.error(e.message),
   });
 
   if (!isNew && (!loaded || existing.isPending)) return <Skeleton className="h-60" />;
@@ -295,20 +236,8 @@ function InvoiceForm() {
   if (inv && !partyOptions.some((o) => o.value === String(inv.party.id))) partyOptions.push({ value: String(inv.party.id), label: inv.party.name });
   const pickerReady = (sale || !!partyId) && !!officeId;
 
-  // Bars that are not complete fill new bar rows (empty ones are replaced); the user completes and checks
-  // them, nothing is saved yet.
-  const applyDraft = (d, sentFiles) => {
-    if (complete(d)) return makeReception.mutate({ draft: d, files: sentFiles });
-    const kept = rows.filter((r) => !(r.newBar && !r.w && !r.k));
-    setRows([...kept, ...d.pieces.map((p) => newBarRow({ w: p.weight ?? '', k: p.karat ?? '', check: p.uncertain }))]);
-    setReadFiles((f) => [...f, ...sentFiles]);
-    setAi({ warnings: d.warnings });
-    setReading(false);
-  };
-
   const submit = handleSubmit((v) => {
     if (!rows.length && !fees.length) return toast.error(t('invoices.needLine'));
-    if (badNewBars(rows)) return toast.error(t('invoices.fixNewBars'));
     if (rows.some((r) => [r.rate, r.premium].some((x) => x && !DEC4.test(x)) || (r.charges && !DEC2.test(r.charges)))) return toast.error(t('invoices.fixMore'));
     if (fees.some((f) => !f.description.trim() || !DEC2.test(f.amount) || Number(f.amount) < 0)) return toast.error(t('invoices.fixFees'));
     save.mutate(v);
@@ -392,17 +321,12 @@ function InvoiceForm() {
               <h2 className="text-base font-semibold">{sale ? t('invoices.stockTitle') : t('bars.title')}</h2>
               <div className="flex flex-wrap gap-2">
                 {!sale && isNew && (
-                  <>
-                    <Button type="button" variant="outline" disabled={!pickerReady} onClick={() => setReading(true)}>
-                      <Sparkles /> {t('invoices.readFiles')}
-                    </Button>
-                    <Button type="button" variant="outline" disabled={!pickerReady} onClick={() => setRows([...rows, newBarRow()])}>
-                      <Plus /> {t('invoices.newBars')}
-                    </Button>
-                  </>
+                  <Button type="button" variant="outline" disabled={!pickerReady} onClick={() => setCreating(true)}>
+                    <Plus /> {t('invoices.newReception')}
+                  </Button>
                 )}
                 <Button type="button" variant="outline" disabled={!pickerReady} onClick={() => setPicking(true)}>
-                  <Plus /> {sale ? t('invoices.addStock') : t('invoices.addBars')}
+                  <Plus /> {sale ? t('invoices.addStock') : t('invoices.addReception')}
                 </Button>
               </div>
             </div>
@@ -443,7 +367,7 @@ function InvoiceForm() {
                 </thead>
                 <tbody className="divide-y">
                   {rows.map((r, i) => (
-                    <BarLine key={r.key} row={r} i={i} n={rows.slice(0, i + 1).filter((x) => x.newBar).length} onEnter={i === rows.length - 1 && r.newBar ? () => setRows([...rows, newBarRow()]) : undefined} fixed={fixed} base={base} currency={shownCurrency} onChange={(n) => setRows(rows.map((x) => (x.key === r.key ? n : x)))} onRemove={() => setRows(rows.filter((x) => x.key !== r.key))} />
+                    <BarLine key={r.key} row={r} i={i} fixed={fixed} base={base} currency={shownCurrency} onChange={(n) => setRows(rows.map((x) => (x.key === r.key ? n : x)))} onRemove={() => setRows(rows.filter((x) => x.key !== r.key))} />
                   ))}
                   {!rows.length && (
                     <tr>
@@ -510,7 +434,20 @@ function InvoiceForm() {
         </aside>
       </div>
 
-      {reading && <ImageReadDialog onApply={applyDraft} onClose={() => setReading(false)} applying={makeReception.isPending} applyLabel={(d) => (complete(d) ? t('invoices.createReception') : t('aiRead.fill'))} />}
+      {creating && (
+        <NewReceptionDialog
+          party={{ id: partyId, name: partyOptions.find((o) => o.value === partyId)?.label ?? '' }}
+          metal={metal}
+          officeId={officeId}
+          allOffices={allOffices}
+          onClose={() => setCreating(false)}
+          onCreated={({ group, warnings }) => {
+            setRows((rs) => [...rs, ...group.bars.map((b) => barRow(b, group))]);
+            setAi(warnings?.length ? { warnings } : null);
+            setCreating(false);
+          }}
+        />
+      )}
       <StockPicker
         open={sale && picking}
         onClose={() => setPicking(false)}
