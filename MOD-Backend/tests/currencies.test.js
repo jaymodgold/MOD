@@ -181,6 +181,16 @@ describe('currency fields, divide mode and the rate range (B26)', () => {
     assert.equal(none.status, 400);
   });
 
+  test('divide mode keeps 18 decimals, so a big amount converts to the cent', async () => {
+    const res = await admin.post('/api/exchange-rates').send({ currency_code: 'FCF', typed_rate: '165', effective_at: '2026-12-11T08:30:00Z' });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.data.rate_to_base, '0.006060606060606061');
+    // 100,000,000 units at 165 = 606,060.606... in the base currency; 8 decimals gave 606,061.00
+    const lookup = (await admin.get('/api/exchange-rates/lookup').query({ currency_code: 'FCF', at: '2026-12-11T08:45:00Z' })).body.data;
+    assert.equal((Number(lookup.rate_to_base) * 100000000).toFixed(2), '606060.61');
+    await admin.delete(`/api/exchange-rates/${res.body.data.id}`);
+  });
+
   test('a rate outside the range waits for Finance and is not used until approved', async () => {
     finance = await t.login(await t.user({ roles: [['FINANCE_MANAGER', 'all']] }));
     const res = await admin.post('/api/exchange-rates').send({ currency_code: 'FCF', typed_rate: '180', effective_at: '2026-12-11T10:00:00Z' });
@@ -194,7 +204,7 @@ describe('currency fields, divide mode and the rate range (B26)', () => {
     assert.ok(waiting, 'Finance sees the request');
     assert.equal((await finance.post(`/api/approvals/${waiting.id}/decision`).send({ decision: 'approve' })).status, 200);
     assert.equal((await admin.get(`/api/exchange-rates/${res.body.data.id}`)).body.data.approval_status, 'approved');
-    assert.equal((await admin.get('/api/exchange-rates/lookup').query({ currency_code: 'FCF', at })).body.data.rate_to_base, '0.00555556');
+    assert.equal((await admin.get('/api/exchange-rates/lookup').query({ currency_code: 'FCF', at })).body.data.rate_to_base, '0.005555555555555556');
   });
 
   test('a rejected rate is never used; a multiply currency checks the rate as typed', async () => {

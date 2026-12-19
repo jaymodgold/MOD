@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/prisma.js';
 import { env } from '../../../config/env.js';
 import { diff, writeAudit } from '../../../utils/audit.js';
@@ -173,8 +174,7 @@ export const typedRateOf = (currency, rate_to_base) =>
 
 function toRateToBase(currency, data) {
   if (data.typed_rate === undefined) return data.rate_to_base;
-  const typed = Number(data.typed_rate);
-  return (currency.rate_mode === 'divide' ? 1 / typed : typed).toFixed(8);
+  return (currency.rate_mode === 'divide' ? new Prisma.Decimal(1).div(data.typed_rate) : new Prisma.Decimal(data.typed_rate)).toDecimalPlaces(18).toFixed();
 }
 
 function outOfRange(currency, rate_to_base) {

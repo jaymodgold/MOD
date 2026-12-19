@@ -48,7 +48,7 @@ async function exchangeRate(tx, from, to, at, typed, partyId) {
   if (a.rate_to_base == null || b.rate_to_base == null) {
     throw badRequest('EXCHANGE_RATE_REQUIRED', `No ${from}/${to} rate for this party or for the day; enter the exchange rate.`);
   }
-  return D(a.rate_to_base).div(b.rate_to_base).toDecimalPlaces(8);
+  return D(a.rate_to_base).div(b.rate_to_base).toDecimalPlaces(18);
 }
 
 /** Open room on an invoice: up to its total when known, else up to its payment limit. */
