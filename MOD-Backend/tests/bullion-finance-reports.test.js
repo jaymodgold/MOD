@@ -112,3 +112,19 @@ describe('audit log', () => {
     assert.equal((await accounts.get('/api/bullion/reports/audit-log')).status, 403);
   });
 });
+
+describe('commission in profit and losses', () => {
+  test("is filed under the invoice's currency, which is the one the amount is in (also when the agent's own currency differs)", async () => {
+    const party = (await admin.post('/api/parties').send({ party_type: 'both', entity_type: 'company', name: 'Commission Party' })).body.data;
+    const agentUsd = await t.prisma.agent.create({ data: { agent_code: 'AG-USD', name: 'Dollar Agent', commission_currency: 'USD' } });
+    const day = new Date('2027-01-05T10:00:00Z');
+    await t.prisma.bullion_invoice.create({
+      data: { invoice_no: 'BKO-PI-C1', invoice_date: day, party_id: party.id, location_id: bko.id, currency_code: 'XOF', metal: 'gold', invoice_type: 'purchase', pricing_type: 'fixed', status: 'final', total_fine_weight_g: '10', sub_total: '1000', total_amount: '1000', agent_id: agentUsd.id, commission_amount: '77' },
+    });
+    const res = await finance.get('/api/bullion/reports/profit-loss').query({ from: '2027-01-01T00:00:00Z', to: '2027-01-31T23:59:59Z' });
+    assert.equal(res.status, 200);
+    const currencies = res.body.data.currencies.map((c) => c.currency);
+    assert.deepEqual(currencies, ['XOF'], 'nothing is filed under the agent\'s USD');
+    assert.equal(res.body.data.currencies[0].lines.commission, '-77');
+  });
+});

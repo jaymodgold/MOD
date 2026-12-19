@@ -457,7 +457,8 @@ Full accounting (chart of accounts, journals) is not included.
 - (Decided 2026-12-12, B13.) Bullion profit and losses, per currency (never converted):
   trading profit = final sales' metal value minus the cost of the stock pieces sold (sales still
   provisional, or with a piece of unknown cost, are shown as "not yet valued", not guessed); plus
-  fees charged, approved swap charges, minus agent commission, refinery fee invoices and the
+  fees charged, approved swap charges, minus agent commission (in the invoice's currency, as the
+  ledger posts it, 2026-12-19), refinery fee invoices and the
   value of refining weight loss (loss fine g × the inputs' cost per fine g). Compared with the
   period of the same length before. Finance Manager and Admin only.
 - Daily closing (one office, one day; Accounts, Finance, Admin): each account's opening, in, out

@@ -9,7 +9,7 @@
 // - swap: approved swap charges by swap date (positive = the party owes us). Net-position charges
 //   have no invoice and so no office: they count only for users of all offices, with no office
 //   filter.
-// - commission: agent commission of final invoices (expense, agent's commission currency).
+// - commission: agent commission of final invoices (expense, in the invoice's currency).
 // - refining fees: fee invoices linked to refining jobs completed in the period (expense).
 // - weight loss: loss fine g of jobs completed in the period × their inputs' cost per fine g.
 import { prisma } from '../../../config/prisma.js';
@@ -59,14 +59,14 @@ export async function profitLoss(user, { from, to, location_id }) {
     where: { ...where, invoice_date: between(from, to), status: { not: 'cancelled' }, metal: { not: null } },
     select: {
       invoice_type: true, invoice_date: true, currency_code: true, status: true, sub_total: true, total_fine_weight_g: true, commission_amount: true,
-      agent: { select: { commission_currency: true } },
       bullion_invoice_item: { select: { line_type: true, amount: true, inventory_id: true, bullion_inventory: { select: { cost_amount: true, cost_currency_code: true } } } },
     },
   });
   for (const inv of invoices) {
     const fees = inv.bullion_invoice_item.filter((l) => l.line_type === 'service').reduce((t, l) => t.plus(l.amount ?? 0), D(0));
     if (!fees.isZero()) add(inv.currency_code, inv.invoice_date, 'fees', fees);
-    if (inv.status === 'final' && inv.commission_amount != null) add(inv.agent?.commission_currency ?? inv.currency_code, inv.invoice_date, 'commission', D(inv.commission_amount).neg());
+    // The commission amount is in the invoice's currency (the ledger posts it there too), whatever currency the agent's own rate is in.
+    if (inv.status === 'final' && inv.commission_amount != null) add(inv.currency_code, inv.invoice_date, 'commission', D(inv.commission_amount).neg());
     if (inv.invoice_type !== 'sale') continue;
     const metalLines = inv.bullion_invoice_item.filter((l) => l.line_type !== 'service');
     const costKnown = metalLines.length > 0 && metalLines.every((l) => l.bullion_inventory?.cost_amount != null && l.bullion_inventory.cost_currency_code === inv.currency_code);
