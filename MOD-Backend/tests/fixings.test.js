@@ -460,3 +460,43 @@ describe('per-bar charges on an unfixed invoice', () => {
     assert.equal(costs.reduce((x, y) => x + y, 0).toFixed(2), Number(done.sub_total).toFixed(2));
   });
 });
+
+describe('the invoice header (discount, other charges) in stock cost and profit', () => {
+  const costOf = async (itemId) => Number((await t.prisma.bullion_inventory.findFirst({ where: { reception_item_id: itemId, item_type: { not: 'sample' } } })).cost_amount);
+
+  test('a purchase discount lowers and other charges raise the stock cost, spread over the pieces; fees stay out', async () => {
+    const p = await newParty('Header Cost Co');
+    const r = (await admin.post('/api/bullion/receptions').send({ location_id: bko.id, metal: 'gold', entry_type: 'purchase', party_id: p.id, received_at: at('05', '08'), items: [{ item_type: 'bar', declared_gross_weight_g: '100', declared_karat: '24' }, { item_type: 'bar', declared_gross_weight_g: '300', declared_karat: '24' }] })).body.data;
+    const res = await accounts.post('/api/bullion/invoices').send({
+      location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'fixed', invoice_date: at('06', '10'), party_id: p.id, lab_engagement: false,
+      discount_amount: '10000', other_charges: '2500',
+      lines: [...r.items.map((i) => ({ line_type: 'gold', reception_item_id: i.id, rate_per_g: '50000' })), { line_type: 'service', description: 'Assay', amount: '4000' }],
+    });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const inv = res.body.data;
+    assert.equal(inv.total_amount, String(20000000 - 4000 - 10000 + 2500));
+    const costs = [await costOf(r.items[0].id), await costOf(r.items[1].id)];
+    // Metal 20,000,000; discount -10,000 and other charges +2,500 spread by cost (1:3); the 4,000 fee is not cost.
+    assert.deepEqual(costs, [5000000 - 1875, 15000000 - 5625]);
+    assert.equal(costs[0] + costs[1], 20000000 - 10000 + 2500);
+  });
+
+  test('an unfixed purchase fully fixed: the same, and a sale discount lowers the trading profit', async () => {
+    const p = await newParty('Header Unfixed Co');
+    const r = (await admin.post('/api/bullion/receptions').send({ location_id: bko.id, metal: 'gold', entry_type: 'purchase', party_id: p.id, received_at: at('05', '08'), items: [{ item_type: 'bar', declared_gross_weight_g: '200', declared_karat: '24' }] })).body.data;
+    const inv = (await accounts.post('/api/bullion/invoices').send({ location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'unfixed', margin_pct: '5', provisional_rate_per_g: '50000', invoice_date: at('06', '10'), party_id: p.id, discount_amount: '3000', other_charges: '1000', lines: [{ line_type: 'gold', reception_item_id: r.items[0].id }] })).body.data;
+    await admin.post('/api/bullion/fixings').send({ location_id: bko.id, metal: 'gold', fixing_type: 'buy', party_id: p.id, weight_g: '200', rate_per_g: '50000', fixed_at: at('07', '09') });
+    const done = (await admin.get(`/api/bullion/invoices/${inv.id}`)).body.data;
+    assert.equal(done.total_amount, String(10000000 - 3000 + 1000));
+    assert.equal(await costOf(r.items[0].id), 10000000 - 3000 + 1000);
+
+    // Sell it with a discount of 5,000 and other charges of +800: the profit is what the customer pays for the metal less the cost.
+    const stock = await t.prisma.bullion_inventory.findFirst({ where: { reception_item_id: r.items[0].id, item_type: { not: 'sample' } } });
+    const sale = await accounts.post('/api/bullion/invoices').send({ location_id: bko.id, invoice_type: 'sale', metal: 'gold', pricing_type: 'fixed', invoice_date: at('20', '10'), party_id: p.id, discount_amount: '5000', other_charges: '800', lines: [{ line_type: 'gold', inventory_id: stock.id, rate_per_g: '51000' }, { line_type: 'service', description: 'Handling', amount: '1200' }] });
+    assert.equal(sale.status, 201, JSON.stringify(sale.body));
+    const pl = (await admin.get('/api/bullion/reports/profit-loss').query({ from: '2026-12-20T00:00:00Z', to: '2026-12-20T23:59:59Z' })).body.data.currencies[0].lines;
+    // 200 g x 51,000 = 10,200,000 - 5,000 + 800 = 10,195,800 for the metal; cost 9,998,000; fees 1,200 are their own line.
+    assert.equal(pl.trading, String(10195800 - 9998000));
+    assert.equal(pl.fees, '1200');
+  });
+});

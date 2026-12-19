@@ -177,6 +177,26 @@ export async function propagateFixings(tx, user, fixingIds, exceptInvoiceId, rem
 }
 
 /**
+ * What the invoice's header adds to what we really pay for the metal: other charges (+) and the discount (-),
+ * spread over the pieces in proportion to their cost (the last piece takes the rounding). Fees are not part of
+ * it: they are the party's charges to us (income). Decided 2026-12-19; before, only the line amounts were cost.
+ * `costs` are Decimals in the order of the pieces; unchanged when any is unknown or there is nothing to spread.
+ */
+export function spreadHeaderCost(costs, inv, places = 2) {
+  const adjust = D(inv.other_charges ?? 0).minus(inv.discount_amount ?? 0);
+  if (adjust.eq(0) || !costs.length || costs.some((c) => c == null)) return costs;
+  const total = costs.reduce((t, c) => t.plus(c), D(0));
+  if (total.lte(0)) return costs;
+  let left = adjust;
+  return costs.map((c, i) => {
+    if (i === costs.length - 1) return c.plus(left);
+    const part = adjust.mul(c).div(total).toDecimalPlaces(places);
+    left = left.minus(part);
+    return c.plus(part);
+  });
+}
+
+/**
  * Stock cost of an unfixed purchase (working assumption 3: the cost comes from the purchase invoice or the
  * fixing). Once the invoice is fully fixed in money, each piece takes its share: the money at the fixing
  * rates shared by fine weight, plus its own premium. The pieces' costs add up to the invoice's metal value
@@ -192,15 +212,20 @@ async function setPieceCosts(tx, inv, lines, allocs, fixed) {
   // Money at the fixing rates; the premium is added line by line below.
   const atRates = allocs.reduce((t, a) => t.plus(D(a.weight_g).mul(a.bullion_fixing.rate_per_g)), D(0));
   let left = money(fixed.value, fixed.places); // the invoice's metal value: the pieces' costs add up to it
+  let costs = metal.map(() => null);
+  if (complete && fine.gt(0)) {
+    costs = metal.map((l, i) => {
+      if (i === metal.length - 1) return left;
+      const c = money(atRates.mul(l.fine_weight_g).div(fine).plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)).plus(l.other_charges ?? 0), fixed.places);
+      left = left.minus(c);
+      return c;
+    });
+    costs = spreadHeaderCost(costs, inv, fixed.places);
+  }
   for (const [i, l] of metal.entries()) {
-    let cost = null;
-    if (complete && fine.gt(0)) {
-      cost = i === metal.length - 1 ? left : money(atRates.mul(l.fine_weight_g).div(fine).plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)).plus(l.other_charges ?? 0), fixed.places);
-      left = left.minus(cost);
-    }
     await tx.bullion_inventory.updateMany({
       where: { reception_item_id: l.reception_item_id, item_type: { not: 'sample' } },
-      data: { cost_amount: cost == null ? null : s(cost), cost_currency_code: cost == null ? null : inv.currency_code },
+      data: { cost_amount: costs[i] == null ? null : s(costs[i]), cost_currency_code: costs[i] == null ? null : inv.currency_code },
     });
   }
 }

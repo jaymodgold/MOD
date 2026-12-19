@@ -58,7 +58,7 @@ export async function profitLoss(user, { from, to, location_id }) {
   const invoices = await prisma.bullion_invoice.findMany({
     where: { ...where, invoice_date: between(from, to), status: { not: 'cancelled' }, metal: { not: null } },
     select: {
-      invoice_type: true, invoice_date: true, currency_code: true, status: true, sub_total: true, total_fine_weight_g: true, commission_amount: true,
+      invoice_type: true, invoice_date: true, currency_code: true, status: true, sub_total: true, total_amount: true, total_fine_weight_g: true, commission_amount: true,
       bullion_invoice_item: { select: { line_type: true, amount: true, inventory_id: true, bullion_inventory: { select: { cost_amount: true, cost_currency_code: true } } } },
     },
   });
@@ -75,7 +75,8 @@ export async function profitLoss(user, { from, to, location_id }) {
       continue;
     }
     const cost = metalLines.reduce((t, l) => t.plus(l.bullion_inventory.cost_amount), D(0));
-    add(inv.currency_code, inv.invoice_date, 'trading', D(inv.sub_total).minus(fees).minus(cost));
+    // The sale's money for the metal after the header's discount and other charges (total less the fees added to it).
+    add(inv.currency_code, inv.invoice_date, 'trading', D(inv.total_amount).minus(fees).minus(cost));
   }
 
   // Swap charges.

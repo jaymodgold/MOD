@@ -6,10 +6,13 @@
 //     input cost are touched, so running it twice changes nothing the second time.
 //  3. Unfixed invoices whose bars have their own "other charges": the charges were ignored in the invoice's money
 //     (total, ledger, valuation); they are counted now, so these invoices are recalculated (their totals change).
+//  4. Purchases with a header discount or other charges: the pieces' cost now includes them (other charges added,
+//     discount taken off, spread over the pieces by cost); these purchases are costed again.
 // Pieces that were already sold or melted again keep what they passed on; check those by hand.
 import { prisma } from '../src/config/prisma.js';
 import { D } from '../src/utils/weights.js';
 import { recomputeInvoice } from '../src/modules/bullion/invoices/valuation.js';
+import { recostPieces } from '../src/modules/bullion/invoices/invoices.service.js';
 import { shareCost } from '../src/modules/bullion/processes/processes.js';
 import { placesOf } from '../src/utils/places.js';
 
@@ -71,6 +74,17 @@ try {
     if (apply) await prisma.$transaction((tx) => recomputeInvoice(tx, { id: admin.id }, inv.id, 'bar charges'));
   }
   console.log(`Unfixed invoices with bar charges: ${charged.length}${apply ? ' (done)' : ' (run with --apply to save)'}`);
+
+  // 4. purchases with a header discount or other charges
+  const adjusted = await prisma.bullion_invoice.findMany({
+    where: { invoice_type: 'purchase', status: { not: 'cancelled' }, metal: { not: null }, OR: [{ discount_amount: { not: 0 } }, { other_charges: { not: 0 } }] },
+    select: { id: true, invoice_no: true, discount_amount: true, other_charges: true },
+  });
+  for (const inv of adjusted) {
+    console.log(`${inv.invoice_no}: discount ${inv.discount_amount ?? 0}, other charges ${inv.other_charges ?? 0} -> pieces costed again${apply ? '' : ' [dry run]'}`);
+    if (apply) await prisma.$transaction((tx) => recostPieces(tx, { id: admin.id }, inv.id));
+  }
+  console.log(`Purchases with a header discount or other charges: ${adjusted.length}${apply ? ' (done)' : ' (run with --apply to save)'}`);
 } finally {
   await prisma.$disconnect();
 }

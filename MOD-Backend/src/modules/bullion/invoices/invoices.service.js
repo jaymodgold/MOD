@@ -22,6 +22,7 @@ import {
   releaseInvoice,
   releaseInvoicePayments,
   saveValuation,
+  spreadHeaderCost,
 } from './valuation.js';
 
 export { valuationOf } from './valuation.js';
@@ -280,16 +281,36 @@ async function provisionalRate(tx, ctx, typed) {
 // ---------------------------------------------------------------------------------------------
 // Effects on pieces, receptions and stock
 
+/** Gives the pieces of a purchase their stock cost again after a rule change (npm run recost). */
+export async function recostPieces(tx, user, invoiceId) {
+  const inv = await tx.bullion_invoice.findUnique({ where: { id: invoiceId } });
+  if (!inv || inv.invoice_type !== 'purchase' || inv.status === 'cancelled' || !inv.metal) return;
+  if (inv.pricing_type === 'unfixed') return recomputeInvoice(tx, user, invoiceId, 'recost');
+  const lines = await tx.bullion_invoice_item.findMany({ where: { invoice_id: invoiceId, reception_item_id: { not: null } }, orderBy: { line_no: 'asc' } });
+  if (!lines.length || lines.some((l) => l.amount == null)) return;
+  const costs = spreadHeaderCost(lines.map((l) => D(l.amount)), inv, await placesOf(tx, inv.currency_code));
+  for (const [i, l] of lines.entries()) {
+    await tx.bullion_inventory.updateMany({ where: { reception_item_id: l.reception_item_id, item_type: { not: 'sample' } }, data: { cost_amount: s(costs[i]), cost_currency_code: inv.currency_code } });
+  }
+}
+
 async function applyEffects(tx, invoice, saved, user) {
   const now = new Date();
   const receptions = new Set();
+  // Stock cost of a purchase: the line amounts plus the header's other charges less its discount (spread over the pieces).
+  const costOf = new Map();
+  const pieces = saved.filter(({ row }) => row.item);
+  if (invoice.invoice_type === 'purchase' && pieces.length && pieces.every(({ line }) => line.amount != null)) {
+    const adjusted = spreadHeaderCost(pieces.map(({ line }) => D(line.amount)), invoice, await placesOf(tx, invoice.currency_code));
+    pieces.forEach(({ line }, i) => costOf.set(line.id, s(adjusted[i])));
+  }
   for (const { row, line } of saved) {
     if (row.item) {
       await tx.bullion_reception_item.update({ where: { id: row.item.id }, data: { status: 'invoiced', updated_at: now, updated_by: user.id } });
       // Stock cost comes from the purchase invoice (unfixed: from fixing, A6).
       await tx.bullion_inventory.updateMany({
         where: { reception_item_id: row.item.id, item_type: { not: 'sample' } },
-        data: { cost_amount: line.amount, cost_currency_code: line.amount ? invoice.currency_code : null, updated_at: now, updated_by: user.id },
+        data: { cost_amount: costOf.get(line.id) ?? line.amount, cost_currency_code: line.amount ? invoice.currency_code : null, updated_at: now, updated_by: user.id },
       });
       receptions.add(row.reception.id);
     }

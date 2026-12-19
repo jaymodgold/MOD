@@ -250,6 +250,12 @@ Full accounting (chart of accounts, journals) is not included.
   office and metal, not inventory-only, each on one active invoice only. Empty value source takes
   the best known (lab, else office, else declared). Office values with only a purity use the
   declared weights.
+- (Decided 2026-12-19.) The stock cost of a purchase is what we really pay for the metal: the line amounts
+  **plus the header's other charges, less its discount**, spread over the pieces in proportion to their
+  cost (the last piece takes the rounding). The fee lines are not cost: they are the party's charges to
+  us (income, the "fees" line of Profit and losses). A sale's trading profit is what the customer pays
+  for the metal, after the header discount and other charges (the total less the fees added to it),
+  minus the cost of the pieces sold. `npm run recost` costs earlier purchases again.
 - The piece becomes invoiced and its stock takes the line amount as cost; when every piece is
   invoiced the reception is invoiced. Cancelling frees the pieces and reopens the reception.
 - A sale's metal lines are company stock (not owned by a party, counted) of that office and metal;

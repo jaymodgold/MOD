@@ -102,7 +102,8 @@ describe('bullion invoices', () => {
     assert.equal(rec.status, 'invoiced');
     assert.ok(rec.items.every((i) => i.status === 'invoiced'));
     const stock = await t.prisma.bullion_inventory.findFirst({ where: { reception_item_id: r.items[1].id } });
-    assert.equal(stock.cost_amount.toString(), '49500000');
+    // The 1,000 discount of this invoice is spread over the two pieces by cost (500 each, the fee is not cost).
+    assert.equal(stock.cost_amount.toString(), '49499500');
     // A piece cannot be on two invoices.
     assert.equal((await purchase(r)).body.error.code, 'PIECE_INVOICED');
   });
