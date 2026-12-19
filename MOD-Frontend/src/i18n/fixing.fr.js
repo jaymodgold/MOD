@@ -38,7 +38,7 @@ export default {
     todayRate: "Cours du jour :",
     useRate: "Utiliser le cours {{s}}",
     noRate: "Pas de cours du bureau aujourd’hui : saisissez le cours convenu.",
-    badRate: "Saisissez un cours supérieur à zéro (4 décimales max.).",
+    badRate: "Saisissez un cours supérieur à zéro (8 décimales max.).",
     pickCustomer: "Choisir un client",
     allocateHint: "Grammes non fixés de chaque facture, la plus ancienne d’abord. Modifiables ; le reste reste ouvert.",
     fineG: "g fin",

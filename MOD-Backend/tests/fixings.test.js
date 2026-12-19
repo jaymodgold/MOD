@@ -477,6 +477,24 @@ describe("an unfixed invoice's final total cannot be below zero", () => {
   });
 });
 
+describe('a rate per gram worked out from a weight type keeps 8 decimals', () => {
+  test('100 for a 3 g weight type is 33.33333333 per gram and 300 g come to 10,000', async () => {
+    const party = await newParty('Weight Rate Co');
+    const wt = await admin.post('/api/weight-types').send({ name: 'Three grams', weight_g: '3' });
+    assert.equal(wt.status, 201, JSON.stringify(wt.body));
+    const res = await fixing(finance, party, { weight_g: '300', rate_per_g: '33.3333', weight_type_id: wt.body.data.id, rate_typed: '100', auto_allocate: false });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.data.rate_per_g, '33.33333333');
+    assert.equal(res.body.data.amount, '10000', 'with 4 decimals it was 9,999.99');
+    // an invoice line and a provisional rate take the same 8 decimals
+    const r = (await admin.post('/api/bullion/receptions').send({ location_id: bko.id, metal: 'gold', entry_type: 'purchase', party_id: party.id, received_at: at('12', '08'), items: [{ item_type: 'bar', declared_gross_weight_g: '300', declared_purity_pct: '100', office_purity_pct: '100' }] })).body.data;
+    const inv = await accounts.post('/api/bullion/invoices').send({ location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'fixed', invoice_date: at('12', '10'), party_id: party.id, lines: [{ line_type: 'gold', reception_item_id: r.items[0].id, rate_per_g: '33.33333333' }] });
+    assert.equal(inv.status, 201, JSON.stringify(inv.body));
+    assert.equal(inv.body.data.lines[0].rate_per_g, '33.33333333');
+    assert.equal(inv.body.data.total_amount, '10000');
+  });
+});
+
 describe('the invoice header (discount, other charges) in stock cost and profit', () => {
   const costOf = async (itemId) => Number((await t.prisma.bullion_inventory.findFirst({ where: { reception_item_id: itemId, item_type: { not: 'sample' } } })).cost_amount);
 

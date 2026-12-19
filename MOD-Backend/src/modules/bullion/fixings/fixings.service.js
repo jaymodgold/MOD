@@ -47,7 +47,7 @@ export async function suggestedRate({ metal, fixing_type, location_id, currency_
   const { rate, currency_code } = await lookupMetalRate(other ? { metal, currency_code: wanted, rate_session } : { metal, location_id, rate_session });
   if (!rate) return { currency_code, rate_per_g: null, metal_rate_id: null };
   const perGram = fixing_type === 'buy' ? rate.buy_per_gram : rate.sell_per_gram;
-  return { currency_code, rate_per_g: s(D(perGram).toDecimalPlaces(4)), metal_rate_id: rate.id, rate_session: rate.rate_session, effective_at: rate.effective_at };
+  return { currency_code, rate_per_g: s(D(perGram).toDecimalPlaces(8)), metal_rate_id: rate.id, rate_session: rate.rate_session, effective_at: rate.effective_at };
 }
 
 /** Makes an approved (or directly created) fixing count. */
@@ -77,7 +77,7 @@ export async function create(user, body) {
       if (!w) throw badRequest('BAD_REFERENCE', 'Weight type not found.');
       if (!w.is_active) throw badRequest('WEIGHT_TYPE_INACTIVE', `Weight type ${w.name} is not active.`);
       data.rate_weight_g = w.weight_g;
-      data.rate_per_g = s(D(data.rate_typed).div(w.weight_g).toDecimalPlaces(4));
+      data.rate_per_g = s(D(data.rate_typed).div(w.weight_g).toDecimalPlaces(8));
       if (!D(data.rate_per_g).gt(0)) throw badRequest('RATE_TOO_SMALL', 'The rate per gram is too small.');
     }
     const currency_code = data.currency_code ?? office.currency_code;

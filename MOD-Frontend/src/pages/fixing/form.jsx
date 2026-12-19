@@ -162,7 +162,7 @@ export default function FixingFormPage() {
     .filter((p) => p.approval_status !== 'rejected' && (p.party_type === 'both' || p.party_type === needType))
     .map((p) => partyOptionsOf([p])[0]);
   // The rate per gram is what is saved. Typed for a weight type, it is the typed rate / its grams (4 decimals).
-  const perGramOf = (typed, g) => (RATE.test(typed) && Number(typed) > 0 ? String(Number((Number(typed) / g).toFixed(4))) : '');
+  const perGramOf = (typed, g) => (RATE.test(typed) && Number(typed) > 0 ? String(Number((Number(typed) / g).toFixed(8))) : '');
   const typeRate = (text) => (setV((o) => ({ ...o, rate_typed: text, rate_per_g: rateG === 1 ? text : perGramOf(text, rateG), metal_rate_id: null })), setErrors((e) => ({ ...e, rate_per_g: undefined })));
   const pickRateFor = (x) => {
     const g = x.startsWith('w') ? Number(weights.find((w) => 'w' + w.id === x)?.weight_g ?? 1) : 1;

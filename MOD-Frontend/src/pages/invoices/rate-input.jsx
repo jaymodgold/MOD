@@ -5,17 +5,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 // A rate box that can be typed for 1 gram or for a weight type from Setup (ounce, tola, a bar…). The
 // form value stays the rate PER GRAM (what the invoice stores and what every total uses); typing for a
-// weight type divides by its grams (4 decimals, as the API takes). With no weight type in Setup, only
+// weight type divides by its grams (8 decimals, as the API takes). With no weight type in Setup, only
 // the plain box shows.
 
-const RATE = /^\d+(\.\d{1,4})?$/;
+const RATE = /^\d+(\.\d{1,8})?$/;
 
 export function RateInput({ id, value, onChange, weights, placeholder, invalid, 'aria-label': ariaLabel }) {
   const { t } = useTranslation();
   const [unit, setUnit] = useState('gram'); // 'gram' or 'w<id>'
   const [typed, setTyped] = useState('');
   const grams = unit.startsWith('w') ? Number(weights.find((w) => `w${w.id}` === unit)?.weight_g ?? 1) : 1;
-  const perGram = (text, g) => (RATE.test(text) && Number(text) > 0 ? String(Number((Number(text) / g).toFixed(4))) : '');
+  const perGram = (text, g) => (RATE.test(text) && Number(text) > 0 ? String(Number((Number(text) / g).toFixed(8))) : '');
   const typedOf = (v, g) => (v === '' || v == null || !Number.isFinite(Number(v)) ? '' : String(Number((Number(v) * g).toFixed(4))));
 
   // A value set from outside (a loaded invoice, a reset) replaces what was typed for the weight type.

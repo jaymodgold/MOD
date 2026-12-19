@@ -84,7 +84,7 @@ Full accounting (chart of accounts, journals) is not included.
   payment amounts, swap charges, stock cost shares) is rounded to them, and a typed fee, discount or
   other charge is rounded to them first. A payment or an allocation with more decimals than its currency
   has is refused (AMOUNT_DECIMALS). So a total in a no-decimal currency is a whole number the party can
-  pay exactly. Rates (per gram) keep 4 decimals. Amounts saved before this keep their cents; jewellery
+  pay exactly. Bullion rates per gram keep 8 decimals (a rate typed for an ounce, tola or bar is divided by its grams; premiums keep 4). Amounts saved before this keep their cents; jewellery
   still uses 2 decimals.
   Never use floating point.
 - Account balance = opening balance + counted money received - counted money paid.

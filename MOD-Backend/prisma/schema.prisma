@@ -114,7 +114,7 @@ model bullion_fixing {
   fixed_at                              DateTime                    @db.Timestamptz(6)
   weight_g                              Decimal                     @db.Decimal(14, 3)
   metal_rate_id                         Int?
-  rate_per_g                            Decimal                     @db.Decimal(18, 4)
+  rate_per_g                            Decimal                     @db.Decimal(18, 8)
   weight_type_id                        Int?
   rate_weight_g                         Decimal?                    @db.Decimal(14, 4)
   rate_typed                            Decimal?                    @db.Decimal(18, 4)
@@ -280,7 +280,7 @@ model bullion_invoice {
   total_amount                              Decimal?                     @db.Decimal(18, 2)
   commission_per_gram                       Decimal?                     @db.Decimal(18, 4)
   commission_amount                         Decimal?                     @db.Decimal(18, 2)
-  provisional_rate_per_g                    Decimal?                     @db.Decimal(18, 4)
+  provisional_rate_per_g                    Decimal?                     @db.Decimal(18, 8)
   margin_pct                                Decimal?                     @db.Decimal(9, 4)
   provisional_amount                        Decimal?                     @db.Decimal(18, 2)
   margin_amount                             Decimal?                     @db.Decimal(18, 2)
@@ -338,7 +338,7 @@ model bullion_invoice_item {
   fine_weight_g                              Decimal?                     @db.Decimal(14, 3)
   purity_pct                                 Decimal?                     @db.Decimal(6, 3)
   metal_rate_id                              Int?
-  rate_per_g                                 Decimal?                     @db.Decimal(18, 4)
+  rate_per_g                                 Decimal?                     @db.Decimal(18, 8)
   premium_per_g                              Decimal?                     @db.Decimal(18, 4)
   other_charges                              Decimal?                     @db.Decimal(18, 2)
   amount                                     Decimal?                     @db.Decimal(18, 2)
@@ -368,7 +368,7 @@ model bullion_invoice_valuation {
   invoice_id                                      Int
   valued_at                                       DateTime            @db.Timestamptz(6)
   metal_rate_id                                   Int?
-  provisional_rate_per_g                          Decimal             @db.Decimal(18, 4)
+  provisional_rate_per_g                          Decimal             @db.Decimal(18, 8)
   unfixed_weight_g                                Decimal             @db.Decimal(14, 3)
   margin_pct                                      Decimal             @db.Decimal(9, 4)
   provisional_amount                              Decimal?            @db.Decimal(18, 2)
@@ -759,7 +759,7 @@ model bullion_swap_charge {
   unfixed_weight_g                           Decimal                      @db.Decimal(14, 3)
   rate_session                               String
   metal_rate_id                              Int
-  rate_per_g                                 Decimal                      @db.Decimal(18, 4)
+  rate_per_g                                 Decimal                      @db.Decimal(18, 8)
   value_amount                               Decimal?                     @db.Decimal(18, 2)
   swap_pct                                   Decimal                      @db.Decimal(9, 4)
   amount                                     Decimal                      @db.Decimal(18, 2)

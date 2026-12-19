@@ -3,7 +3,7 @@
 
 const round3 = (v) => Math.round(v * 1000) / 1000;
 export const GRAMS = /^\d+(\.\d{1,3})?$/;
-export const RATE = /^\d+(\.\d{1,4})?$/;
+export const RATE = /^\d+(\.\d{1,8})?$/; // a rate per gram: 8 decimals
 
 /** { [invoiceId]: 'grams' } filled in order from `weight`. */
 export function autoFill(invoices, weight) {

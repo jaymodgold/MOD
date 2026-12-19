@@ -22,7 +22,7 @@ import { NewReceptionDialog } from './new-reception';
 import { BarPicker } from './picker';
 import { RateInput } from './rate-input';
 import { StockPicker } from './stock-picker';
-import { DEC2, DEC4, barRow, karatOf, lineAmount, rowFine, rowFromLine, stockRow, stockRowFromLine, toLine, toStockLine, totals } from './lines';
+import { DEC2, DEC4, DEC8, barRow, karatOf, lineAmount, rowFine, rowFromLine, stockRow, stockRowFromLine, toLine, toStockLine, totals } from './lines';
 
 // New / edit purchase or sale invoice (B3.2, sales B3.3), a full page. A sale takes company stock
 // (stock picker) at the sell rate and adds its fees; the rest works like a purchase.
@@ -231,6 +231,7 @@ function InvoiceForm() {
   if (!isNew && (!loaded || existing.isPending)) return <Skeleton className="h-60" />;
   const req = { required: t('signIn.required') };
   const dec4 = { pattern: { value: DEC4, message: t('invoices.bad4') } };
+  const dec8 = { pattern: { value: DEC8, message: t('invoices.bad8') } };
   const dec2 = { pattern: { value: DEC2, message: t('invoices.bad2') } };
   // The agent is the supplier/customer's own agent (set in Suppliers & customers), not chosen here.
   const agentOfParty = inv && partyId === String(inv.party.id) ? inv.agent : (parties.data ?? []).find((p) => String(p.id) === partyId)?.agent;
@@ -295,7 +296,7 @@ function InvoiceForm() {
             {fixed ? (
               <>
                 <Field id="base" label={t('invoices.base')} error={errors.base?.message} hint={t('invoices.baseHint')}>
-                  <Controller name="base" control={control} rules={dec4} render={({ field }) => <RateInput id="base" value={field.value} onChange={field.onChange} weights={weights} placeholder={t('invoices.dayRate')} invalid={!!errors.base} />} />
+                  <Controller name="base" control={control} rules={dec8} render={({ field }) => <RateInput id="base" value={field.value} onChange={field.onChange} weights={weights} placeholder={t('invoices.dayRate')} invalid={!!errors.base} />} />
                 </Field>
               </>
             ) : (
@@ -304,7 +305,7 @@ function InvoiceForm() {
                   <Input id="margin_pct" inputMode="decimal" {...register('margin_pct', { ...(isNew && req), ...dec4 })} />
                 </Field>
                 <Field id="provisional_rate_per_g" label={t('invoices.provisionalRate')} error={errors.provisional_rate_per_g?.message} hint={t('invoices.provisionalHint')}>
-                  <Controller name="provisional_rate_per_g" control={control} rules={dec4} render={({ field }) => <RateInput id="provisional_rate_per_g" value={field.value} onChange={field.onChange} weights={weights} placeholder={t('invoices.dayRate')} invalid={!!errors.provisional_rate_per_g} />} />
+                  <Controller name="provisional_rate_per_g" control={control} rules={dec8} render={({ field }) => <RateInput id="provisional_rate_per_g" value={field.value} onChange={field.onChange} weights={weights} placeholder={t('invoices.dayRate')} invalid={!!errors.provisional_rate_per_g} />} />
                 </Field>
               </>
             )}

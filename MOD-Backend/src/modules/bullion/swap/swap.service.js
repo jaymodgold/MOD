@@ -155,7 +155,7 @@ async function rateFor(tx, inv, day) {
   const where = office.currency_code === inv.currency_code ? { location_id: inv.location_id } : { currency_code: inv.currency_code };
   const { rate } = await lookupMetalRate({ metal: inv.metal, ...where, at, rate_session: inv.swap_rate_session ?? 'pm', fallbackToLatest: true }, tx);
   if (!rate) return null;
-  return { id: rate.id, perGram: D(inv.invoice_type === 'purchase' ? rate.buy_per_gram : rate.sell_per_gram).toDecimalPlaces(4) };
+  return { id: rate.id, perGram: D(inv.invoice_type === 'purchase' ? rate.buy_per_gram : rate.sell_per_gram).toDecimalPlaces(8) };
 }
 
 /**
@@ -289,7 +289,7 @@ async function chargeNetDay(tx, actor, setting, day, base) {
   const at = new Date(dayStart(addDays(day, 1)).getTime() - 1);
   const { rate } = await lookupMetalRate({ metal: setting.metal, currency_code: currency, at, rate_session: setting.rate_session, fallbackToLatest: true }, tx);
   if (!rate) return 'no_rate';
-  const perGram = D(side === 'long' ? rate.buy_per_gram : rate.sell_per_gram).toDecimalPlaces(4);
+  const perGram = D(side === 'long' ? rate.buy_per_gram : rate.sell_per_gram).toDecimalPlaces(8);
   const grams = net.abs();
   const places = await placesOf(tx, currency);
   const value = money(grams.mul(perGram), places);

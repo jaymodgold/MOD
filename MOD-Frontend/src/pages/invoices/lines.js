@@ -7,6 +7,8 @@ import { amountOf, roundTo, sumTo } from '../../lib/exact.js';
 
 const num = (v) => (v === '' || v == null ? null : Number(v));
 export const DEC4 = /^-?\d+(\.\d{1,4})?$/;
+// A rate per gram keeps 8 decimals (a rate typed for a weight type is divided by its grams).
+export const DEC8 = /^-?\d+(\.\d{1,8})?$/;
 export const DEC2 = /^-?\d+(\.\d{1,2})?$/;
 
 /** Fine grams of a picked bar for a source ('declared' | 'lab'). */

@@ -7,7 +7,7 @@ const id = z.coerce.number().int().positive();
 const weight = decimal({ places: 3 }).nullish();
 const money = decimal({ places: 2 }).nullish();
 const signedMoney = decimal({ places: 2, min: null }).nullish();
-const perGram = decimal({ places: 4 }).nullish();
+const perGram = decimal({ places: 8 }).nullish(); // a rate per gram: 8 decimals (a rate typed for a weight type is divided by its grams)
 
 /*
  * A line is gold/silver (metal) or service (a fee).

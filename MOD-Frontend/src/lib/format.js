@@ -19,12 +19,12 @@ export function setCurrencyDecimals(list) {
 
 /**
  * A rate (per gram, per weight type): never rounded to the currency's Decimals, which are for amounts. It
- * shows at least those decimals and up to 4 (the API keeps 4), so 51,432.75 is not shown as 51,433.
+ * shows at least those decimals and up to 8 (the API keeps 8), so 51,432.75 is not shown as 51,433.
  */
 export function rateText(value, currency) {
   const n = Number(value ?? 0);
   const d = decimalsOf.get(currency) ?? 2;
-  const text = new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: Math.max(d, 4) }).format(n);
+  const text = new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: Math.max(d, 8) }).format(n);
   return currency ? `${currency} ${text}` : text;
 }
 

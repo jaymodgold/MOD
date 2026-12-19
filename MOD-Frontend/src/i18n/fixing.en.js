@@ -38,7 +38,7 @@ export default {
     todayRate: "Today's rate:",
     useRate: "Use the {{s}} rate",
     noRate: "No office rate today: type the agreed rate.",
-    badRate: "Enter a rate above zero (up to 4 decimals).",
+    badRate: "Enter a rate above zero (up to 8 decimals).",
     pickCustomer: "Choose a customer",
     allocateHint: "Unfixed grams of each invoice, filled oldest first. You can change them; the rest stays open.",
     fineG: "Fine g",

@@ -153,7 +153,7 @@ async function defaultRate(tx, ctx) {
     const { rate } = await lookupMetalRate({ metal: ctx.metal, location_id: ctx.location_id, at: ctx.invoice_date, rate_session: ctx.rate_session }, tx);
     if (rate) {
       const perGram = ctx.invoice_type === 'purchase' ? rate.buy_per_gram : rate.sell_per_gram;
-      ctx.rateCache = { metal_rate_id: rate.id, rate_per_g: s(D(perGram).toDecimalPlaces(4)) };
+      ctx.rateCache = { metal_rate_id: rate.id, rate_per_g: s(D(perGram).toDecimalPlaces(8)) };
     }
   }
   return ctx.rateCache;
@@ -709,7 +709,7 @@ export async function autoRevalue(actor, at = new Date()) {
       if (office.currency_code !== inv.currency_code) return;
       const { rate } = await lookupMetalRate({ metal: inv.metal, location_id: inv.location_id, at, fallbackToLatest: true }, tx);
       if (!rate) return;
-      const perGram = s(D(inv.invoice_type === 'purchase' ? rate.buy_per_gram : rate.sell_per_gram).toDecimalPlaces(4));
+      const perGram = s(D(inv.invoice_type === 'purchase' ? rate.buy_per_gram : rate.sell_per_gram).toDecimalPlaces(8));
       const before = await tx.bullion_invoice_valuation.count({ where: { invoice_id: id } });
       await saveValuation(tx, actor, id, { rate: perGram, metal_rate_id: rate.id, marginPct: s(inv.margin_pct), remarks: 'daily revaluation' });
       if ((await tx.bullion_invoice_valuation.count({ where: { invoice_id: id } })) > before) revalued += 1;

@@ -13,7 +13,7 @@ const fields = {
   party_id: id,
   fixed_at: z.coerce.date().optional(),
   weight_g: grams,
-  rate_per_g: rate, // the agreed rate; the screen pre-fills /suggested-rate
+  rate_per_g: decimal({ places: 8 }).refine((v) => Number(v) > 0, 'More than 0.'), // the agreed rate (8 decimals: worked out from a weight-type rate); the screen pre-fills /suggested-rate
   metal_rate_id: id.nullish(), // the rate-table row it was taken from, if any
   remarks: optionalText(1000),
 };
