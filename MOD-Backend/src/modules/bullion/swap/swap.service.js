@@ -158,6 +158,20 @@ async function rateFor(tx, inv, day) {
   return { id: rate.id, perGram: D(inv.invoice_type === 'purchase' ? rate.buy_per_gram : rate.sell_per_gram).toDecimalPlaces(4) };
 }
 
+/**
+ * The grams still open at the end of `day`: today's open grams plus what was fixed (a fixing dated after that day)
+ * or settled in metal (a payment dated after it) later. A day missed by the daily job is charged on what was
+ * open that day, not on what is open now.
+ */
+export async function openGramsOn(tx, inv, day) {
+  const end = dayStart(addDays(day, 1));
+  const [fixed, settled] = await Promise.all([
+    tx.bullion_fixing_allocation.aggregate({ where: { invoice_id: inv.id, bullion_fixing: { fixed_at: { gte: end } } }, _sum: { weight_g: true } }),
+    tx.bullion_payment_allocation.aggregate({ where: { invoice_id: inv.id, bullion_payment: { status: 'approved', method: 'metal', paid_at: { gte: end } } }, _sum: { weight_g: true } }),
+  ]);
+  return openGrams(inv).plus(fixed._sum.weight_g ?? 0).plus(settled._sum.weight_g ?? 0);
+}
+
 /** Days an invoice should be charged up to `upTo`, without a charge yet (any status). */
 async function dueDays(tx, inv, upTo) {
   let first = addDays(localDate(inv.invoice_date), inv.swap_free_days ?? 0);
@@ -173,7 +187,7 @@ async function dueDays(tx, inv, upTo) {
 }
 
 async function chargeDay(tx, actor, inv, day) {
-  const grams = openGrams(inv);
+  const grams = await openGramsOn(tx, inv, day);
   if (grams.lte(0)) return 'none';
   const rate = await rateFor(tx, inv, day);
   if (!rate) return 'no_rate';
@@ -250,7 +264,7 @@ async function positionOn(tx, party_id, metal, day) {
   });
   const byOffice = new Map();
   for (const inv of invoices) {
-    const g = openGrams(inv).mul(inv.invoice_type === 'purchase' ? 1 : -1);
+    const g = (await openGramsOn(tx, inv, day)).mul(inv.invoice_type === 'purchase' ? 1 : -1);
     byOffice.set(inv.location_id, (byOffice.get(inv.location_id) ?? D(0)).plus(g));
   }
   const net = [...byOffice.values()].reduce((t, g) => t.plus(g), D(0));

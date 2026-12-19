@@ -516,7 +516,7 @@ Full accounting (chart of accounts, journals) is not included.
 - (Changed 2026-12-09, A9.2.) Past days are never re-charged or adjusted: a lab weight change or
   a back-dated fixing affects only days from now on. No `adjustment` charges are made.
 - (Decided 2026-12-09; A9.1 built.) The daily job runs at midnight (APP_TIMEZONE, pg-boss) for
-  the day just ended, and catches up missed days (up to 400). Admin can run it by hand.
+  the day just ended, and catches up missed days (up to 400). Admin can run it by hand. A missed day is charged on the grams that were open at the end of that day (grams fixed or settled in metal after it count as open), not on today's open grams.
 - Calendar days, weekends included. Invoice basis: charged from the invoice day + free days;
   a day already charged (even if rejected) is not charged again. Charged on the open grams
   (fine - fixed - settled in metal) at the invoice's session rate (office rate; company rate when

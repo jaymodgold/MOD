@@ -138,6 +138,23 @@ describe('swap', () => {
   });
 });
 
+describe('swap catch-up uses the grams open on each day', () => {
+  test('a day missed before a fixing is charged on the grams open then, not on today' + "'s", async () => {
+    const who = (await admin.post('/api/parties').send({ party_type: 'both', entity_type: 'company', name: 'Catch Co' })).body.data;
+    const inv = await purchase('2026-12-06', {}, who);
+    // 400 g are fixed on 8 December; the job did not run before.
+    const fx = await finance.post('/api/bullion/fixings').send({ location_id: bko.id, metal: 'gold', fixing_type: 'buy', party_id: who.id, fixed_at: '2026-12-08T09:00:00Z', weight_g: '400', rate_per_g: '51000' });
+    assert.equal(fx.status, 201, JSON.stringify(fx.body));
+    assert.equal((await accounts.get(`/api/bullion/invoices/${inv.id}`)).body.data.fixed_weight_g, '400');
+    await run('2026-12-09');
+    const byDay = Object.fromEntries((await charges(inv.id)).map((c) => [c.swap_date.slice(0, 10), c.unfixed_weight_g]));
+    assert.equal(byDay['2026-12-06'], '985');
+    assert.equal(byDay['2026-12-07'], '985');
+    assert.equal(byDay['2026-12-08'], '585', 'fixed on the 8th: that day ends with 585 g open');
+    assert.equal(byDay['2026-12-09'], '585');
+  });
+});
+
 describe('swap on net position', () => {
   test('one charge per day across offices, after free days, split by office in the ledger', async () => {
     const kys = await t.office('KYS');
