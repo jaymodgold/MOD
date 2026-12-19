@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
-import { grams, longDate, money } from '@/lib/format';
+import { grams, longDate, money, rateText } from '@/lib/format';
 import { pct } from './roles';
 import { PaperLogo } from '@/components/paper-logo';
 
@@ -109,7 +109,7 @@ export default function SwapStatement() {
                 <td className="py-1.5 pr-2">{c.bullion_invoice?.invoice_no ?? t('swap.bases.net_position')}</td>
                 <td className="py-1.5 pr-2">{t(`swap.sides.${c.position}`)}</td>
                 <td className="py-1.5 pr-2 text-right tabular-nums">{grams(c.unfixed_weight_g)} g</td>
-                <td className="py-1.5 pr-2 text-right tabular-nums">{money(c.rate_per_g, c.currency_code)}</td>
+                <td className="py-1.5 pr-2 text-right tabular-nums">{rateText(c.rate_per_g, c.currency_code)}</td>
                 <td className="py-1.5 pr-2 text-right tabular-nums">{pct(c.swap_pct)}</td>
                 <td className="py-1.5 text-right tabular-nums">{money(c.amount, c.currency_code)}</td>
               </tr>

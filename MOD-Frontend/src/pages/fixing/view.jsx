@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { dateTime, grams, longDate, money } from '@/lib/format';
+import { dateTime, grams, longDate, money, rateText } from '@/lib/format';
 import { Field, FormDialog } from '../setup/common';
 import { GRAMS } from './alloc';
 import { FixStatus } from './parts';
@@ -119,8 +119,8 @@ export default function FixingView() {
     ['reception.metal', t(`metal.${f.metal}`)],
     ['reception.office', f.location.name],
     ['fixing.dateTime', dateTime(f.fixed_at)],
-    ['fixing.rate', money(f.rate_per_g, c)],
-    ...(f.weight_type ? [['fixing.rateWeight', `${money(f.rate_typed, c)} / ${f.weight_type.name} (${grams(f.rate_weight_g)} g)`]] : []),
+    ['fixing.rate', rateText(f.rate_per_g, c)],
+    ...(f.weight_type ? [['fixing.rateWeight', `${rateText(f.rate_typed, c)} / ${f.weight_type.name} (${grams(f.rate_weight_g)} g)`]] : []),
     ['reception.remarks', f.remarks],
   ];
   return (

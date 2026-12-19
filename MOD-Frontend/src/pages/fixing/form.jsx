@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
-import { grams, money, shortDate } from '@/lib/format';
+import { grams, money, shortDate, rateText } from '@/lib/format';
 import { usePhone } from '@/lib/use-media';
 import { Field } from '../setup/common';
 import { Tone } from '@/components/tone';
@@ -244,7 +244,7 @@ export default function FixingFormPage() {
                   {t('fixing.todayRate')}
                   {suggestions.map(([s, r]) => (
                     <Button key={s} type="button" variant="outline" size="xs" onClick={() => applyRate(r)} aria-label={t('fixing.useRate', { s })}>
-                      {s}: {money(r.rate_per_g, r.currency_code)}
+                      {s}: {rateText(r.rate_per_g, r.currency_code)}
                     </Button>
                   ))}
                 </>

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
-import { grams, longDate, money } from '@/lib/format';
+import { grams, longDate, money, rateText } from '@/lib/format';
 import { Field, FormDialog } from '../setup/common';
 import { canDecide, pct } from './roles';
 
@@ -58,7 +58,7 @@ export function ChargeRows({ rows, showStatus = false }) {
             <td className="px-3 py-2">{t(`swap.sides.${c.position}`)}</td>
             <td className="px-3 py-2 text-right tabular-nums">{grams(c.unfixed_weight_g)}</td>
             <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">
-              {money(c.rate_per_g, c.currency_code)} ({c.rate_session.toUpperCase()})
+              {rateText(c.rate_per_g, c.currency_code)} ({c.rate_session.toUpperCase()})
             </td>
             <td className="px-3 py-2 text-right tabular-nums">{pct(c.swap_pct)}</td>
             <td className="px-3 py-2 text-right tabular-nums">{money(c.amount, c.currency_code)}</td>

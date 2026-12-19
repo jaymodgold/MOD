@@ -9,7 +9,7 @@ import { Tone } from '@/components/tone';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { grams, money, shortDate } from '@/lib/format';
+import { grams, money, shortDate, rateText } from '@/lib/format';
 import { PageHeader, FilterBar, SearchBox, Table } from '../setup/common';
 import { FixStatus } from './parts';
 import { STATUSES } from './alloc';
@@ -47,7 +47,7 @@ export default function Fixings() {
     { key: 'side', label: t('fixing.side'), render: (x) => <Tone tone={x.fixing_type === 'buy' ? 'blue' : 'violet'}>{t(`fixing.sides.${x.fixing_type}`)}</Tone> },
     { key: 'metal', label: t('reception.metal'), tablet: false, wide: false, render: (x) => t(`metal.${x.metal}`) },
     { key: 'weight', label: t('fixing.fixedG'), className: 'text-right', render: (x) => g(x.weight_g) },
-    { key: 'rate', label: t('fixing.rate'), className: 'text-right', tablet: false, wide: false, phone: false, render: (x) => <span className="tabular-nums">{money(x.rate_per_g, x.currency_code)}</span> },
+    { key: 'rate', label: t('fixing.rate'), className: 'text-right', tablet: false, wide: false, phone: false, render: (x) => <span className="tabular-nums">{rateText(x.rate_per_g, x.currency_code)}</span> },
     { key: 'amount', label: t('payments.amount'), className: 'text-right', phone: false, render: (x) => <span className="tabular-nums">{money(x.amount, x.currency_code)}</span> },
     { key: 'alloc', label: t('fixing.allocatedG'), className: 'text-right', tablet: false, wide: false, phone: false, render: (x) => g(x.allocated_weight_g) },
     { key: 'free', label: t('fixing.remainingG'), className: 'text-right', phone: false, render: (x) => g(x.free_weight_g) },

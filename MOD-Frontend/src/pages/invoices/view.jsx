@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
-import { grams, money, relativeDateTime, shortDate } from '@/lib/format';
+import { grams, money, relativeDateTime, shortDate, rateText } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Field, FormDialog } from '../setup/common';
 import { karatOf } from './lines';
@@ -178,7 +178,7 @@ function InvoiceFixings({ inv }) {
         {rows.map((f) => (
           <li key={f.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
             <Link className="font-medium hover:underline" to={`/bullion/fixing/${f.id}`}>{f.fixing_no}</Link>
-            <span className="text-muted-foreground">{shortDate(f.fixed_at)} · {money(f.rate_per_g, f.currency_code)}/g</span>
+            <span className="text-muted-foreground">{shortDate(f.fixed_at)} · {rateText(f.rate_per_g, f.currency_code)}/g</span>
             <span className="ml-auto tabular-nums">{grams(f.weight_g)} g</span>
           </li>
         ))}
@@ -337,7 +337,7 @@ export default function InvoiceView() {
                       <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">{grams(l.net_weight_g ?? l.gross_weight_g)}</td>
                       <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">{l.purity_pct == null ? '—' : `${karatOf(l.purity_pct)} K`}</td>
                       <td className="px-4 py-2.5 text-right whitespace-nowrap font-medium tabular-nums">{grams(l.fine_weight_g)}</td>
-                      {fixed && <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">{l.rate_per_g == null ? '—' : money(l.rate_per_g, c)}</td>}
+                      {fixed && <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">{l.rate_per_g == null ? '—' : rateText(l.rate_per_g, c)}</td>}
                       {fixed && <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">{l.amount == null ? '—' : money(l.amount, c)}</td>}
                     </tr>
                   ))}
@@ -384,7 +384,7 @@ export default function InvoiceView() {
           {!fixed && (
             <Card title={t('invoices.marginTitle')}>
               <dl className="space-y-2 border-t p-5 text-sm">
-                {inv.provisional_rate_per_g != null && <Row label={t('invoices.provisionalRate')}>{money(inv.provisional_rate_per_g)}</Row>}
+                {inv.provisional_rate_per_g != null && <Row label={t('invoices.provisionalRate')}>{rateText(inv.provisional_rate_per_g)}</Row>}
                 {inv.margin_pct != null && <Row label={t('invoices.margin')}>{Number(inv.margin_pct)}%</Row>}
                 {inv.provisional_amount != null && <Row label={t('invoices.provisionalAmount')}>{money(inv.provisional_amount, c)}</Row>}
                 {inv.margin_amount != null && <Row label={t('invoices.marginAmount')}>{money(inv.margin_amount, c)}</Row>}

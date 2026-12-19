@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { money, setCurrencyDecimals, ppt, pptText, pctFromPpt } from '@/lib/format';
+import { money, setCurrencyDecimals, ppt, pptText, pctFromPpt, rateText } from '@/lib/format';
 
 afterEach(() => setCurrencyDecimals([]));
 
@@ -38,5 +38,17 @@ describe('purity in per mille', () => {
     expect(pctFromPpt('999')).toBe('99.9');
     expect(pctFromPpt('1000')).toBe('100');
     expect(pctFromPpt('0.01')).toBe('0.001');
+  });
+});
+
+describe('rates are not rounded to the currency decimals', () => {
+  it('keeps up to 4 decimals for a rate and the currency decimals for an amount', () => {
+    setCurrencyDecimals([{ code: 'XOF', decimals: 0 }, { code: 'USD', decimals: 2 }]);
+    expect(money('51432.75', 'XOF')).toBe('XOF 51,433'); // an amount follows the currency
+    expect(rateText('51432.75', 'XOF')).toBe('XOF 51,432.75'); // a rate per gram does not
+    expect(rateText('51000', 'XOF')).toBe('XOF 51,000');
+    expect(rateText('88.1523', 'USD')).toBe('USD 88.1523');
+    expect(rateText('88', 'USD')).toBe('USD 88.00');
+    expect(rateText('85.2')).toBe('85.20');
   });
 });

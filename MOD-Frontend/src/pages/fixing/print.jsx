@@ -6,7 +6,7 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
-import { dateTime, grams, longDate, money } from '@/lib/format';
+import { dateTime, grams, longDate, money, rateText } from '@/lib/format';
 import { PaperLogo } from '@/components/paper-logo';
 
 // Printable price fixing confirmation (Stitch "MOD Gold — Print fixing confirmation"), A4,
@@ -38,8 +38,8 @@ export default function FixingConfirmation() {
     [t('fixing.side'), t(`fixing.sidesLong.${f.fixing_type}`)],
     [t('reception.metal'), t(`metal.${f.metal}`)],
     [t('fixing.weight'), `${grams(f.weight_g)} g`],
-    [t('fixing.rate'), money(f.rate_per_g, c)],
-    ...(f.weight_type ? [[t('fixing.rateWeight'), `${money(f.rate_typed, c)} / ${f.weight_type.name} (${grams(f.rate_weight_g)} g)`]] : []),
+    [t('fixing.rate'), rateText(f.rate_per_g, c)],
+    ...(f.weight_type ? [[t('fixing.rateWeight'), `${rateText(f.rate_typed, c)} / ${f.weight_type.name} (${grams(f.rate_weight_g)} g)`]] : []),
     [t('fixing.currency'), c],
   ];
 
