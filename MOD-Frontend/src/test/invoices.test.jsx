@@ -14,7 +14,7 @@ const user = (perms) => ({
 });
 const accounts = user(['bullion.invoice.manage']);
 const viewer = user([]);
-const party = { id: 5, party_code: 'P-00005', name: 'Ledger Supplier', party_type: 'supplier', approval_status: 'approved' };
+const party = { id: 5, party_code: 'P-00005', name: 'Ledger Supplier', party_type: 'supplier', approval_status: 'approved', agent: null };
 const bar = (id, extra = {}) => ({ id, line_no: id, item_type: 'bar', status: 'received', declared_gross_weight_g: '500', declared_net_weight_g: '500', declared_karat: '22', declared_purity_pct: '91.667', declared_fine_weight_g: '458.335', lab: null, ...extra });
 const groups = [
   { id: 7, reception_no: 'BKO-RC-2026-00001', received_at: '2026-12-11T08:00:00Z', agreed_karat: '22', bars: [bar(1), bar(2, { lab: { id: 41, report_no: 'BKO-LAB-2026-00002', purity_pct: '91.675', fine_weight_g: '458.375' } })] },
@@ -95,6 +95,9 @@ describe('bullion invoices', () => {
     expect(screen.getByRole('button', { name: 'Add bars' })).toBeDisabled();
     await userEvent.click(screen.getByLabelText('Supplier'));
     await userEvent.click(await screen.findByRole('option', { name: /Ledger Supplier/ }));
+    // there is no agent box: the agent is the supplier's own, shown under the supplier
+    expect(screen.queryByLabelText('Agent')).toBeNull();
+    expect(screen.getByText('No agent: direct (an agent is linked in Suppliers & customers)')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Add bars' }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(await within(dialog).findByRole('checkbox', { name: 'Tick all of BKO-RC-2026-00001' }));
@@ -115,6 +118,7 @@ describe('bullion invoices', () => {
     await waitFor(() => expect(calls).toHaveLength(1));
     const body = calls[0][1];
     expect(body).toMatchObject({ invoice_type: 'purchase', metal: 'gold', pricing_type: 'fixed', party_id: 5, lab_engagement: true });
+    expect(body).not.toHaveProperty('agent_id');
     expect(body.lines).toEqual([
       { line_type: 'gold', reception_item_id: 1, value_source: 'declared', rate_per_g: '50000', premium_per_g: null, other_charges: null },
       { line_type: 'gold', reception_item_id: 2, value_source: 'lab', rate_per_g: '50000', premium_per_g: null, other_charges: null },

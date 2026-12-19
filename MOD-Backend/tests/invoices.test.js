@@ -64,8 +64,10 @@ describe('bullion invoices', () => {
   test('a fixed purchase takes the office buy rate, is final, and invoices the reception', async () => {
     const r = await reception(2);
     await admin.post('/api/bullion/lab/reports').send({ reception_item_id: r.items[0].id, test_method: 'fire_assay', purity_pct: '99.2' });
+    // The agent is the supplier's own agent: an agent_id sent on the invoice is ignored.
+    await admin.patch(`/api/parties/${party.id}`).send({ agent_id: agent.id });
     const res = await purchase(r, {
-      agent_id: agent.id,
+      agent_id: 999999,
       discount_amount: '1000',
       lines: [
         { line_type: 'gold', reception_item_id: r.items[0].id, premium_per_g: '-100' }, // best known: lab
@@ -93,6 +95,8 @@ describe('bullion invoices', () => {
     assert.equal(inv.total_fine_weight_g, '1982');
     assert.equal(inv.commission_per_gram, '10');
     assert.equal(inv.commission_amount, '20000'); // 10 x 2000 g net
+    assert.equal(inv.agent.id, agent.id);
+    await admin.patch(`/api/parties/${party.id}`).send({ agent_id: null }); // back to no agent for the other tests
 
     const rec = (await admin.get(`/api/bullion/receptions/${r.id}`)).body.data;
     assert.equal(rec.status, 'invoiced');

@@ -70,6 +70,8 @@ export default {
     margin: "Marge %",
     provisionalRate: "Cours provisoire (par g)",
     provisionalHint: "Vide : le dernier cours.",
+    agentIs: "Agent : {{name}} (celui du fournisseur/client)",
+    agentNone: "Pas d’agent : direct (l’agent se lie dans Fournisseurs & clients)",
     partyLocked:
       "Des fixings sont affectés : le fournisseur ne peut pas changer.",
     addBars: "Ajouter des barres",

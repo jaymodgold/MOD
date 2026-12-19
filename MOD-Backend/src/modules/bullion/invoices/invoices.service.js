@@ -52,6 +52,12 @@ async function checkParty(db, partyId, invoiceType) {
   }
 }
 
+/** The agent of an invoice is the supplier/customer's own agent (decided 2026-12-19), not a choice on the form. */
+async function agentOfParty(db, partyId) {
+  const p = await db.party.findUnique({ where: { id: partyId }, select: { agent_id: true } });
+  return p?.agent_id ?? null;
+}
+
 async function loadAgent(db, agentId, changed) {
   if (!agentId) return null;
   const a = await db.agent.findUnique({ where: { id: agentId } });
@@ -230,7 +236,7 @@ function totals(ctx, rows, header, agent) {
   // Commission: per gram x net weight, plus the agent's per-invoice amount (same currency only).
   let commission_per_gram = header.commission_per_gram ?? null;
   let commission_amount = null;
-  if (!agent && commission_per_gram != null) throw badRequest('NO_AGENT', 'Choose the agent for the commission.');
+  if (!agent && commission_per_gram != null) throw badRequest('NO_AGENT', 'This supplier/customer has no agent: link one in Suppliers & customers, or leave the commission empty.');
   if (agent) {
     const same = agent.commission_currency === ctx.currency_code;
     if (commission_per_gram == null && agent.commission_per_gram != null) {
@@ -417,6 +423,7 @@ export async function create(user, body) {
     }
     if (header.pricing_type === 'fixed') noSwapTerms(header);
     await checkParty(tx, header.party_id, header.invoice_type);
+    header.agent_id = await agentOfParty(tx, header.party_id); // a sent agent_id is ignored
     const agent = await loadAgent(tx, header.agent_id, true);
     const ctx = await context(tx, { location_id, invoice_type: header.invoice_type, metal: header.metal ?? null, pricing_type: header.pricing_type }, header);
 
@@ -467,6 +474,8 @@ async function applyUpdate(tx, user, id, header) {
   if (fixedGrams.gt(0) && (header.party_id !== before.party_id || newCurrency !== before.currency_code)) {
     throw badRequest('INVOICE_FIXED', 'Fixings are allocated to this invoice; remove them before changing the supplier/customer or currency.');
   }
+  // A new supplier/customer brings its own agent; otherwise the invoice keeps the agent it has.
+  header.agent_id = header.party_id !== before.party_id ? await agentOfParty(tx, header.party_id) : before.agent_id;
   const agent = await loadAgent(tx, header.agent_id, header.agent_id !== before.agent_id);
   const ctx = await context(tx, { ...before, invoiceId: id }, header);
 

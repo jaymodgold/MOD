@@ -50,7 +50,7 @@ const header = {
   invoice_date: z.coerce.date().optional(),
   due_date: z.coerce.date().nullish(),
   party_id: id,
-  agent_id: id.nullish(),
+  agent_id: id.nullish(), // ignored: the agent is the supplier/customer's own agent
   currency_code: currencyCode.optional(), // default: the office's currency
   rate_session: z.enum(['am', 'pm']).optional(), // which session the default rate comes from
   discount_amount: money,

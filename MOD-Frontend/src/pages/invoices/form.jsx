@@ -31,7 +31,7 @@ import { DEC2, DEC4, barRow, karatOf, lineAmount, rowFine, rowFromLine, stockRow
 // fixed once saved.
 
 const NONE = '__none';
-const blank = { metal: 'gold', pricing_type: 'fixed', location_id: '', party_id: '', agent_id: '', currency_code: '', invoice_date: '', due_date: '', base: '', margin_pct: '', provisional_rate_per_g: '', discount_amount: '', other_charges: '', lab_engagement: true, remarks: '' };
+const blank = { metal: 'gold', pricing_type: 'fixed', location_id: '', party_id: '', currency_code: '', invoice_date: '', due_date: '', base: '', margin_pct: '', provisional_rate_per_g: '', discount_amount: '', other_charges: '', lab_engagement: true, remarks: '' };
 const orNull = (v) => (v === '' || v == null ? null : v);
 const day = (v) => (v ? String(v).slice(0, 10) : '');
 
@@ -135,7 +135,6 @@ function InvoiceForm() {
   const existing = useQuery({ queryKey: ['invoices', 'one', id], queryFn: async () => (await api(`/bullion/invoices/${id}`)).data, enabled: !isNew });
   const offices = useQuery({ queryKey: ['locations', 'active'], queryFn: async () => (await api('/locations?status=active')).data, enabled: allOffices });
   const parties = useQuery({ queryKey: ['parties', 'pick'], queryFn: async () => (await api('/parties?status=active&page_size=200')).data });
-  const agents = useQuery({ queryKey: ['agents', 'active'], queryFn: async () => (await api('/agents?status=active&page_size=200')).data });
   const currencies = useQuery({ queryKey: ['currencies'], queryFn: async () => (await api('/currencies')).data });
 
   const { register, control, handleSubmit, reset, setError, formState: { errors } } = useForm({ defaultValues: blank });
@@ -166,7 +165,7 @@ function InvoiceForm() {
     const bars = new Map(sale ? (own.data ?? []).map((x) => [x.id, x]) : (own.data ?? []).flatMap((g) => g.bars.map((x) => [x.id, { ...x, reception: g }])));
     const keyOf = (l) => (sale ? l.inventory_id : l.reception_item_id);
     reset({
-      metal: inv.metal, pricing_type: inv.pricing_type, location_id: String(inv.location.id), party_id: String(inv.party.id), agent_id: inv.agent ? String(inv.agent.id) : '',
+      metal: inv.metal, pricing_type: inv.pricing_type, location_id: String(inv.location.id), party_id: String(inv.party.id),
       currency_code: inv.currency_code, invoice_date: day(inv.invoice_date), due_date: day(inv.due_date), base: b,
       margin_pct: inv.margin_pct == null ? '' : String(Number(inv.margin_pct)), provisional_rate_per_g: '',
       discount_amount: Number(inv.discount_amount ?? 0) ? String(Number(inv.discount_amount)) : '', other_charges: Number(inv.other_charges ?? 0) ? String(Number(inv.other_charges)) : '',
@@ -190,7 +189,7 @@ function InvoiceForm() {
         ...fees.map((f) => ({ ...(f.id && { id: f.id }), line_type: 'service', description: f.description.trim(), amount: f.amount })),
       ];
       const header = {
-        party_id: Number(v.party_id), agent_id: v.agent_id ? Number(v.agent_id) : null, currency_code: v.currency_code || undefined,
+        party_id: Number(v.party_id), currency_code: v.currency_code || undefined,
         invoice_date: v.invoice_date || undefined, due_date: orNull(v.due_date), discount_amount: orNull(v.discount_amount), other_charges: orNull(v.other_charges),
         remarks: orNull(v.remarks), lines,
         ...(fixed ? (sale ? {} : { lab_engagement: v.lab_engagement }) : { margin_pct: orNull(v.margin_pct), provisional_rate_per_g: orNull(v.provisional_rate_per_g) }),
@@ -215,6 +214,9 @@ function InvoiceForm() {
   const req = { required: t('signIn.required') };
   const dec4 = { pattern: { value: DEC4, message: t('invoices.bad4') } };
   const dec2 = { pattern: { value: DEC2, message: t('invoices.bad2') } };
+  // The agent is the supplier/customer's own agent (set in Suppliers & customers), not chosen here.
+  const agentOfParty = inv && partyId === String(inv.party.id) ? inv.agent : (parties.data ?? []).find((p) => String(p.id) === partyId)?.agent;
+  const partyAgentHint = partyId ? (agentOfParty ? t('invoices.agentIs', { name: agentOfParty.name }) : t('invoices.agentNone')) : undefined;
   const partyOptions = (parties.data ?? []).filter((p) => p.approval_status !== 'rejected' && p.party_type !== (sale ? 'supplier' : 'customer')).map((p) => partyOptionsOf([p])[0]);
   if (inv && !partyOptions.some((o) => o.value === String(inv.party.id))) partyOptions.push({ value: String(inv.party.id), label: inv.party.name });
   const pickerReady = (sale || !!partyId) && !!officeId;
@@ -248,14 +250,9 @@ function InvoiceForm() {
                 <Segmented label={t('invoices.pricingMode')} value={field.value} onChange={isNew ? field.onChange : () => {}} options={['fixed', 'unfixed'].map((p) => ({ value: p, label: t(`invoices.pricingType.${p}`) }))} />
               )} />
             </Field>
-            <Field id="party_id" label={sale ? t('invoices.customer') : t('invoices.supplier')} error={errors.party_id?.message} hint={!isNew && Number(inv?.fixed_weight_g ?? 0) > 0 ? t('invoices.partyLocked') : undefined}>
+            <Field id="party_id" label={sale ? t('invoices.customer') : t('invoices.supplier')} error={errors.party_id?.message} hint={!isNew && Number(inv?.fixed_weight_g ?? 0) > 0 ? t('invoices.partyLocked') : partyAgentHint}>
               <Controller name="party_id" control={control} rules={req} render={({ field }) => (
                 <SearchSelect id="party_id" value={field.value} onChange={(v) => (field.onChange(v), v !== field.value && setRows([]))} options={partyOptions} placeholder={sale ? t('invoices.pickCustomer') : t('reception.pickSupplier')} invalid={!!errors.party_id} />
-              )} />
-            </Field>
-            <Field id="agent_id" label={t('parties.agent')}>
-              <Controller name="agent_id" control={control} render={({ field }) => (
-                <SearchSelect id="agent_id" value={field.value} onChange={field.onChange} placeholder={t('parties.direct')} options={[{ value: NONE, label: t('parties.direct') }, ...(agents.data ?? []).map((a) => ({ value: String(a.id), label: `${a.name} (${a.agent_code})` }))]} />
               )} />
             </Field>
             {allOffices && (

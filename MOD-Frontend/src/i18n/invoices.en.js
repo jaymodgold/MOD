@@ -69,6 +69,8 @@ export default {
     margin: "Margin %",
     provisionalRate: "Provisional rate (per g)",
     provisionalHint: "Empty: the latest rate.",
+    agentIs: "Agent: {{name}} (from the supplier/customer)",
+    agentNone: "No agent: direct (an agent is linked in Suppliers & customers)",
     partyLocked: "Fixings are allocated: the supplier cannot change.",
     addBars: "Add bars",
     pickSupplierFirst: "Choose the supplier (and office) first.",

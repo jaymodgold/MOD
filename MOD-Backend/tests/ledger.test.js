@@ -91,7 +91,8 @@ describe('bullion ledger', () => {
 
   test('unfixed: metal at invoice, money at fixing; fully fixed nets metal to 0', async () => {
     const party = await newParty('Ledger Co B');
-    const inv = await purchase(party, { pricing: 'unfixed', extra: { agent_id: agent.id } });
+    await admin.patch(`/api/parties/${party.id}`).send({ agent_id: agent.id }); // the invoice takes the party's own agent
+    const inv = await purchase(party, { pricing: 'unfixed' });
     let st = await statement({ party_id: party.id });
     assert.equal(st.rows[0].metal_credit_g, '985');
     assert.equal(st.rows[0].money_debit, '49250', 'premium -50/g: the supplier gets less');
