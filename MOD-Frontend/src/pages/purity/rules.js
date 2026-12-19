@@ -1,7 +1,7 @@
 // Purity report sums (B15), as the server works them out: pure g = buyer weight × purity %,
-// 3 decimals rounded half up; ounces = pure g ÷ 31.1035. Used for the live preview while typing.
+// 3 decimals rounded half up; ounces = pure g ÷ the ounce (the weight type marked as the ounce in Setup, else the troy ounce). Used for the live preview while typing.
 
-export const OZ = 31.1035;
+export const OZ = 31.1034768; // when no weight type is marked as the ounce
 export const W3 = /^\d+([.,]\d{1,3})?$/;
 export const P3 = /^\d+([.,]\d{1,3})?$/;
 
@@ -15,10 +15,10 @@ export function pureOf(weight, purityPct) {
   return w == null || p == null || Number.isNaN(w) || Number.isNaN(p) ? null : r3((w * p) / 100);
 }
 
-export const ounces = (pure) => (pure == null ? null : r3(pure / OZ));
+export const ounces = (pure, oz = OZ) => (pure == null ? null : r3(pure / oz));
 
 /** Bar rows → totals { weight, pure, ounces, complete, missing }. */
-export function totalsOf(rows) {
+export function totalsOf(rows, oz = OZ) {
   let weight = 0;
   let pure = 0;
   let missing = 0;
@@ -28,7 +28,7 @@ export function totalsOf(rows) {
     if (p == null) missing += 1;
     else pure += p;
   }
-  return { weight: r3(weight), pure: r3(pure), ounces: ounces(r3(pure)), complete: rows.length > 0 && missing === 0, missing };
+  return { weight: r3(weight), pure: r3(pure), ounces: ounces(r3(pure), oz), complete: rows.length > 0 && missing === 0, missing };
 }
 
 /** Picker bars grouped by reception; the customer's own receptions first. */

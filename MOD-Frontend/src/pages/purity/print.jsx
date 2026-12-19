@@ -138,7 +138,7 @@ export default function PurityPrint() {
           </tfoot>
         </table>
 
-        <p className="text-paper-muted">{t('purity.printNote')}</p>
+        <p className="text-paper-muted">{t('purity.printNote', { oz: r.totals.ounce_g ? Number(r.totals.ounce_g).toString() : '31.1034768' })}</p>
         {r.remarks && (
           <p>
             <span className="text-paper-muted">{t('reception.remarks')} :</span> {r.remarks}

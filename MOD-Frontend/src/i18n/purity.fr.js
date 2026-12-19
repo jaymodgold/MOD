@@ -65,7 +65,7 @@ export default {
     sendFirst: 'Envoyez d’abord le rapport : marquez-le envoyé, puis soldez.',
     printTitle: 'Rapport d’analyse de pureté',
     printProvisional: 'Provisoire : certaines barres attendent leur résultat labo ou leur poids acheteur.',
-    printNote: 'Pureté selon le certificat du laboratoire (‰ ÷ 1000, tronquée à 3 décimales). Poids pur = poids acheteur × pureté. 1 oz = 31,1035 g.',
+    printNote: 'Pureté selon le certificat du laboratoire (‰ ÷ 1000, tronquée à 3 décimales). Poids pur = poids acheteur × pureté. 1 oz = {{oz}} g.',
     signIssued: 'Établi par',
     signCustomer: 'Client',
   },

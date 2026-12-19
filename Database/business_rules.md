@@ -76,7 +76,7 @@ Full accounting (chart of accounts, journals) is not included.
   `purity_pct` as a percentage with 3 decimals; the screens convert (‰ = % x 10; typed ‰ ÷ 10).
   Where a purity is typed it goes up to 1000. Carat figures are unchanged, and the silver, copper
   and other-metal shares of a lab result stay in %. Jewellery screens keep % for now.
-- 1 troy ounce = 31.1034768 g. 1 tola = 11.6638 g.
+- 1 troy ounce = 31.1034768 g. 1 tola = 11.6638 g. **The ounce used by the program is the weight type marked as the ounce in Setup > Weight types** (one active type; metal rates typed in ounces take its grams and keep them on the rate; purity report ounces use it); with none marked it is the troy ounce above.
 - Decimal places: weights 3, purity 3 (as %; 2 as ‰), rates 4, money 2, currency exchange rates 8.
 - (Decided 2026-12-19.) **Money follows each currency's Decimals** (Setup > Currencies: XOF 0, AED 2, BHD 3;
   2 when not set), not only on the screens: on bullion documents every amount the server works out (line
@@ -451,7 +451,7 @@ Full accounting (chart of accounts, journals) is not included.
   customer (or a party that is both) and take bars of one office and metal from any supplier's
   receptions; a bar is on at most one open purity report (and may also be on a purchase). Purity
   = the lab report that counts (ppt ÷ 1000, cut to 3 decimals); pure weight = the buyer's total
-  weight (before sampling) × purity; ounces = grams ÷ 31.1035. While a bar lacks its lab result or
+  weight (before sampling) × purity; ounces = grams ÷ the ounce (the weight type marked as the ounce, else 31.1034768). While a bar lacks its lab result or
   buyer weight, the report's agreed purity (else the bar's declared purity) gives provisional
   values. "Report sent" needs every buyer weight and lab result and can be undone; a sent report
   cannot be edited or cancelled. The print is in French; the bars' certificate pages print as one

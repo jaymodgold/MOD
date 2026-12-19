@@ -54,6 +54,14 @@ async function checkRate(tx, r) {
     if (!w.is_active) throw badRequest('WEIGHT_TYPE_INACTIVE', `Weight type ${w.name} is not active.`);
     r.rate_weight_g = w.weight_g;
     r.rate_unit = 'gram'; // the weight type replaces the unit
+  } else if (r.rate_unit === 'ounce') {
+    // An ounce rate takes the grams of the weight type marked as the ounce and keeps them on the rate.
+    const oz = await tx.weight_type.findFirst({ where: { is_ounce: true, is_active: true } });
+    if (oz) {
+      r.weight_type_id = oz.id;
+      r.rate_weight_g = oz.weight_g;
+      r.rate_unit = 'gram';
+    } else r.weight_type_id = null;
   } else {
     r.weight_type_id = null;
   }

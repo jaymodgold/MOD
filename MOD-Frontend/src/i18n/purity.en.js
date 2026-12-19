@@ -65,7 +65,7 @@ export default {
     sendFirst: 'Send the report first: mark it sent, then settle.',
     printTitle: 'Purity analysis report',
     printProvisional: 'Provisional: some bars wait for their lab result or buyer weight.',
-    printNote: 'Purity from the laboratory certificate (‰ ÷ 1000, cut to 3 decimals). Pure weight = buyer weight × purity. 1 oz = 31.1035 g.',
+    printNote: 'Purity from the laboratory certificate (‰ ÷ 1000, cut to 3 decimals). Pure weight = buyer weight × purity. 1 oz = {{oz}} g.',
     signIssued: 'Issued by',
     signCustomer: 'Customer',
   },

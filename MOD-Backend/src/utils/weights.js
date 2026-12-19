@@ -10,6 +10,15 @@ export const GRAMS_PER_UNIT = Object.freeze({
   kg: D('1000'),
 });
 
+/** The ounce when no weight type is marked as the ounce (Setup > Weight types): the troy ounce. */
+export const DEFAULT_OUNCE_G = D('31.1034768');
+
+/** Grams in one ounce: the weight type marked as the ounce (active), else the troy ounce. */
+export async function ounceGrams(db) {
+  const row = await db.weight_type.findFirst({ where: { is_ounce: true, is_active: true }, select: { weight_g: true } });
+  return row ? D(row.weight_g) : DEFAULT_OUNCE_G;
+}
+
 /** Converts a rate per unit into a rate per gram (kept to 8 places for calculations). */
 export function ratePerGram(rate, unit) {
   const grams = GRAMS_PER_UNIT[unit];

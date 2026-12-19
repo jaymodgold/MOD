@@ -52,6 +52,7 @@ describe('purity rules', () => {
     expect(pureOf('1001.5', '91.679')).toBe(918.165);
     expect(pureOf('', '91.679')).toBeNull();
     expect(ounces(2811.365)).toBe(90.387);
+    expect(ounces(2811.365, 30)).toBe(93.712); // the ounce of Setup > Weight types
     expect(totalsOf([{ buyer_weight_g: '1000', purity_pct: '99.5' }, { buyer_weight_g: '998', purity_pct: null }])).toEqual({ weight: 1998, pure: 995, ounces: 31.99, complete: false, missing: 1 });
   });
 

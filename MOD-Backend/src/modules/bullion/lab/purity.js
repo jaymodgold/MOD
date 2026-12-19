@@ -3,7 +3,7 @@
 // no ledger rows and no payments. Bars come from receptions of one office and metal (any
 // supplier; the customer's own are offered first). A bar is on at most one open report.
 // Purity = the lab report that counts (ppt ÷ 1000, cut to 3 decimals); pure g = buyer weight ×
-// purity; ounces = pure g ÷ 31.1035. While a bar lacks its lab result or buyer weight, the
+// purity; ounces = pure g ÷ the ounce (the weight type marked as the ounce, else 31.1034768 g). While a bar lacks its lab result or buyer weight, the
 // agreed purity (report's, else the bar's declared) gives provisional columns. "Sent" needs every
 // bar complete and can be undone; a sent report cannot be edited or cancelled.
 import { Router } from 'express';
@@ -19,14 +19,13 @@ import { assertOfficeAccess, officeForNew, officeWhere } from '../../../permissi
 import { diff, writeAudit } from '../../../utils/audit.js';
 import { nextDocNo } from '../../../utils/docNumbers.js';
 import { badRequest, notFound } from '../../../utils/errors.js';
-import { D } from '../../../utils/weights.js';
+import { D, ounceGrams } from '../../../utils/weights.js';
 import { decimal, idParams, optionalText, paging } from '../../../utils/validation.js';
 import { pathOf } from '../../shared/attachments/attachments.service.js';
 import { latestLab } from '../receptions/receptions.service.js';
 
 const MODULE = 'bullion';
 const TABLE = 'bullion_purity_report';
-const OZ = D('31.1035');
 const s = (v) => (v == null ? null : String(v));
 
 // ---- validation -----------------------------------------------------------------------------
@@ -96,7 +95,7 @@ const select = {
 };
 
 /** One bar's values: lab purity (the report that counts), buyer weight, pure g, ounces, provisional. */
-async function barOf(db, row, agreed) {
+async function barOf(db, row, agreed, oz) {
   const piece = row.bullion_reception_item;
   const lab = await latestLab(db, piece.id);
   const labInfo = lab
@@ -129,7 +128,7 @@ async function barOf(db, row, agreed) {
     lab: labInfo,
     purity_pct: s(purity),
     pure_weight_g: s(pure),
-    ounces: pure ? s(pure.div(OZ).toDecimalPlaces(3)) : null,
+    ounces: pure ? s(pure.div(oz).toDecimalPlaces(3)) : null,
     provisional: { purity_pct: s(provPurity), pure_weight_g: s(provPure) },
     complete: !!pure,
   };
@@ -145,8 +144,9 @@ async function present(db, row) {
   const agreed = rest.agreed_purity_pct == null ? null : D(rest.agreed_purity_pct);
   const out = { ...rest, agreed_purity_pct: s(rest.agreed_purity_pct), sent_by, created_by };
   if (!rows) return out;
+  const oz = await ounceGrams(db);
   const bars = [];
-  for (const r of rows) bars.push(await barOf(db, r, agreed));
+  for (const r of rows) bars.push(await barOf(db, r, agreed, oz));
   const sum = (f) => bars.reduce((t, b) => (b[f] == null ? t : t.plus(b[f])), D(0));
   const complete = bars.length > 0 && bars.every((b) => b.complete);
   const pure = sum('pure_weight_g');
@@ -159,7 +159,8 @@ async function present(db, row) {
       complete_bars: bars.filter((b) => b.complete).length,
       buyer_weight_g: s(weight.toDecimalPlaces(3)),
       pure_weight_g: s(pure.toDecimalPlaces(3)),
-      ounces: s(pure.div(OZ).toDecimalPlaces(3)),
+      ounces: s(pure.div(oz).toDecimalPlaces(3)),
+      ounce_g: s(oz),
       purity_pct: weight.gt(0) && complete ? s(pure.div(weight).mul(100).toDecimalPlaces(3, 1)) : null,
       provisional_pure_weight_g: s(bars.reduce((t, b) => (b.provisional.pure_weight_g == null ? t : t.plus(b.provisional.pure_weight_g)), D(0))),
     },

@@ -59,4 +59,26 @@ describe('weight types', () => {
     assert.equal((await sales.post('/api/weight-types').send({ name: 'Nope', weight_g: '1' })).status, 403);
     assert.equal((await admin.post('/api/weight-types').send({ name: 'Admin made', weight_g: '2' })).status, 201);
   });
+
+  test('only one active type is the ounce; an ounce rate takes its grams and keeps them', async () => {
+    const a = (await manager.post('/api/weight-types').send({ name: 'Ounce A', weight_g: '31.1', is_ounce: true })).body.data;
+    assert.equal(a.is_ounce, true);
+    const b = (await manager.post('/api/weight-types').send({ name: 'Ounce B', weight_g: '31.2' })).body.data;
+    assert.equal(b.is_ounce, false);
+    assert.equal((await manager.patch(`/api/weight-types/${b.id}`).send({ is_ounce: true })).body.data.is_ounce, true);
+    const list = (await accounts.get('/api/weight-types')).body.data;
+    assert.deepEqual(list.filter((r) => r.is_ounce).map((r) => r.name), ['Ounce B'], 'marking B unmarks A');
+    // An ounce rate (old unit) takes B's grams and keeps them, so changing the ounce later leaves it alone.
+    const rate = await admin.post('/api/bullion/metal-rates').send({ metal: 'gold', currency_code: 'XOF', rate_unit: 'ounce', rate_session: 'am', buy_rate: '3120', sell_rate: '3130', effective_at: '2026-12-10T07:00:00Z' });
+    assert.equal(rate.status, 201, JSON.stringify(rate.body));
+    assert.equal(rate.body.data.weight_type.name, 'Ounce B');
+    assert.equal(rate.body.data.rate_weight_g, '31.2');
+    assert.equal(rate.body.data.buy_per_gram, '100');
+    await manager.patch(`/api/weight-types/${b.id}`).send({ weight_g: '40' });
+    const again = (await admin.get('/api/bullion/metal-rates')).body.data.find((r) => r.id === rate.body.data.id);
+    assert.equal(again.buy_per_gram, '100', 'the rate keeps the grams it was typed with');
+    // Switching the ounce off leaves no ounce.
+    await manager.patch(`/api/weight-types/${b.id}`).send({ is_active: false });
+    assert.equal((await accounts.get('/api/weight-types')).body.data.some((r) => r.is_ounce), false);
+  });
 });

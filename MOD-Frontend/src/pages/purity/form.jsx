@@ -17,6 +17,7 @@ import { api } from '@/lib/api';
 import { grams, pctFromPpt, ppt } from '@/lib/format';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
+import { useOunceGrams } from '@/lib/ounce';
 import { groupBars, pureOf, totalsOf, W3 } from './rules';
 import { DateInput } from '@/components/date-input';
 
@@ -146,7 +147,8 @@ function Editor({ report }) {
   const offices = useQuery({ queryKey: ['locations', 'active'], queryFn: async () => (await api('/locations?status=active')).data, enabled: allOffices && isNew });
   const set = (f) => (x) => (setV({ ...v, [f]: x?.target ? x.target.value : x }), setErrors({ ...errors, [f]: null }));
   const setRow = (i, w) => setRows(rows.map((r, n) => (n === i ? { ...r, buyer_weight_g: w.replace(',', '.') } : r)));
-  const tot = totalsOf(rows);
+  const oz = useOunceGrams();
+  const tot = totalsOf(rows, oz);
   const save = useMutation({
     meta: { silent: true },
     mutationFn: (body) => (isNew ? api('/bullion/lab/purity-reports', { method: 'POST', body }) : api(`/bullion/lab/purity-reports/${report.id}`, { method: 'PUT', body })),

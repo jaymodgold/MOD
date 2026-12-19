@@ -46,7 +46,7 @@ describe('weight types', () => {
     await ue.type(await screen.findByLabelText('Name'), '10 tola');
     await ue.type(screen.getByLabelText('Weight (g)'), '116.638');
     await ue.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(calls).toEqual([['create', { name: '10 tola', weight_g: '116.638' }]]));
+    await waitFor(() => expect(calls).toEqual([['create', { name: '10 tola', weight_g: '116.638', is_ounce: false }]]));
   });
 
   it('refuses a weight that is not a number above 0', async () => {
@@ -70,7 +70,18 @@ describe('weight types', () => {
     await ue.clear(grams);
     await ue.type(grams, '11.664');
     await ue.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(calls).toEqual([['edit', { name: 'Tola', weight_g: '11.664', is_active: true }]]));
+    await waitFor(() => expect(calls).toEqual([['edit', { name: 'Tola', weight_g: '11.664', is_ounce: false, is_active: true }]]));
+  });
+
+  it('marks one type as the ounce and shows it in the list', async () => {
+    const calls = setup(manager, { 'GET /weight-types?status=all&page_size=200': () => [200, { data: [rows[0], { ...rows[1], is_ounce: true }] }] });
+    renderApp('/bullion/weight-types');
+    const ue = userEvent.setup();
+    expect(await screen.findByRole('row', { name: /1 oz/ })).toHaveTextContent('Ounce');
+    await ue.click(await screen.findByRole('row', { name: 'Tola' }));
+    await ue.click(await screen.findByRole('switch', { name: 'This is the ounce' }));
+    await ue.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls).toEqual([['edit', { name: 'Tola', weight_g: '11.6638', is_ounce: true, is_active: true }]]));
   });
 
   it('shows no New button to a user who cannot manage', async () => {

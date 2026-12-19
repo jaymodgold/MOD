@@ -111,6 +111,15 @@ describe('purity reports', () => {
     assert.equal(full.totals.pure_weight_g, '2811.365');
     assert.equal(full.totals.ounces, '90.387');
     assert.equal(full.items[0].ounces, '29.52');
+    assert.equal(full.totals.ounce_g, '31.1034768', 'no weight type is marked: the troy ounce');
+    // The ounce is the weight type marked as the ounce in Setup.
+    const mark = (await admin.post('/api/weight-types').send({ name: 'Test oz', weight_g: '30', is_ounce: true })).body.data;
+    const marked = (await manager.get(`/api/bullion/lab/purity-reports/${r.id}`)).body.data;
+    assert.equal(marked.totals.ounce_g, '30');
+    assert.equal(marked.totals.ounces, '93.712'); // 2811.365 / 30
+    assert.equal(marked.items[0].ounces, '30.606'); // 918.165 / 30 = 30.6055
+    await admin.patch(`/api/weight-types/${mark.id}`).send({ is_active: false });
+    assert.equal((await manager.get(`/api/bullion/lab/purity-reports/${r.id}`)).body.data.totals.ounces, '90.387', 'an inactive type is not the ounce');
 
     const sent = await manager.post(`/api/bullion/lab/purity-reports/${r.id}/sent`);
     assert.equal(sent.status, 200, JSON.stringify(sent.body));
