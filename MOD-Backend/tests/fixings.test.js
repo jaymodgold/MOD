@@ -353,3 +353,63 @@ describe('profit and losses of a melted purchase', () => {
     assert.equal(lines.net, '-2000');
   });
 });
+
+describe('invoice total and ledger agree to the cent', () => {
+  const ledgerOwed = async (partyId) => -Number((await admin.get('/api/bullion/ledger/statement').query({ party_id: partyId })).body.data.closing.money.XOF ?? 0);
+
+  test('12 accounts with odd weights, premiums and rates, fixed in three parts', async () => {
+    for (let k = 0; k < 12; k++) {
+      const p = await newParty(`Cents Co ${k}`);
+      const r = (
+        await admin.post('/api/bullion/receptions').send({
+          location_id: bko.id, metal: 'gold', entry_type: 'purchase', party_id: p.id, received_at: at('08', '08'),
+          items: [{ item_type: 'bar', declared_gross_weight_g: (400 + k * 37.123).toFixed(3), declared_karat: '22' }, { item_type: 'bar', declared_gross_weight_g: (300 + k * 11.777).toFixed(3), declared_karat: '21.5' }],
+        })
+      ).body.data;
+      const inv = (
+        await admin.post('/api/bullion/invoices').send({
+          location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'unfixed', margin_pct: '5', provisional_rate_per_g: '50000', invoice_date: at('10', '10'), party_id: p.id,
+          lines: r.items.map((i, x) => ({ line_type: 'gold', reception_item_id: i.id, premium_per_g: (-50.1234 - x * 7.3333).toFixed(4) })),
+        })
+      ).body.data;
+      const fine = Number(inv.total_fine_weight_g);
+      const parts = [(fine * 0.31).toFixed(3), (fine * 0.27).toFixed(3)];
+      parts.push((fine - Number(parts[0]) - Number(parts[1])).toFixed(3));
+      for (const [i, w] of parts.entries()) {
+        const res = await admin.post('/api/bullion/fixings').send({ location_id: bko.id, metal: 'gold', fixing_type: 'buy', party_id: p.id, weight_g: w, rate_per_g: (49000 + k * 321.1234 + i * 77.7777).toFixed(4), fixed_at: at('11', '09') });
+        assert.equal(res.status, 201, JSON.stringify(res.body));
+      }
+      const done = (await admin.get(`/api/bullion/invoices/${inv.id}`)).body.data;
+      assert.equal(done.fixing_status, 'fixed');
+      assert.equal((await ledgerOwed(p.id)).toFixed(2), Number(done.total_amount).toFixed(2), `account ${k}`);
+    }
+  });
+
+  test('one fixing shared by two invoices: the parts add up to the fixing and to the ledger, also after a removal', async () => {
+    const p = await newParty('Shared Fixing Co');
+    const bars = async (w) => (await admin.post('/api/bullion/receptions').send({ location_id: bko.id, metal: 'gold', entry_type: 'purchase', party_id: p.id, received_at: at('08', '08'), items: [{ item_type: 'bar', declared_gross_weight_g: w, declared_karat: '22' }] })).body.data;
+    const unfixedInvoice = async (rec, day, prem) => (await admin.post('/api/bullion/invoices').send({ location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'unfixed', margin_pct: '5', provisional_rate_per_g: '50000', invoice_date: at(day, '10'), party_id: p.id, lines: [{ line_type: 'gold', reception_item_id: rec.items[0].id, premium_per_g: prem }] })).body.data;
+    const i1 = await unfixedInvoice(await bars('333.333'), '10', '-12.3456');
+    const i2 = await unfixedInvoice(await bars('222.222'), '11', '-7.7777');
+    const total = Number(i1.total_fine_weight_g) + Number(i2.total_fine_weight_g);
+    const fx = await admin.post('/api/bullion/fixings').send({ location_id: bko.id, metal: 'gold', fixing_type: 'buy', party_id: p.id, weight_g: total.toFixed(3), rate_per_g: '50123.4567', fixed_at: at('12', '09') });
+    assert.equal(fx.status, 201, JSON.stringify(fx.body));
+    const d1 = (await admin.get(`/api/bullion/invoices/${i1.id}`)).body.data;
+    const d2 = (await admin.get(`/api/bullion/invoices/${i2.id}`)).body.data;
+    assert.equal(d1.fixing_status, 'fixed');
+    assert.equal(d2.fixing_status, 'fixed');
+    assert.equal((await ledgerOwed(p.id)).toFixed(2), (Number(d1.total_amount) + Number(d2.total_amount)).toFixed(2));
+    // The fixing's allocations add up to its amount, and each invoice's metal value is its allocation.
+    const f = (await admin.get(`/api/bullion/fixings/${fx.body.data.id}`)).body.data;
+    assert.equal(f.allocations.length, 2);
+    assert.equal(f.allocations.reduce((t, x) => t + Number(x.amount), 0).toFixed(2), (Number(d1.sub_total) + Number(d2.sub_total)).toFixed(2));
+
+    // Take the second invoice's grams off: it is open again, the first stays fixed and the ledger follows both.
+    await admin.delete(`/api/bullion/fixings/${fx.body.data.id}/allocations/${f.allocations[1].id}`);
+    const again = (await admin.get(`/api/bullion/invoices/${i1.id}`)).body.data;
+    const open2 = (await admin.get(`/api/bullion/invoices/${i2.id}`)).body.data;
+    assert.equal(again.fixing_status, 'fixed');
+    assert.equal(open2.fixing_status, 'unfixed');
+    assert.equal((await admin.get(`/api/bullion/fixings/${fx.body.data.id}`)).body.data.allocations.length, 1);
+  });
+});

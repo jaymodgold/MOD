@@ -7,7 +7,7 @@ import { badRequest, conflict, notFound } from '../../../utils/errors.js';
 import { D } from '../../../utils/weights.js';
 import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
 import { assertCurrency } from '../../shared/currencies/currencies.service.js';
-import { allocate, autoAllocateFixing, openGrams, recomputeInvoice, refreshFixing } from '../invoices/valuation.js';
+import { allocate, autoAllocateFixing, openGrams, propagateFixings, recomputeInvoice, refreshFixing } from '../invoices/valuation.js';
 
 const INVOICE_TYPE = { buy: 'purchase', sell: 'sale' };
 import { postSource } from '../ledger/posting.js';
@@ -169,6 +169,7 @@ export async function removeAllocation(user, id, allocId) {
     await tx.bullion_fixing_allocation.delete({ where: { id: allocId } });
     await recomputeInvoice(tx, user, a.invoice_id);
     await refreshFixing(tx, user, id);
+    await propagateFixings(tx, user, [id], a.invoice_id); // the grams left on this fixing may now be its last allocation
     await writeAudit(tx, { userId: user.id, action: 'remove_allocation', tableName: TABLE, recordId: id, changes: { invoice_id: a.invoice_id, weight_g: s(a.weight_g) } });
   });
   return get(user, id);

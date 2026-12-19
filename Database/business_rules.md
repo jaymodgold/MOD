@@ -308,7 +308,13 @@ Full accounting (chart of accounts, journals) is not included.
   first (can be turned off); a new unfixed invoice takes the party's open fixings, oldest first.
   Users can add or remove allocations by hand.
 - Allocation amount = grams x (fixing rate + the invoice's average premium); it follows premium
-  changes. Fixed grams set the invoice's fixing status; fully fixed → final. Money so far =
+  changes. (Decided 2026-12-19, so the cents agree everywhere.) It is made of two parts, each to the
+  cent: the fixing part (grams x rate; when a fixing is fully allocated its last allocation takes the
+  rounding, so its allocations add up to the fixing's amount) and the premium part (grams x average
+  premium; when the invoice is fully fixed its last part takes the rounding, so the parts add up to
+  the premium rounded once). Then a fully fixed invoice's total equals what the ledger holds
+  (fixing amounts + the invoice's premium row) and a party's account closes at zero when the total
+  is paid. Other invoices sharing a fixing are brought up to date when its allocations change. Fixed grams set the invoice's fixing status; fully fixed → final. Money so far =
   fixed value -/+ fees - discount + other charges.
 - A fixing is edited only while waiting or open with nothing allocated. Cancelling an allocated
   fixing needs Finance approval (unless Finance/Admin) and releases its allocations; a rejected
