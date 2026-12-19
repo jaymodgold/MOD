@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -137,7 +137,7 @@ function InvoiceForm() {
   const parties = useQuery({ queryKey: ['parties', 'pick'], queryFn: async () => (await api('/parties?status=active&page_size=200')).data });
   const currencies = useQuery({ queryKey: ['currencies'], queryFn: async () => (await api('/currencies')).data });
 
-  const { register, control, handleSubmit, reset, setError, formState: { errors } } = useForm({ defaultValues: blank });
+  const { register, control, handleSubmit, reset, setError, setValue, formState: { errors } } = useForm({ defaultValues: blank });
   const [metal, pricing, partyId, locationId, currency, base, discount, other] = useWatch({
     control,
     name: ['metal', 'pricing_type', 'party_id', 'location_id', 'currency_code', 'base', 'discount_amount', 'other_charges'],
@@ -145,6 +145,14 @@ function InvoiceForm() {
   const inv = existing.data;
   const sale = isNew ? params.get('type') === 'sale' : inv?.invoice_type === 'sale';
   const officeId = isNew ? (allOffices ? locationId : String(user?.location?.id ?? '')) : String(inv?.location.id ?? '');
+
+  // A new invoice starts in the currency of its office (the user's own, or the chosen one); the user
+  // can change it. Choosing another office goes back to that office's currency.
+  const officeCurrency = (allOffices ? (offices.data ?? []).find((o) => String(o.id) === officeId)?.currency_code : user?.location?.currency_code) ?? '';
+  const currencyPicked = useRef(false);
+  useEffect(() => {
+    if (isNew && officeCurrency && !currencyPicked.current) setValue('currency_code', officeCurrency);
+  }, [isNew, officeId, officeCurrency, setValue]);
 
   // On edit: the invoice's own bars (with their lab result) or stock come back from the picker lists.
   const own = useQuery({
@@ -259,7 +267,7 @@ function InvoiceForm() {
               <Field id="location_id" label={t('reception.office')} error={errors.location_id?.message} hint={isNew ? undefined : t('reception.fixed')}>
                 {isNew ? (
                   <Controller name="location_id" control={control} rules={req} render={({ field }) => (
-                    <Pick id="location_id" value={field.value} onChange={(v) => (field.onChange(v), setRows([]))} options={(offices.data ?? []).map((o) => ({ value: String(o.id), label: `${o.name} (${o.code})` }))} placeholder={t('departments.pickOffice')} invalid={!!errors.location_id} />
+                    <Pick id="location_id" value={field.value} onChange={(v) => (currencyPicked.current = false, field.onChange(v), setRows([]))} options={(offices.data ?? []).map((o) => ({ value: String(o.id), label: `${o.name} (${o.code})` }))} placeholder={t('departments.pickOffice')} invalid={!!errors.location_id} />
                   )} />
                 ) : (
                   <Input id="location_id" value={inv?.location.name ?? ''} disabled readOnly />
@@ -268,7 +276,7 @@ function InvoiceForm() {
             )}
             <Field id="currency_code" label={t('invoices.currency')} hint={t('invoices.currencyHint')}>
               <Controller name="currency_code" control={control} render={({ field }) => (
-                <Pick id="currency_code" value={field.value} onChange={field.onChange} placeholder={t('invoices.officeCurrency')} options={(currencies.data ?? []).filter((c) => c.is_active || c.code === field.value).map((c) => ({ value: c.code, label: c.code }))} />
+                <Pick id="currency_code" value={field.value} onChange={(v) => ((currencyPicked.current = true), field.onChange(v))} placeholder={t('invoices.officeCurrency')} options={(currencies.data ?? []).filter((c) => c.is_active || c.code === field.value).map((c) => ({ value: c.code, label: c.code }))} />
               )} />
             </Field>
             <Field id="invoice_date" label={t('invoices.date')} hint={isNew ? t('invoices.dateHint') : undefined}>

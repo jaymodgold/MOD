@@ -8,7 +8,7 @@ import { lineAmount, totals } from '@/pages/invoices/lines';
 
 const user = (perms) => ({
   id: 1, username: 'u', firstName: 'Ada', lastName: 'Admin', mustChangePassword: false,
-  location: { id: 3, code: 'BKO', name: 'Bamako' },
+  location: { id: 3, code: 'BKO', name: 'Bamako', currency_code: 'XOF' },
   roles: [{ code: 'ACCOUNTS', module: 'bullion' }], modules: ['bullion'],
   access: { bullion: { roles: ['ACCOUNTS'], permissions: ['dashboard.view', 'parties.view', 'bullion.invoice.view', ...perms], scope: { type: 'location' } } },
 });
@@ -88,6 +88,18 @@ describe('bullion invoices', () => {
     expect(within(row).getByText('Partly paid')).toBeInTheDocument();
   });
 
+  it('starts in the office currency and lets it be changed', async () => {
+    const calls = setup();
+    renderApp('/bullion/invoices/new');
+    await screen.findByRole('heading', { name: 'New purchase' });
+    const box = screen.getByLabelText('Currency');
+    await waitFor(() => expect(box).toHaveTextContent('XOF'));
+    await userEvent.click(box);
+    await userEvent.click(await screen.findByRole('option', { name: 'USD' }));
+    expect(box).toHaveTextContent('USD');
+    expect(calls).toHaveLength(0);
+  });
+
   it('makes a purchase from bars of two receptions at one base', async () => {
     const calls = setup();
     renderApp('/bullion/invoices/new');
@@ -108,12 +120,12 @@ describe('bullion invoices', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByText('→ 22.002 K', { exact: false })).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Base (per fine g)'), '50000');
-    expect(screen.getAllByText('22,916,750.00')).toHaveLength(3);
-    expect(screen.getAllByText('68,750,250.00')).toHaveLength(2); // metal value and total
+    expect(screen.getAllByText(/22,916,750\.00/)).toHaveLength(3);
+    expect(screen.getAllByText(/68,750,250\.00/)).toHaveLength(2); // metal value and total
     await userEvent.click(screen.getByRole('button', { name: 'More for BKO-RC-2026-00001 · Barre 2' }));
     await userEvent.click(screen.getByLabelText('Value from'));
     await userEvent.click(await screen.findByRole('option', { name: 'Lab result' }));
-    expect(screen.getByText('22,918,750.00')).toBeInTheDocument();
+    expect(screen.getByText(/22,918,750\.00/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save invoice' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     const body = calls[0][1];
@@ -186,7 +198,7 @@ describe('bullion invoices', () => {
     await userEvent.type(screen.getByLabelText('Fee 1 description'), 'Handling');
     await userEvent.type(screen.getByLabelText('Fee 1 amount'), '5000');
     // 1,145 g × 51,000 = 58,395,000 + 5,000 fee
-    expect(screen.getByText('58,400,000.00')).toBeInTheDocument();
+    expect(screen.getByText(/58,400,000\.00/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save invoice' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     const body = calls[0][1];

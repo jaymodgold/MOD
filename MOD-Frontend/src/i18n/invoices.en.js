@@ -55,7 +55,7 @@ export default {
       manual: "Manual",
     },
     currency: "Currency",
-    currencyHint: "Empty: the office currency.",
+    currencyHint: "Starts as the office currency; change it if needed.",
     officeCurrency: "Office currency",
     base: "Base (per fine g)",
     baseHint: "One price for every bar. Empty: the day’s office rate.",

@@ -55,7 +55,7 @@ export default {
       manual: "Manuel",
     },
     currency: "Devise",
-    currencyHint: "Vide : la devise du bureau.",
+    currencyHint: "Commence par la devise du bureau ; modifiable.",
     officeCurrency: "Devise du bureau",
     base: "Base (par g fin)",
     baseHint:
