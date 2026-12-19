@@ -16,6 +16,7 @@ import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { StockPicker } from '../invoices/stock-picker';
 import { ACCOUNT_FOR, GRAMS, METHODS, MONEY, allocated, autoFill, toAllocations } from './alloc';
+import { DateInput } from '@/components/date-input';
 
 // New payment (Stitch "MOD Gold — New payment"), a full page. Money: account, amount, and the
 // party's open invoices filled oldest first as the amount is typed (each line can be changed; the
@@ -239,7 +240,7 @@ export default function PaymentFormPage() {
           </>
         )}
         <Field id="paid_at" label={t('payments.date')} hint={t('invoices.dateHint')}>
-          <Input id="paid_at" type="date" value={v.paid_at} onChange={set('paid_at')} />
+          <DateInput id="paid_at" value={v.paid_at} onChange={set('paid_at')} />
         </Field>
         <Field id="reference_no" label={t('payments.reference')}>
           <Input id="reference_no" value={v.reference_no} onChange={set('reference_no')} />

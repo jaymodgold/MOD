@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import { ArrowLeft, Flame, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,6 +15,7 @@ import { grams } from '@/lib/format';
 import { Field, SearchBox } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { TYPES } from './rules';
+import { DateInput } from '@/components/date-input';
 
 // New refining job: office, type, outside refinery (optional), start date, remarks; tick company
 // stock of the office (or arrive with pieces ticked in Inventory). One metal per job; silver
@@ -136,7 +136,7 @@ export default function NewJob() {
             <SearchSelect id="job_refinery" value={refinery} onChange={setRefinery} options={[{ value: NONE, label: t('refining.noRefinery') }, ...(parties.data ?? []).map((p) => partyOptionsOf([p])[0])]} />
           </Field>
           <Field id="job_date" label={t('refining.startDate')}>
-            <Input id="job_date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <DateInput id="job_date" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
         </div>
         <Field id="job_remarks" label={t('refining.remarks')}>

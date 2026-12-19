@@ -88,6 +88,16 @@ describe('bullion invoices', () => {
     expect(within(row).getByText('Partly paid')).toBeInTheDocument();
   });
 
+  it('is dated today by default, in day/month/year, and has no due date', async () => {
+    setup();
+    renderApp('/bullion/invoices/new');
+    await screen.findByRole('heading', { name: 'New purchase' });
+    const d = new Date();
+    const today = [d.getDate(), d.getMonth() + 1].map((n) => String(n).padStart(2, '0')).join('/') + '/' + d.getFullYear();
+    expect(screen.getByLabelText('Date')).toHaveValue(today);
+    expect(screen.queryByLabelText('Due date')).toBeNull();
+  });
+
   it('starts in the office currency and lets it be changed', async () => {
     const calls = setup();
     renderApp('/bullion/invoices/new');

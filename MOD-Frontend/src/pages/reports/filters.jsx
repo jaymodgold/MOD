@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Input } from '@/components/ui/input';
 import { DateRange } from '@/components/filters';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
 import { ALL } from './defs';
+import { DateInput } from '@/components/date-input';
 
 // The filters a report asks for. Each writes its value through `set(name, value)`.
 
@@ -74,7 +74,7 @@ export function Filters({ def, v, set }) {
       )}
       {has('date') && (
         <Lab label={t('reports.date')}>
-          <Input type="date" aria-label={t('reports.date')} className="w-full" value={v.date} onChange={(e) => set('date', e.target.value)} />
+          <DateInput aria-label={t('reports.date')} className="w-full" value={v.date} onChange={(e) => set('date', e.target.value)} />
         </Lab>
       )}
       {has('user') && <Pick label={t('reports.audit.user')} allLabel={t('reports.all.users')} value={v.user} onChange={(x) => set('user', x)} options={(facets.data?.users ?? []).map((u) => [String(u.id), u.name])} />}

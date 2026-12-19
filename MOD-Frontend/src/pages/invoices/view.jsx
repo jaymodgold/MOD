@@ -249,7 +249,6 @@ export default function InvoiceView() {
     [inv.invoice_type === 'sale' ? 'invoices.customer' : 'invoices.supplier', <Link key="p" className="hover:underline" to={`/bullion/parties/${inv.party.id}`}>{inv.party.name}</Link>],
     ['reception.office', inv.location.name],
     ['invoices.date', shortDate(inv.invoice_date)],
-    ['invoices.dueDate', inv.due_date ? shortDate(inv.due_date) : null],
     ['invoices.currency', c],
     ['parties.agent', inv.agent?.name ?? t('parties.direct')],
     ['reception.metal', inv.metal ? t(`metal.${inv.metal}`) : null],

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { ArrowLeft, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/date-input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,7 +16,7 @@ import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
-import { grams, money } from '@/lib/format';
+import { grams, money, toLocalInput } from '@/lib/format';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { BarPicker } from './picker';
@@ -31,7 +32,7 @@ import { DEC2, DEC4, barRow, karatOf, lineAmount, rowFine, rowFromLine, stockRow
 // fixed once saved.
 
 const NONE = '__none';
-const blank = { metal: 'gold', pricing_type: 'fixed', location_id: '', party_id: '', currency_code: '', invoice_date: '', due_date: '', base: '', margin_pct: '', provisional_rate_per_g: '', discount_amount: '', other_charges: '', lab_engagement: true, remarks: '' };
+const blank = { metal: 'gold', pricing_type: 'fixed', location_id: '', party_id: '', currency_code: '', invoice_date: '', base: '', margin_pct: '', provisional_rate_per_g: '', discount_amount: '', other_charges: '', lab_engagement: true, remarks: '' };
 const orNull = (v) => (v === '' || v == null ? null : v);
 const day = (v) => (v ? String(v).slice(0, 10) : '');
 
@@ -137,7 +138,7 @@ function InvoiceForm() {
   const parties = useQuery({ queryKey: ['parties', 'pick'], queryFn: async () => (await api('/parties?status=active&page_size=200')).data });
   const currencies = useQuery({ queryKey: ['currencies'], queryFn: async () => (await api('/currencies')).data });
 
-  const { register, control, handleSubmit, reset, setError, setValue, formState: { errors } } = useForm({ defaultValues: blank });
+  const { register, control, handleSubmit, reset, setError, setValue, formState: { errors } } = useForm({ defaultValues: { ...blank, invoice_date: toLocalInput().slice(0, 10) } }); // a new invoice is dated today
   const [metal, pricing, partyId, locationId, currency, base, discount, other] = useWatch({
     control,
     name: ['metal', 'pricing_type', 'party_id', 'location_id', 'currency_code', 'base', 'discount_amount', 'other_charges'],
@@ -174,7 +175,7 @@ function InvoiceForm() {
     const keyOf = (l) => (sale ? l.inventory_id : l.reception_item_id);
     reset({
       metal: inv.metal, pricing_type: inv.pricing_type, location_id: String(inv.location.id), party_id: String(inv.party.id),
-      currency_code: inv.currency_code, invoice_date: day(inv.invoice_date), due_date: day(inv.due_date), base: b,
+      currency_code: inv.currency_code, invoice_date: day(inv.invoice_date), base: b,
       margin_pct: inv.margin_pct == null ? '' : String(Number(inv.margin_pct)), provisional_rate_per_g: '',
       discount_amount: Number(inv.discount_amount ?? 0) ? String(Number(inv.discount_amount)) : '', other_charges: Number(inv.other_charges ?? 0) ? String(Number(inv.other_charges)) : '',
       lab_engagement: inv.lab_engagement, remarks: inv.remarks ?? '',
@@ -198,7 +199,7 @@ function InvoiceForm() {
       ];
       const header = {
         party_id: Number(v.party_id), currency_code: v.currency_code || undefined,
-        invoice_date: v.invoice_date || undefined, due_date: orNull(v.due_date), discount_amount: orNull(v.discount_amount), other_charges: orNull(v.other_charges),
+        invoice_date: v.invoice_date || undefined, discount_amount: orNull(v.discount_amount), other_charges: orNull(v.other_charges),
         remarks: orNull(v.remarks), lines,
         ...(fixed ? (sale ? {} : { lab_engagement: v.lab_engagement }) : { margin_pct: orNull(v.margin_pct), provisional_rate_per_g: orNull(v.provisional_rate_per_g) }),
       };
@@ -280,10 +281,7 @@ function InvoiceForm() {
               )} />
             </Field>
             <Field id="invoice_date" label={t('invoices.date')} hint={isNew ? t('invoices.dateHint') : undefined}>
-              <Input id="invoice_date" type="date" {...register('invoice_date')} />
-            </Field>
-            <Field id="due_date" label={t('invoices.dueDate')}>
-              <Input id="due_date" type="date" {...register('due_date')} />
+              <Controller name="invoice_date" control={control} render={({ field }) => <DateInput id="invoice_date" value={field.value} onChange={field.onChange} />} />
             </Field>
             {fixed ? (
               <>

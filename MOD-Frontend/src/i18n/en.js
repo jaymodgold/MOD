@@ -1,5 +1,6 @@
 export default {
   time: { today: 'Today', yesterday: 'Yesterday' },
+  date: { placeholder: 'dd/mm/yyyy', placeholderTime: 'dd/mm/yyyy hh:mm', pick: 'Pick a date' },
   filters: { all: 'All', from: 'From', until: 'To', anyDate: 'Any date', period: 'Period', clear: 'Clear dates' },
   searchSelect: { search: 'Search…', none: 'Nothing found' },
   app: { name: 'MOD Gold' },

@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { api } from '@/lib/api';
 import { money } from '@/lib/format';
 import { ChargeRows } from './waiting';
+import { DateInput } from '@/components/date-input';
 
 // History tab (Stitch "Swap history"): every charge, newest first, by party, metal, status and
 // period, with the period's total per currency.
@@ -59,11 +59,11 @@ export default function History() {
         <Filter label={t('setup.status')} value={f.status} onChange={set('status')} options={['pending', 'approved', 'rejected', 'cancelled'].map((s) => [s, t(`swap.status.${s}`)])} />
         <label className="space-y-1 text-sm">
           <span className="text-muted-foreground">{t('swap.from')}</span>
-          <Input type="date" value={f.from} onChange={set('from')} aria-label={t('swap.from')} />
+          <DateInput value={f.from} onChange={set('from')} aria-label={t('swap.from')} />
         </label>
         <label className="space-y-1 text-sm">
           <span className="text-muted-foreground">{t('swap.to')}</span>
-          <Input type="date" value={f.to} onChange={set('to')} aria-label={t('swap.to')} />
+          <DateInput value={f.to} onChange={set('to')} aria-label={t('swap.to')} />
         </label>
       </div>
       {totals.length > 0 && (

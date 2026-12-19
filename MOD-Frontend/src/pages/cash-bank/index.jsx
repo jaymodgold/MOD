@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { Building2, Download, Pencil, Plus, Printer } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
@@ -15,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { PageHeader } from '../setup/common';
 import { AccountDialog } from './account-dialog';
 import { bookQuery, thisMonth } from './book';
+import { DateInput } from '@/components/date-input';
 
 // Cash & bank (Stitch "MOD Gold — Cash and bank"): account cards by office with the current
 // balance; the chosen account's statement below — opening, approved payments in and out with a
@@ -41,11 +41,11 @@ function Statement({ account }) {
         <div className="flex flex-wrap items-end gap-2">
           <label className="space-y-1 text-sm">
             <span className="text-muted-foreground">{t('swap.from')}</span>
-            <Input type="date" value={period.from} onChange={set('from')} aria-label={t('swap.from')} />
+            <DateInput value={period.from} onChange={set('from')} aria-label={t('swap.from')} />
           </label>
           <label className="space-y-1 text-sm">
             <span className="text-muted-foreground">{t('swap.to')}</span>
-            <Input type="date" value={period.to} onChange={set('to')} aria-label={t('swap.to')} />
+            <DateInput value={period.to} onChange={set('to')} aria-label={t('swap.to')} />
           </label>
           <Button variant="outline" asChild disabled={!valid}>
             <Link to={`/print/bullion/cash-book/${account.id}?from=${period.from}&to=${period.to}`} target="_blank" rel="noreferrer">
@@ -154,7 +154,7 @@ export default function CashBank() {
             </Button>
           )
         }
-      />
+ />
       <label className="flex items-center gap-2 text-sm text-muted-foreground">
         <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
         {t('cash.showInactive')}

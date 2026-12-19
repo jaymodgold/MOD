@@ -8,6 +8,7 @@ import { Landmark, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/date-input';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -392,7 +393,7 @@ function NewRate({ base, choices }) {
           </div>
         </Field>
         <Field id="effective_at" label={t('rates.effectiveAt')} error={errors.effective_at?.message}>
-          <Input id="effective_at" type="datetime-local" {...register('effective_at', req)} />
+          <Controller name="effective_at" control={control} rules={req} render={({ field }) => <DateInput time id="effective_at" value={field.value} onChange={field.onChange} />} />
         </Field>
         <Button type="submit" className="md:mt-[1.375rem]" disabled={save.isPending || !choices.length}>
           {t('setup.save')}
@@ -405,7 +406,7 @@ function NewRate({ base, choices }) {
 function RateForm({ rate, base, names, currency, onClose }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { register, handleSubmit, reset, setError, formState: { errors } } = useForm();
+  const { register, control, handleSubmit, reset, setError, formState: { errors } } = useForm();
   useEffect(() => {
     if (rate) reset({ rate_to_base: typedRate(currency, rate.rate_to_base), effective_at: toLocalInput(rate.effective_at) });
   }, [rate, currency, reset]);
@@ -456,7 +457,7 @@ function RateForm({ rate, base, names, currency, onClose }) {
         </div>
       </Field>
       <Field id="edit_effective_at" label={t('rates.effectiveAt')} error={errors.effective_at?.message}>
-        <Input id="edit_effective_at" type="datetime-local" {...register('effective_at', req)} />
+        <Controller name="effective_at" control={control} rules={req} render={({ field }) => <DateInput time id="edit_effective_at" value={field.value} onChange={field.onChange} />} />
       </Field>
     </FormScreen>
   );

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Play, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/auth/use-auth';
@@ -16,6 +15,7 @@ import Waiting from './waiting';
 import Positions from './positions';
 import History from './history';
 import Rates from './rates';
+import { DateInput } from '@/components/date-input';
 
 // Swap (B6): the daily charge on unfixed metal. Tabs: charges waiting for Finance, net positions,
 // history, and default rates with party settings. "Print statement" opens a party's statement for a
@@ -54,10 +54,10 @@ function StatementDialog({ onClose }) {
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="st_from" label={t('swap.from')}>
-          <Input id="st_from" type="date" value={v.from} onChange={set('from')} />
+          <DateInput id="st_from" value={v.from} onChange={set('from')} />
         </Field>
         <Field id="st_to" label={t('swap.to')}>
-          <Input id="st_to" type="date" value={v.to} onChange={set('to')} />
+          <DateInput id="st_to" value={v.to} onChange={set('to')} />
         </Field>
       </div>
     </FormDialog>

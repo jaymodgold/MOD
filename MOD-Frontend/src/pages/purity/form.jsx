@@ -18,6 +18,7 @@ import { grams, pctFromPpt, ppt } from '@/lib/format';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { groupBars, pureOf, totalsOf, W3 } from './rules';
+import { DateInput } from '@/components/date-input';
 
 // New / edit purity report (B15), a full page: customer, office, metal, date, agreed purity, then
 // the bars with the buyer's weight typed per row. Bars come from a picker grouped by reception,
@@ -208,7 +209,7 @@ function Editor({ report }) {
           )}
         </Field>
         <Field id="report_date" label={t('invoices.date')} hint={t('purity.dateHint')}>
-          <Input id="report_date" type="date" value={v.report_date} onChange={set('report_date')} />
+          <DateInput id="report_date" value={v.report_date} onChange={set('report_date')} />
         </Field>
         <Field id="agreed_purity_ppt" label={t('purity.agreed')} error={errors.agreed_purity_ppt ?? errors.agreed_purity_pct} hint={t('purity.agreedHint')}>
           <Input id="agreed_purity_ppt" inputMode="decimal" value={v.agreed_purity_ppt} onChange={set('agreed_purity_ppt')} aria-invalid={!!(errors.agreed_purity_ppt ?? errors.agreed_purity_pct)} />

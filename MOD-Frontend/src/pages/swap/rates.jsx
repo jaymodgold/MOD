@@ -14,6 +14,7 @@ import { Field, FormScreen } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { PCT, isAdmin, pct } from './roles';
 import { SettingDialog, SettingsTable } from './settings';
+import { DateInput } from '@/components/date-input';
 
 // Rates tab (Stitch "Swap rates and party settings"): default swap rates by metal and office
 // (newest first; Admin adds a new one, which applies from its date) and every party's own terms.
@@ -74,7 +75,7 @@ function NewRate({ onClose }) {
         </Field>
       </div>
       <Field id="r_from" label={t('swap.effective')} hint={t('swap.effectiveHint')}>
-        <Input id="r_from" type="date" value={v.effective_at} onChange={set('effective_at')} />
+        <DateInput id="r_from" value={v.effective_at} onChange={set('effective_at')} />
       </Field>
     </FormScreen>
   );

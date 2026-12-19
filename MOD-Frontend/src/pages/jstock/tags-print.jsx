@@ -5,12 +5,12 @@ import { useTranslation } from 'react-i18next';
 import JsBarcode from 'jsbarcode';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { api } from '@/lib/api';
 import { money } from '@/lib/format';
 import { TAG_SIZES, todaysPrice } from './rules';
+import { DateInput } from '@/components/date-input';
 
 // Jewellery tags on A4 sheets (Stitch "MOD Gold — Print jewellery tags"): dumbbell tags in two
 // columns; the left end has the Code 128 barcode and tag number, the right end karat • net g,
@@ -97,7 +97,7 @@ export default function TagsPrint() {
           </label>
           <label className="space-y-1 text-sm">
             <span className="block text-paper-muted">{t('jstock.priceDate')}</span>
-            <Input type="date" aria-label={t('jstock.priceDate')} className="w-40" value={date} onChange={(e) => e.target.value && setParam('date', e.target.value)} />
+            <DateInput aria-label={t('jstock.priceDate')} className="w-40" value={date} onChange={(e) => e.target.value && setParam('date', e.target.value)} />
           </label>
           <Button onClick={() => window.print()}>
             <Printer /> {t('slip.print')}

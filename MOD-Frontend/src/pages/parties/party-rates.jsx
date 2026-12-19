@@ -10,6 +10,7 @@ import { Tone } from '@/components/tone';
 import { api } from '@/lib/api';
 import { dateTime, toLocalInput } from '@/lib/format';
 import { Field, FormDialog, Table } from '../setup/common';
+import { DateInput } from '@/components/date-input';
 
 // Currency rates of one bullion supplier/customer (B23): the party's own exchange rate for a currency
 // (1 unit = X of the base currency) from a date. Without one, the company rate is used. Payments in a
@@ -117,7 +118,7 @@ function RateDialog({ rate, partyId, base, currencies, onClose }) {
         </div>
       </Field>
       <Field id="pr_at" label={t('partyRates.from')} hint={t('partyRates.fromHint')} error={errors.effective_at}>
-        <Input id="pr_at" type="datetime-local" value={v.effective_at} onChange={(e) => setV({ ...v, effective_at: e.target.value })} />
+        <DateInput time id="pr_at" value={v.effective_at} onChange={(e) => setV({ ...v, effective_at: e.target.value })} />
       </Field>
       {errors.form && (
         <p role="alert" className="text-sm text-destructive">

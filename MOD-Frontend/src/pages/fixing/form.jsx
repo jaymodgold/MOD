@@ -17,6 +17,7 @@ import { Field } from '../setup/common';
 import { Tone } from '@/components/tone';
 import { Segmented } from '../rates/chart';
 import { GRAMS, RATE, allocated, autoFill, toAllocations } from './alloc';
+import { DateInput } from '@/components/date-input';
 
 // New price fixing (Stitch "MOD Gold — New price fixing"), a full page. Side (buy → purchases,
 // sell → sales), metal, party, office, weight and the agreed rate (today's AM/PM office rate is
@@ -205,7 +206,7 @@ export default function FixingFormPage() {
             </Field>
           )}
           <Field id="fixed_at" label={t('fixing.dateTime')} hint={t('fixing.nowHint')} className={allOffices ? 'col-span-12 sm:col-span-4' : 'col-span-12 sm:col-span-6'}>
-            <Input id="fixed_at" type="datetime-local" value={v.fixed_at} onChange={set('fixed_at')} />
+            <DateInput time id="fixed_at" value={v.fixed_at} onChange={set('fixed_at')} />
           </Field>
           <Field id="currency" label={t('invoices.currency')} className={allOffices ? 'col-span-12 sm:col-span-4' : 'col-span-12 sm:col-span-6'}>
             {currencyChoices.length > 1 ? (

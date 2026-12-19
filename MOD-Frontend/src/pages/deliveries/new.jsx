@@ -16,6 +16,7 @@ import { api } from '@/lib/api';
 import { grams, pptText } from '@/lib/format';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
+import { DateInput } from '@/components/date-input';
 
 // New delivery (B16), a page: office, metal, date, "Delivered by" and "Delivered to" from the
 // Setup list, then the pieces — ticked on the Inventory page or picked here from the office's
@@ -199,7 +200,7 @@ export default function NewDelivery() {
           <Segmented value={v.metal} onChange={set('metal', true)} options={['gold', 'silver'].map((m) => ({ value: m, label: t(`metal.${m}`) }))} label={t('reception.metal')} />
         </Field>
         <Field id="delivered_at" label={t('delivery.date')} hint={t('delivery.dateHint')}>
-          <Input id="delivered_at" type="date" value={v.delivered_at} onChange={set('delivered_at')} />
+          <DateInput id="delivered_at" value={v.delivered_at} onChange={set('delivered_at')} />
         </Field>
         <Field id="delivered_by_id" label={t('delivery.by')} error={errors.delivered_by_id} hint={carriers.isSuccess && !carriers.data.length ? t('delivery.addParties') : undefined}>
           <Pick id="delivered_by_id" value={v.delivered_by_id} onChange={set('delivered_by_id')} options={partyOpts(carriers)} placeholder={t('delivery.pickBy')} invalid={!!errors.delivered_by_id} />

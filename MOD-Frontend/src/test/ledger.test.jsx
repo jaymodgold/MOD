@@ -80,7 +80,7 @@ describe('party ledger', () => {
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByLabelText('Supplier/customer'));
     await userEvent.click(await screen.findByRole('option', { name: /Ledger Supplier/ }));
-    await userEvent.type(within(dialog).getByLabelText('As of'), '2026-11-30');
+    await userEvent.type(within(dialog).getByLabelText('As of'), '30112026');
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'We owe them' })[0]);
     await userEvent.type(within(dialog).getByLabelText('Amount'), '2500');
     await userEvent.type(within(dialog).getByLabelText('Fine g'), '10.5');

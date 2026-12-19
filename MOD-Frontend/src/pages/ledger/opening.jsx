@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
 import { Field, FormDialog } from '../setup/common';
 import { Segmented } from '../rates/chart';
+import { DateInput } from '@/components/date-input';
 
 // Opening balance (pop-up): what a party or agent owed, or was owed, before the ERP — money in a
 // currency and/or metal grams (parties only). Accounts' entries wait for Finance.
@@ -115,7 +116,7 @@ export function OpeningDialog({ kind: initialKind = 'party', who, onClose }) {
           </Field>
         )}
         <Field id="op_date" label={t('ledger.asOf')} error={errors.entry_date}>
-          <Input id="op_date" type="date" value={v.entry_date} onChange={set('entry_date')} />
+          <DateInput id="op_date" value={v.entry_date} onChange={set('entry_date')} />
         </Field>
       </div>
       <fieldset className="space-y-3 rounded-lg border p-3">

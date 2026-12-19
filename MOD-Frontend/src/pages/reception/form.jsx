@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/date-input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -263,7 +264,7 @@ export default function ReceptionFormPage() {
           )}
           <div className={allOffices ? 'sm:col-span-2' : 'sm:col-span-3'}>
             <Field id="received_at" label={t('reception.receivedAt')} error={errors.received_at?.message}>
-              <Input id="received_at" type="datetime-local" {...register('received_at', req)} />
+              <Controller name="received_at" control={control} rules={req} render={({ field }) => <DateInput time id="received_at" value={field.value} onChange={field.onChange} invalid={!!errors.received_at} />} />
             </Field>
           </div>
           <div className={allOffices ? 'sm:col-span-2' : 'sm:col-span-3'}>

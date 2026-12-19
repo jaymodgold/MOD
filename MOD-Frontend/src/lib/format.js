@@ -1,7 +1,12 @@
 import i18n from '@/i18n';
 
-// English follows the Stitch designs (US style: "Monday, October 28, 2024", "Oct 28, 2024").
+// Numbers follow the language (English US style). Dates are written day/month/year in both languages
+// ("19/12/2026", decided 2026-12-19); English long dates use the day-month-year order too (en-GB).
 const locale = () => (i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US');
+const dateLocale = () => (i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-GB');
+const p2 = (n) => String(n).padStart(2, '0');
+const dmy = (d) => `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}`;
+const hm = (d) => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
 
 // Amounts and weights arrive as decimal strings; they are only shown, never added up here.
 // How many decimals each currency shows (Setup > Currencies, "Decimals"). Filled whenever the
@@ -34,16 +39,18 @@ export function count(value) {
 }
 
 export function longDate(value) {
-  return new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value));
+  return new Intl.DateTimeFormat(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value));
 }
 
-/** Table date, one line: "Oct 28, 2024" (fr: "28 oct. 2024"). */
+/** Table date, one line: "19/12/2026". */
 export function shortDate(value) {
-  return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value));
+  return dmy(new Date(value));
 }
 
+/** "19/12/2026 14:30". */
 export function dateTime(value) {
-  return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+  const d = new Date(value);
+  return `${dmy(d)} ${hm(d)}`;
 }
 
 /** Value for <input type="datetime-local"> in the browser's time zone. */
@@ -54,10 +61,10 @@ export function toLocalInput(value = new Date()) {
 }
 
 export function shortDateTime(value) {
-  return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+  return dateTime(value);
 }
 
-/** "Today, 10:42", "Yesterday, 17:30", else "Oct 26, 14:22" (Stitch approvals). */
+/** "Today, 10:42", "Yesterday, 17:30", else "26/10/2026, 14:22". */
 export function relativeDateTime(value) {
   const d = new Date(value);
   const time = new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
@@ -65,5 +72,5 @@ export function relativeDateTime(value) {
   const diff = Math.round((day(new Date()) - day(d)) / 86400000);
   if (diff === 0) return `${i18n.t('time.today')}, ${time}`;
   if (diff === 1) return `${i18n.t('time.yesterday')}, ${time}`;
-  return `${new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).format(d)}, ${time}`;
+  return `${dmy(d)}, ${time}`;
 }

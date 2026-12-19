@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { shortDate } from '@/lib/format';
+import { DateInput } from '@/components/date-input';
 
 // Filter controls as in the Stitch lists: a dropdown reading "Type: All" and one date-range button
 // reading "Oct 1 – Oct 28, 2024".
@@ -54,11 +54,11 @@ export function DateRange({ from, to, onChange, label, className }) {
       <PopoverContent className="space-y-3">
         <label className="block space-y-1 text-sm">
           <span className="text-muted-foreground">{t('filters.from')}</span>
-          <Input type="date" aria-label={t('filters.from')} value={from ?? ''} onChange={(e) => onChange({ from: e.target.value, to })} />
+          <DateInput aria-label={t('filters.from')} value={from ?? ''} onChange={(e) => onChange({ from: e.target.value, to })} />
         </label>
         <label className="block space-y-1 text-sm">
           <span className="text-muted-foreground">{t('filters.until')}</span>
-          <Input type="date" aria-label={t('filters.until')} value={to ?? ''} onChange={(e) => onChange({ from, to: e.target.value })} />
+          <DateInput aria-label={t('filters.until')} value={to ?? ''} onChange={(e) => onChange({ from, to: e.target.value })} />
         </label>
         {(from || to) && (
           <Button variant="ghost" size="sm" onClick={() => onChange({ from: '', to: '' })}>
