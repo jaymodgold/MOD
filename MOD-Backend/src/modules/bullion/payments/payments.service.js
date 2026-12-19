@@ -8,6 +8,7 @@ import { D } from '../../../utils/weights.js';
 import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
 import { lookupPartyRate } from '../party-rates/party-rates.js';
 import { postSource } from '../ledger/posting.js';
+import { hasExtraDecimals, placesOf } from '../../../utils/places.js';
 import { allocatedToInvoice, recomputeInvoice, refreshInvoicePayment, totalKnown } from '../invoices/valuation.js';
 import { metalAllocation, metalCandidates, metalFields, metalRoom, metalStatus, metalStock, metalUnallocated } from './metal.js';
 
@@ -23,7 +24,7 @@ import { metalAllocation, metalCandidates, metalFields, metalRoom, metalStatus, 
 const MODULE = 'bullion';
 const TABLE = 'bullion_payment';
 const s = (v) => (v == null ? null : v.toString());
-const money = (v) => D(v).toDecimalPlaces(2);
+const money = (v, places = 2) => D(v).toDecimalPlaces(places);
 const ACCOUNT_FOR = { cash: 'cash', bank_transfer: 'bank', cheque: 'bank', mobile_money: 'mobile_money' };
 const INVOICE_FOR = { in: 'sale', out: 'purchase' };
 
@@ -61,9 +62,12 @@ async function prepare(tx, payment, { invoice_id, amount, exchange_rate }) {
   const inv = await tx.bullion_invoice.findUnique({ where: { id: invoice_id } });
   if (!inv || inv.status === 'cancelled') throw badRequest('BAD_REFERENCE', 'Invoice not found or cancelled.');
   if (inv.party_id !== payment.party_id) throw badRequest('INVOICE_MISMATCH', `Invoice ${inv.invoice_no} is not of this supplier/customer.`);
+  if (payment.currency_code && hasExtraDecimals(amount, await placesOf(tx, payment.currency_code))) {
+    throw badRequest('AMOUNT_DECIMALS', `${payment.currency_code} amounts have fewer decimals: ${amount} is not a possible amount.`);
+  }
   const refund = inv.invoice_type !== INVOICE_FOR[payment.direction];
   const rate = await exchangeRate(tx, payment.currency_code, inv.currency_code, payment.paid_at, exchange_rate, payment.party_id);
-  const invoice_amount = money(D(amount).mul(rate));
+  const invoice_amount = money(D(amount).mul(rate), await placesOf(tx, inv.currency_code));
   const already = await allocatedToInvoice(tx, invoice_id);
   if (refund) {
     // Money back on an overpaid invoice (B4.1): e.g. the supplier repays a negative relicat.
@@ -234,6 +238,11 @@ export async function create(user, body) {
         throw badRequest('ACCOUNT_TYPE', `A ${data.method.replace('_', ' ')} payment uses a ${ACCOUNT_FOR[data.method].replace('_', ' ')} account.`);
       }
       currency_code = account.currency_code;
+      // Money is kept in the currency's own decimals: a no-decimal currency (XOF) has no cents to pay.
+      const places = await placesOf(tx, currency_code);
+      if (data.amount != null && hasExtraDecimals(data.amount, places)) {
+        throw badRequest('AMOUNT_DECIMALS', `${currency_code} amounts have ${places} decimal${places === 1 ? '' : 's'} at most.`);
+      }
     }
     await checkPayer(tx, data);
     const paid_at = data.paid_at ?? new Date();

@@ -15,6 +15,7 @@
 import { prisma } from '../../../config/prisma.js';
 import { assertOfficeAccess, officeForNew, officeWhere } from '../../../permissions/scope.js';
 import { D } from '../../../utils/weights.js';
+import { placesOf } from '../../../utils/places.js';
 
 const MODULE = 'bullion';
 const s = (v) => (v == null ? null : D(v).toString());
@@ -101,7 +102,7 @@ export async function profitLoss(user, { from, to, location_id }) {
     const curs = new Set(ins.map((i) => i.cost_currency_code));
     if (j.loss_fine_weight_g == null || !ins.length || curs.size !== 1 || ins.some((i) => i.cost_amount == null) || !D(j.input_fine_weight_g ?? 0).gt(0)) continue;
     const perG = ins.reduce((t, i) => t.plus(i.cost_amount), D(0)).div(j.input_fine_weight_g);
-    add([...curs][0], j.completed_at, 'weight_loss', D(j.loss_fine_weight_g).mul(perG).toDecimalPlaces(2).neg());
+    add([...curs][0], j.completed_at, 'weight_loss', D(j.loss_fine_weight_g).mul(perG).toDecimalPlaces(await placesOf(prisma, [...curs][0])).neg());
   }
 
   const out = (x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, s(v.toDecimalPlaces(2))]));

@@ -14,6 +14,7 @@ import { api } from '@/lib/api';
 import { grams, money, shortDate, rateText } from '@/lib/format';
 import { usePhone } from '@/lib/use-media';
 import { mulRound } from '@/lib/exact';
+import { currencyPlaces } from '@/lib/format';
 import { Field } from '../setup/common';
 import { Tone } from '@/components/tone';
 import { Segmented } from '../rates/chart';
@@ -103,7 +104,7 @@ export default function FixingFormPage() {
   const values = alloc ?? autoFill(invoices, v.weight_g);
   const weight = Number(v.weight_g) || 0;
   const used = allocated(values);
-  const amount = RATE.test(v.rate_per_g) ? mulRound(weight, v.rate_per_g) : null;
+  const amount = RATE.test(v.rate_per_g) ? mulRound(weight, v.rate_per_g, currencyPlaces(currency)) : null;
 
   const save = useMutation({
     meta: { silent: true },
@@ -295,7 +296,7 @@ export default function FixingFormPage() {
                   </div>
                   <div className="text-right">
                     <span className="block text-[11px] text-muted-foreground">{t('payments.amount')}</span>
-                    <span className="text-sm font-semibold tabular-nums">{RATE.test(v.rate_per_g) ? money(mulRound(values[i.id] || 0, v.rate_per_g), currency) : '—'}</span>
+                    <span className="text-sm font-semibold tabular-nums">{RATE.test(v.rate_per_g) ? money(mulRound(values[i.id] || 0, v.rate_per_g, currencyPlaces(currency)), currency) : '—'}</span>
                   </div>
                 </div>
               </div>
@@ -327,7 +328,7 @@ export default function FixingFormPage() {
                   <td className="px-4 py-2">
                     <Input aria-label={t('fixing.allocateTo', { no: i.invoice_no })} className="ml-auto h-9 w-28 text-right tabular-nums lg:h-8" inputMode="decimal" value={values[i.id] ?? ''} onChange={(e) => setAlloc({ ...values, [i.id]: e.target.value.replace(',', '.') })} />
                   </td>
-                  <td className="px-4 py-3 lg:py-2.5 text-right whitespace-nowrap tabular-nums">{RATE.test(v.rate_per_g) ? money(mulRound(values[i.id] || 0, v.rate_per_g), currency) : '—'}</td>
+                  <td className="px-4 py-3 lg:py-2.5 text-right whitespace-nowrap tabular-nums">{RATE.test(v.rate_per_g) ? money(mulRound(values[i.id] || 0, v.rate_per_g, currencyPlaces(currency)), currency) : '—'}</td>
                 </tr>
               ))}
               {!invoices.length && (

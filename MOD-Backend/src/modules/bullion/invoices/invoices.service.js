@@ -8,6 +8,7 @@ import { D, fineWeight } from '../../../utils/weights.js';
 import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
 import { registerAttachable } from '../../shared/attachments/attachments.service.js';
 import { assertCurrency } from '../../shared/currencies/currencies.service.js';
+import { placesOf } from '../../../utils/places.js';
 import { postSource } from '../ledger/posting.js';
 import { lookup as lookupMetalRate } from '../rates/rates.service.js';
 import { createForInvoice, latestLab, refreshStatus, syncStock } from '../receptions/receptions.service.js';
@@ -37,7 +38,7 @@ export { valuationOf } from './valuation.js';
 const MODULE = 'bullion';
 const TABLE = 'bullion_invoice';
 const s = (v) => (v == null ? null : v.toString());
-const money = (v) => D(v).toDecimalPlaces(2);
+const money = (v, places = 2) => D(v).toDecimalPlaces(places);
 
 // ---------------------------------------------------------------------------------------------
 // Checks
@@ -165,7 +166,7 @@ async function buildLines(tx, ctx, lines, oldById = new Map()) {
     const old = l.id ? oldById.get(l.id) : null;
     if (l.id && !old) throw badRequest('BAD_REFERENCE', `Line ${l.id} is not on this invoice.`);
     if (l.line_type === 'service') {
-      rows.push({ data: { line_type: 'service', description: l.description, amount: l.amount, value_source: null } });
+      rows.push({ data: { line_type: 'service', description: l.description, amount: s(money(l.amount, ctx.places)), value_source: null } });
       continue;
     }
     if (!ctx.metal) throw badRequest('NO_METAL', 'A fee-only invoice has only fee lines.');
@@ -190,7 +191,7 @@ async function buildLines(tx, ctx, lines, oldById = new Map()) {
     const premium = l.premium_per_g ?? '0';
     const amount =
       ctx.pricing_type === 'fixed'
-        ? s(money(D(src.weights.fine_weight_g).mul(D(rate.rate_per_g).plus(premium)).plus(l.other_charges ?? 0)))
+        ? s(money(D(src.weights.fine_weight_g).mul(D(rate.rate_per_g).plus(premium)).plus(l.other_charges ?? 0), ctx.places))
         : null;
     rows.push({
       data: {
@@ -219,8 +220,8 @@ function totals(ctx, rows, header, agent) {
   const fees = rows.filter((r) => r.data.line_type === 'service').reduce((t, r) => t.plus(r.data.amount), D(0));
   const fine = metal.reduce((t, r) => t.plus(r.fine_weight_g), D(0));
   const net = metal.reduce((t, r) => t.plus(r.net_weight_g ?? 0), D(0));
-  const discount = D(header.discount_amount ?? 0);
-  const other = D(header.other_charges ?? 0);
+  const discount = money(header.discount_amount ?? 0, ctx.places);
+  const other = money(header.other_charges ?? 0, ctx.places);
 
   let sub_total = null;
   let total_amount = null;
@@ -229,8 +230,8 @@ function totals(ctx, rows, header, agent) {
     const sub = metal.length ? metalValue.plus(ctx.invoice_type === 'purchase' ? fees.neg() : fees) : fees;
     const total = sub.minus(discount).plus(other);
     if (total.lt(0)) throw badRequest('TOTAL_NEGATIVE', 'The invoice total cannot be below zero.');
-    sub_total = s(money(sub));
-    total_amount = s(money(total));
+    sub_total = s(money(sub, ctx.places));
+    total_amount = s(money(total, ctx.places));
   }
 
   // Commission: per gram x net weight, plus the agent's per-invoice amount (same currency only).
@@ -245,7 +246,7 @@ function totals(ctx, rows, header, agent) {
     }
     const perInvoice = same && agent.commission_per_invoice != null ? D(agent.commission_per_invoice) : null;
     if (commission_per_gram != null || perInvoice) {
-      commission_amount = s(money(D(commission_per_gram ?? 0).mul(net).plus(perInvoice ?? 0)));
+      commission_amount = s(money(D(commission_per_gram ?? 0).mul(net).plus(perInvoice ?? 0), ctx.places));
     }
   }
 
@@ -374,7 +375,7 @@ async function context(tx, base, header) {
   await assertCurrency(tx, currency_code);
   const invoice_date = header.invoice_date ?? base.invoice_date ?? new Date();
   if (header.due_date && header.due_date < invoice_date) throw badRequest('DUE_BEFORE_INVOICE', 'The due date cannot be before the invoice date.');
-  return { ...base, currency_code, invoice_date, officeCurrency: office.currency_code, party_id: header.party_id, rate_session: header.rate_session };
+  return { ...base, currency_code, places: await placesOf(tx, currency_code), invoice_date, officeCurrency: office.currency_code, party_id: header.party_id, rate_session: header.rate_session };
 }
 
 async function saveLines(tx, invoice, rows, user) {
@@ -864,6 +865,7 @@ export async function list(user, q) {
 // through the normal edit (so a paid invoice's edit waits for Finance approval).
 
 async function settlementOf(db, inv, lines) {
+  const places = await placesOf(db, inv.currency_code);
   const applies = inv.invoice_type === 'purchase' && inv.pricing_type === 'fixed' && !!inv.metal && inv.lab_engagement && inv.status !== 'cancelled';
   const out = [];
   let relicat = D(0);
@@ -888,7 +890,7 @@ async function settlementOf(db, inv, lines) {
       settled = false;
     } else {
       const w = pieceWeights(item, lab, 'lab');
-      const amount = money(D(w.fine_weight_g).mul(price).plus(l.other_charges ?? 0));
+      const amount = money(D(w.fine_weight_g).mul(price).plus(l.other_charges ?? 0), places);
       const diff = amount.minus(l.amount ?? 0);
       row.lab = { report_id: lab.id, report_no: lab.report_no, lab_ref: lab.lab_ref ?? null, net_weight_g: w.net_weight_g, purity_pct: w.purity_pct, fine_weight_g: w.fine_weight_g, amount: s(amount) };
       row.difference = s(diff);
@@ -898,7 +900,7 @@ async function settlementOf(db, inv, lines) {
     out.push(row);
   }
   if (!out.length) ready = settled = false;
-  return { applies, ready, settled, relicat: s(money(relicat)), lines: out };
+  return { applies, ready, settled, relicat: s(money(relicat, places)), lines: out };
 }
 
 export async function settlement(user, id) {

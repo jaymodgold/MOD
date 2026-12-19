@@ -26,8 +26,14 @@ function round(scaled, places) {
 /** a × b rounded to `places` decimals (2 by default). */
 export const mulRound = (a, b, places = 2) => round((big(a) * big(b)) / ONE, places);
 
-/** fine × (rate + premium) + charges, rounded to 2 decimals: the amount of a priced bar. */
-export const amountOf = (fine, rate, premium = 0, charges = 0) => round((big(fine) * (big(rate) + big(premium))) / ONE + big(charges), 2);
+/** fine × (rate + premium) + charges, rounded to the currency's decimals (2 by default): the amount of a priced bar. */
+export const amountOf = (fine, rate, premium = 0, charges = 0, places = 2) => round((big(fine) * (big(rate) + big(premium))) / ONE + big(charges), places);
+
+/** A value rounded to `places` decimals (a typed fee, discount or other charge in a currency with fewer decimals). */
+export const roundTo = (value, places = 2) => round(big(value), places);
 
 /** A sum of numbers rounded to 2 decimals, exactly. */
 export const sumRound = (...values) => round(values.reduce((a, v) => a + big(v), 0n), 2);
+
+/** The same, to `places` decimals. */
+export const sumTo = (places, ...values) => round(values.reduce((a, v) => a + big(v), 0n), places);

@@ -28,6 +28,9 @@ export function rateText(value, currency) {
   return currency ? `${currency} ${text}` : text;
 }
 
+/** How many decimals this currency's amounts have (Setup > Currencies); 2 when unknown. */
+export const currencyPlaces = (currency) => decimalsOf.get(currency) ?? 2;
+
 export function money(value, currency) {
   const n = Number(value ?? 0);
   const d = decimalsOf.get(currency) ?? 2;

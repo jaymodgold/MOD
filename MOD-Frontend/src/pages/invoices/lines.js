@@ -3,7 +3,7 @@
 // fine × (rate + premium) + charges, rounded to 2 decimals. Fixed price only; unfixed lines have
 // no amount until fixing.
 
-import { amountOf, sumRound } from '../../lib/exact.js';
+import { amountOf, roundTo, sumTo } from '../../lib/exact.js';
 
 const num = (v) => (v === '' || v == null ? null : Number(v));
 export const DEC4 = /^-?\d+(\.\d{1,4})?$/;
@@ -26,21 +26,22 @@ export const rowFine = (row) => (row.stock ? num(row.stock.fine_weight_g) : barF
 export const karatOf = (pct) => (pct == null ? null : Math.round((Number(pct) / 100) * 24 * 1000) / 1000);
 
 /** Amount of a bar line on a fixed invoice, or null when rate or weights are missing. */
-export function lineAmount(row, base) {
+export function lineAmount(row, base, places = 2) {
   const fine = rowFine(row);
   const rate = num(row.rate) ?? num(base);
   if (fine == null || rate == null) return null;
-  return amountOf(fine, rate, num(row.premium) ?? 0, num(row.charges) ?? 0);
+  return amountOf(fine, rate, num(row.premium) ?? 0, num(row.charges) ?? 0, places);
 }
 
 /** Totals: { fine, metal, fees, total } — fees are deducted on a purchase, added on a sale. */
-export function totals(rows, fees, base, { discount, other, fixed, sale = false }) {
+export function totals(rows, fees, base, { discount, other, fixed, sale = false, places = 2 }) {
   const fine = rows.reduce((a, r) => a + (rowFine(r) ?? 0), 0);
-  const feeSum = sumRound(...fees.map((f) => num(f.amount) ?? 0));
+  // Typed fees, discount and other charges are kept in the currency's decimals, like the server does.
+  const feeSum = sumTo(places, ...fees.map((f) => roundTo(num(f.amount) ?? 0, places)));
   if (!fixed) return { fine, metal: null, fees: feeSum, total: null };
-  const amounts = rows.map((r) => lineAmount(r, base));
-  const metal = amounts.some((a) => a == null) ? null : sumRound(...amounts);
-  const total = metal == null ? null : sumRound(metal, sale ? feeSum : -feeSum, -(num(discount) ?? 0), num(other) ?? 0);
+  const amounts = rows.map((r) => lineAmount(r, base, places));
+  const metal = amounts.some((a) => a == null) ? null : sumTo(places, ...amounts);
+  const total = metal == null ? null : sumTo(places, metal, sale ? feeSum : -feeSum, -roundTo(num(discount) ?? 0, places), roundTo(num(other) ?? 0, places));
   return { fine, metal, fees: feeSum, total };
 }
 

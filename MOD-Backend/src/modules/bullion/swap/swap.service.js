@@ -15,13 +15,14 @@ import { D } from '../../../utils/weights.js';
 import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
 import { saveValuation, openGrams } from '../invoices/valuation.js';
 import { postSource } from '../ledger/posting.js';
+import { placesOf } from '../../../utils/places.js';
 import { lookup as lookupMetalRate } from '../rates/rates.service.js';
 
 const MODULE = 'bullion';
 const TABLE = 'bullion_swap_charge';
 const MAX_CATCH_UP_DAYS = 400;
 const s = (v) => (v == null ? null : v.toString());
-const money = (v) => D(v).toDecimalPlaces(2);
+const money = (v, places = 2) => D(v).toDecimalPlaces(places);
 
 const isAdmin = (user) => rolesIn(user, MODULE).includes(ROLES.ADMIN);
 
@@ -176,8 +177,9 @@ async function chargeDay(tx, actor, inv, day) {
   if (grams.lte(0)) return 'none';
   const rate = await rateFor(tx, inv, day);
   if (!rate) return 'no_rate';
-  const value = money(grams.mul(rate.perGram));
-  const amount = money(value.mul(inv.swap_pct).div(100).div(360));
+  const places = await placesOf(tx, inv.currency_code);
+  const value = money(grams.mul(rate.perGram), places);
+  const amount = money(value.mul(inv.swap_pct).div(100).div(360), places);
   if (amount.eq(0)) return 'none';
   const charge = await tx.bullion_swap_charge.create({
     data: {
@@ -275,8 +277,9 @@ async function chargeNetDay(tx, actor, setting, day, base) {
   if (!rate) return 'no_rate';
   const perGram = D(side === 'long' ? rate.buy_per_gram : rate.sell_per_gram).toDecimalPlaces(4);
   const grams = net.abs();
-  const value = money(grams.mul(perGram));
-  const amount = money(value.mul(pct).div(100).div(360));
+  const places = await placesOf(tx, currency);
+  const value = money(grams.mul(perGram), places);
+  const amount = money(value.mul(pct).div(100).div(360), places);
   if (amount.eq(0)) return 'none';
 
   // Share over offices by their signed grams; the last office takes the rounding.
@@ -284,7 +287,7 @@ async function chargeNetDay(tx, actor, setting, day, base) {
   let left = amount;
   const entries = [...byOffice].filter(([, g]) => !g.eq(0));
   entries.forEach(([location_id, g], i) => {
-    const part = i === entries.length - 1 ? left : money(amount.mul(g).div(net));
+    const part = i === entries.length - 1 ? left : money(amount.mul(g).div(net), places);
     left = left.minus(part);
     offices.push({ location_id, grams: s(g.abs()), amount: s(part) });
   });
@@ -360,8 +363,8 @@ export async function positions(user, { party_id, metal }) {
       net_grams: s(net),
       offices: [...byOffice].map(([location_id, g]) => ({ location_id, grams: s(g) })),
       currency_code: st.currency_code,
-      approved_swap_amount: s(money(approved._sum.amount ?? 0)),
-      pending_swap_amount: s(money(pending._sum.amount ?? 0)),
+      approved_swap_amount: s(money(approved._sum.amount ?? 0, 6)),
+      pending_swap_amount: s(money(pending._sum.amount ?? 0, 6)),
     });
   }
   return out;
@@ -370,7 +373,7 @@ export async function positions(user, { party_id, metal }) {
 /** The invoice's swap amount = its approved charges; the payment limit follows. */
 async function refreshInvoiceSwap(tx, user, invoiceId) {
   const sum = await tx.bullion_swap_charge.aggregate({ where: { invoice_id: invoiceId, status: 'approved' }, _sum: { amount: true } });
-  const inv = await tx.bullion_invoice.update({ where: { id: invoiceId }, data: { swap_amount: s(money(sum._sum.amount ?? 0)), updated_at: new Date() } });
+  const inv = await tx.bullion_invoice.update({ where: { id: invoiceId }, data: { swap_amount: s(money(sum._sum.amount ?? 0, 6)), updated_at: new Date() } });
   if (inv.provisional_rate_per_g != null && inv.status !== 'cancelled') {
     await saveValuation(tx, user, invoiceId, { rate: s(inv.provisional_rate_per_g), marginPct: s(inv.margin_pct), remarks: 'swap' });
   }

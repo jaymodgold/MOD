@@ -22,6 +22,7 @@ import { D, fineWeight } from '../../../utils/weights.js';
 import { lookup as lookupMetalRate } from '../rates/rates.service.js';
 import { latestLab } from '../receptions/receptions.service.js';
 import { usableStock } from '../stock/stock.service.js';
+import { placesOf } from '../../../utils/places.js';
 
 const MODULE = 'bullion';
 const TABLE = 'bullion_process';
@@ -119,13 +120,13 @@ async function create(user, body) {
 }
 
 /** Shares a cost over outputs by weights (`basis` per output); the last takes the remainder. */
-export function shareCost(total, basis) {
+export function shareCost(total, basis, places = 2) {
   const all = basis.reduce((t, b) => t.plus(b), D(0));
   if (all.lte(0)) return basis.map(() => null);
   let left = D(total);
   return basis.map((b, i) => {
     if (i === basis.length - 1) return s(left);
-    const part = D(total).mul(b).div(all).toDecimalPlaces(2);
+    const part = D(total).mul(b).div(all).toDecimalPlaces(places);
     left = left.minus(part);
     return s(part);
   });
@@ -184,8 +185,9 @@ async function complete(user, pid, { completed_at, outputs, remarks }) {
       // now (Profit and losses, "weight loss"), so it must not stay in the stock cost as well (it would be
       // counted again when the output is sold). Same expression as the report: loss × (input cost ÷ input fine).
       const totalCost = sum(costs, 'cost_amount');
-      const lossCost = inFine.gt(0) ? D(inFine.minus(outFine)).mul(totalCost.div(inFine)).toDecimalPlaces(2) : D(0);
-      shares = shareCost(totalCost.minus(lossCost), basis);
+      const places = await placesOf(tx, [...currencies][0]);
+      const lossCost = inFine.gt(0) ? D(inFine.minus(outFine)).mul(totalCost.div(inFine)).toDecimalPlaces(places) : D(0);
+      shares = shareCost(totalCost.minus(lossCost), basis, places);
     }
 
     for (const [i, o] of outs.entries()) {

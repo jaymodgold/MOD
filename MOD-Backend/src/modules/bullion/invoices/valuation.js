@@ -3,9 +3,10 @@
 import { badRequest } from '../../../utils/errors.js';
 import { D } from '../../../utils/weights.js';
 import { postSource } from '../ledger/posting.js';
+import { placesOf } from '../../../utils/places.js';
 
 const s = (v) => (v == null ? null : v.toString());
-const money = (v) => D(v).toDecimalPlaces(2);
+const money = (v, places = 2) => D(v).toDecimalPlaces(places);
 const max0 = (d) => (d.lt(0) ? D(0) : d);
 
 const metalLines = (lines) => lines.filter((l) => l.line_type !== 'service');
@@ -30,11 +31,11 @@ export const openGrams = (inv) => max0(D(inv.total_fine_weight_g ?? 0).minus(inv
  * sale limit     (min to collect) = fixed value + provisional + margin + swap + fees
  * Swap comes with A9.
  */
-export function valuationOf(inv, lines, rate, marginPct, fixedValue = 0) {
+export function valuationOf(inv, lines, rate, marginPct, fixedValue = 0, places = 2) {
   const { fine, avgPremium } = finePremium(lines);
   const unfixed = max0(fine.minus(inv.fixed_weight_g ?? 0).minus(inv.metal_settled_weight_g ?? 0));
-  const provisional = money(unfixed.mul(D(rate).plus(avgPremium)));
-  const margin = money(provisional.mul(marginPct).div(100));
+  const provisional = money(unfixed.mul(D(rate).plus(avgPremium)), places);
+  const margin = money(provisional.mul(marginPct).div(100), places);
   const swap = D(inv.swap_amount ?? 0);
   const sign = inv.invoice_type === 'purchase' ? -1 : 1;
   const limit = D(fixedValue).plus(provisional).plus(margin.plus(swap).plus(fees(lines)).mul(sign));
@@ -44,7 +45,7 @@ export function valuationOf(inv, lines, rate, marginPct, fixedValue = 0) {
     margin_pct: s(marginPct),
     provisional_amount: s(provisional),
     margin_amount: s(margin),
-    payment_limit_amount: s(money(limit)),
+    payment_limit_amount: s(money(limit, places)),
   };
 }
 
@@ -53,7 +54,7 @@ export async function saveValuation(tx, user, invoiceId, { rate, metal_rate_id =
   const inv = await tx.bullion_invoice.findUnique({ where: { id: invoiceId } });
   const lines = await tx.bullion_invoice_item.findMany({ where: { invoice_id: invoiceId } });
   const fixed = await tx.bullion_fixing_allocation.aggregate({ where: { invoice_id: invoiceId }, _sum: { amount: true } });
-  const { unfixed_weight_g, ...v } = valuationOf(inv, lines, rate, marginPct, fixed._sum.amount ?? 0);
+  const { unfixed_weight_g, ...v } = valuationOf(inv, lines, rate, marginPct, fixed._sum.amount ?? 0, await placesOf(tx, inv.currency_code));
   const last = await tx.bullion_invoice_valuation.findFirst({ where: { invoice_id: invoiceId }, orderBy: { id: 'desc' } });
   const same =
     last &&
@@ -80,6 +81,7 @@ export async function recomputeInvoice(tx, user, invoiceId, remarks = 'fixing', 
   const inv = await tx.bullion_invoice.findUnique({ where: { id: invoiceId } });
   if (inv.pricing_type !== 'unfixed' || inv.status === 'cancelled') return;
   const lines = await tx.bullion_invoice_item.findMany({ where: { invoice_id: invoiceId } });
+  const places = await placesOf(tx, inv.currency_code);
   const { fine, avgPremium } = finePremium(lines);
   const allocs = await tx.bullion_fixing_allocation.findMany({ where: { invoice_id: invoiceId }, orderBy: { id: 'asc' }, include: { bullion_fixing: { select: { rate_per_g: true } } } });
   // Grams settled in metal: approved metal payments allocated to this invoice.
@@ -100,9 +102,9 @@ export async function recomputeInvoice(tx, user, invoiceId, remarks = 'fixing', 
   // amount) + its share of the invoice's premium (the invoice's parts add up to the premium, rounded once). So
   // the invoice total and the ledger (fixing amounts + the invoice's premium row) agree to the cent.
   const parts = await fixingParts(tx, [...new Set(allocs.map((a) => a.fixing_id))]);
-  const premiumTotal = money(metalLines(lines).reduce((t, l) => t.plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)), D(0)));
-  const premiumOf = allocs.map((a) => money(D(a.weight_g).mul(avgPremium)));
-  let premiumSettled = money(settled.mul(avgPremium));
+  const premiumTotal = money(metalLines(lines).reduce((t, l) => t.plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)), D(0)), places);
+  const premiumOf = allocs.map((a) => money(D(a.weight_g).mul(avgPremium), places));
+  let premiumSettled = money(settled.mul(avgPremium), places);
   if (open.lte(0)) {
     // Fully covered: the last part takes the rounding.
     const others = premiumOf.reduce((t, x) => t.plus(x), D(0));
@@ -126,8 +128,8 @@ export async function recomputeInvoice(tx, user, invoiceId, remarks = 'fixing', 
       metal_settled_weight_g: s(settled),
       fixing_status,
       status: fixing_status === 'fixed' ? 'final' : 'provisional',
-      sub_total: fixed.gt(0) || open.lte(0) ? s(money(sub)) : null,
-      total_amount: fixed.gt(0) || open.lte(0) ? s(money(total)) : null,
+      sub_total: fixed.gt(0) || open.lte(0) ? s(money(sub, places)) : null,
+      total_amount: fixed.gt(0) || open.lte(0) ? s(money(total, places)) : null,
       updated_at: new Date(),
       updated_by: user.id,
     },
@@ -135,7 +137,7 @@ export async function recomputeInvoice(tx, user, invoiceId, remarks = 'fixing', 
   if (inv.provisional_rate_per_g != null) {
     await saveValuation(tx, user, invoiceId, { rate: s(inv.provisional_rate_per_g), marginPct: s(inv.margin_pct), remarks });
   }
-  await setPieceCosts(tx, inv, lines, allocs, { complete: fixing_status === 'fixed' && settled.eq(0), value });
+  await setPieceCosts(tx, inv, lines, allocs, { complete: fixing_status === 'fixed' && settled.eq(0), value, places });
   await refreshInvoicePayment(tx, invoiceId); // the total may now be known
   await postSource(tx, user, 'invoice', invoiceId); // final → agent commission
   // The last allocation of a fixing takes its rounding, so the other invoices sharing a fixing follow.
@@ -150,9 +152,10 @@ export async function recomputeInvoice(tx, user, invoiceId, remarks = 'fixing', 
 async function fixingParts(tx, fixingIds) {
   const out = new Map();
   for (const id of fixingIds) {
-    const f = await tx.bullion_fixing.findUnique({ where: { id }, select: { weight_g: true, rate_per_g: true, amount: true } });
+    const f = await tx.bullion_fixing.findUnique({ where: { id }, select: { weight_g: true, rate_per_g: true, amount: true, currency_code: true } });
+    const places = await placesOf(tx, f.currency_code);
     const rows = await tx.bullion_fixing_allocation.findMany({ where: { fixing_id: id }, orderBy: { id: 'asc' }, select: { id: true, weight_g: true } });
-    const parts = rows.map((a) => money(D(a.weight_g).mul(f.rate_per_g)));
+    const parts = rows.map((a) => money(D(a.weight_g).mul(f.rate_per_g), places));
     const grams = rows.reduce((t, a) => t.plus(a.weight_g), D(0));
     if (rows.length && grams.eq(f.weight_g)) {
       const before = parts.slice(0, -1).reduce((t, x) => t.plus(x), D(0));
@@ -184,11 +187,11 @@ async function setPieceCosts(tx, inv, lines, allocs, fixed) {
   const fine = metal.reduce((t, l) => t.plus(l.fine_weight_g), D(0));
   // Money at the fixing rates; the premium is added line by line below.
   const atRates = allocs.reduce((t, a) => t.plus(D(a.weight_g).mul(a.bullion_fixing.rate_per_g)), D(0));
-  let left = money(fixed.value); // the invoice's metal value: the pieces' costs add up to it
+  let left = money(fixed.value, fixed.places); // the invoice's metal value: the pieces' costs add up to it
   for (const [i, l] of metal.entries()) {
     let cost = null;
     if (complete && fine.gt(0)) {
-      cost = i === metal.length - 1 ? left : money(atRates.mul(l.fine_weight_g).div(fine).plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)));
+      cost = i === metal.length - 1 ? left : money(atRates.mul(l.fine_weight_g).div(fine).plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)), fixed.places);
       left = left.minus(cost);
     }
     await tx.bullion_inventory.updateMany({

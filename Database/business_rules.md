@@ -78,6 +78,14 @@ Full accounting (chart of accounts, journals) is not included.
   and other-metal shares of a lab result stay in %. Jewellery screens keep % for now.
 - 1 troy ounce = 31.1034768 g. 1 tola = 11.6638 g.
 - Decimal places: weights 3, purity 3 (as %; 2 as ‰), rates 4, money 2, currency exchange rates 8.
+- (Decided 2026-12-19.) **Money follows each currency's Decimals** (Setup > Currencies: XOF 0, AED 2, BHD 3;
+  2 when not set), not only on the screens: on bullion documents every amount the server works out (line
+  amounts, sub-total, total, commission, margin, payment limit, fixing and allocation amounts, converted
+  payment amounts, swap charges, stock cost shares) is rounded to them, and a typed fee, discount or
+  other charge is rounded to them first. A payment or an allocation with more decimals than its currency
+  has is refused (AMOUNT_DECIMALS). So a total in a no-decimal currency is a whole number the party can
+  pay exactly. Rates (per gram) keep 4 decimals. Amounts saved before this keep their cents; jewellery
+  still uses 2 decimals.
   Never use floating point.
 - Account balance = opening balance + counted money received - counted money paid.
 - (Decided 2026-12-12, B7.) The cash & bank page shows each account's statement for a period

@@ -15,7 +15,7 @@ import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
-import { grams, money, toLocalInput } from '@/lib/format';
+import { currencyPlaces, grams, money, toLocalInput } from '@/lib/format';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { NewReceptionDialog } from './new-reception';
@@ -55,12 +55,13 @@ function Pick({ id, value, onChange, options, placeholder, disabled, invalid }) 
 }
 
 function BarLine({ row, i, fixed, base, currency, onChange, onRemove }) {
+  const places = currencyPlaces(currency);
   const { t } = useTranslation();
   const [more, setMore] = useState(!!(row.rate || row.premium || row.charges || row.source === 'lab'));
   const b = row.bar;
   const st = row.stock;
   const fine = rowFine(row);
-  const amount = fixed ? lineAmount(row, base) : null;
+  const amount = fixed ? lineAmount(row, base, places) : null;
   const ref = st ? st.stock_code : `${b.reception.reception_no} · ${t('bars.ref', { n: b.line_no })}`;
   const set = (f) => (e) => onChange({ ...row, [f]: e.target.value.replace(',', '.') });
   return (
@@ -192,8 +193,8 @@ function InvoiceForm() {
   }, [inv, own.data, loaded, reset, sale]);
 
   const fixed = pricing === 'fixed';
-  const sum = totals(rows, fees, base, { discount, other, fixed, sale });
   const shownCurrency = currency || inv?.currency_code || '';
+  const sum = totals(rows, fees, base, { discount, other, fixed, sale, places: currencyPlaces(shownCurrency) });
 
   const save = useMutation({
     meta: { silent: true },

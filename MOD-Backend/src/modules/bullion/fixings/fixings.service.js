@@ -7,6 +7,7 @@ import { badRequest, conflict, notFound } from '../../../utils/errors.js';
 import { D } from '../../../utils/weights.js';
 import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
 import { assertCurrency } from '../../shared/currencies/currencies.service.js';
+import { placesOf } from '../../../utils/places.js';
 import { allocate, autoAllocateFixing, openGrams, propagateFixings, recomputeInvoice, refreshFixing } from '../invoices/valuation.js';
 
 const INVOICE_TYPE = { buy: 'purchase', sell: 'sale' };
@@ -24,7 +25,7 @@ import { lookup as lookupMetalRate } from '../rates/rates.service.js';
 const MODULE = 'bullion';
 const TABLE = 'bullion_fixing';
 const s = (v) => (v == null ? null : v.toString());
-const amountOf = (w, r) => s(D(w).mul(r).toDecimalPlaces(2));
+const amountOf = (w, r, places = 2) => s(D(w).mul(r).toDecimalPlaces(places));
 
 async function openApproval(db, id) {
   return db.approval_request.findFirst({ where: { table_name: TABLE, record_id: id, status: { in: ['pending', 'returned'] } }, select: { id: true, action: true, status: true } });
@@ -89,7 +90,7 @@ export async function create(user, body) {
         currency_code,
         location_id,
         fixing_no: await nextDocNo(tx, { docType: 'FX', locationId: location_id, at: fixed_at }),
-        amount: amountOf(data.weight_g, data.rate_per_g),
+        amount: amountOf(data.weight_g, data.rate_per_g, await placesOf(tx, currency_code)),
         allocated_weight_g: '0',
         status: 'pending',
         remarks: data.remarks ?? null,
@@ -131,7 +132,7 @@ export async function update(user, id, data) {
     const next = { ...data };
     // A new rate per gram typed by hand no longer belongs to a weight type.
     if (data.rate_per_g && before.weight_type_id && !D(data.rate_per_g).eq(before.rate_per_g)) Object.assign(next, { weight_type_id: null, rate_weight_g: null, rate_typed: null });
-    if (data.weight_g || data.rate_per_g) next.amount = amountOf(data.weight_g ?? before.weight_g, data.rate_per_g ?? before.rate_per_g);
+    if (data.weight_g || data.rate_per_g) next.amount = amountOf(data.weight_g ?? before.weight_g, data.rate_per_g ?? before.rate_per_g, await placesOf(tx, before.currency_code));
     const changes = diff(before, next);
     if (!Object.keys(changes).length) return;
     await tx.bullion_fixing.update({ where: { id }, data: { ...next, updated_at: new Date(), updated_by: user.id } });

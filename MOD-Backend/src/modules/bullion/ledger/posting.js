@@ -5,15 +5,16 @@
 // Sides: debit = the party owes the company; credit = the company owes the party. The same for
 // metal in grams. A party's balance = debits - credits (positive: they owe us).
 import { D } from '../../../utils/weights.js';
+import { placesOf } from '../../../utils/places.js';
 
 const s = (v) => (v == null ? null : v.toString());
-const money = (v) => D(v).toDecimalPlaces(2);
+const money = (v, places = 2) => D(v).toDecimalPlaces(places);
 
 /** A signed amount (+ = debit) as the two columns. */
 const moneySides = (v) => (D(v).gte(0) ? { money_debit: s(money(v)), money_credit: null } : { money_debit: null, money_credit: s(money(D(v).neg())) });
 const metalSides = (g) => (D(g).gte(0) ? { metal_debit_g: s(g), metal_credit_g: null } : { metal_debit_g: null, metal_credit_g: s(D(g).neg()) });
 
-function invoiceRows(inv, lines) {
+function invoiceRows(inv, lines, places = 2) {
   if (inv.status === 'cancelled') return [];
   const base = { party_id: inv.party_id, location_id: inv.location_id, entry_date: inv.invoice_date, source_type: 'invoice', source_id: inv.id, currency_code: inv.currency_code, remarks: inv.invoice_no };
   const sign = inv.invoice_type === 'sale' ? 1 : -1; // a sale: the customer owes us
@@ -27,7 +28,7 @@ function invoiceRows(inv, lines) {
     const fees = lines.filter((l) => l.line_type === 'service').reduce((t, l) => t.plus(l.amount), D(0));
     const premium = metal.reduce((t, l) => t.plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)), D(0));
     // The premium is rounded once, as the invoice does (its allocations add up to it), then the 2-decimal amounts.
-    const value = money(premium).plus(inv.invoice_type === 'purchase' ? fees.neg() : fees).minus(inv.discount_amount ?? 0).plus(inv.other_charges ?? 0);
+    const value = money(premium, places).plus(inv.invoice_type === 'purchase' ? fees.neg() : fees).minus(inv.discount_amount ?? 0).plus(inv.other_charges ?? 0);
     const fine = metal.reduce((t, l) => t.plus(l.fine_weight_g), D(0));
     rows.push({ ...base, metal: inv.metal, ...metalSides(fine.mul(sign)), ...(money(value).eq(0) ? {} : moneySides(value.mul(sign))) });
   }
@@ -105,7 +106,7 @@ export async function postSource(tx, user, sourceType, sourceId) {
   let rows = [];
   if (sourceType === 'invoice') {
     const inv = await tx.bullion_invoice.findUnique({ where: { id: sourceId } });
-    rows = invoiceRows(inv, await tx.bullion_invoice_item.findMany({ where: { invoice_id: sourceId } }));
+    rows = invoiceRows(inv, await tx.bullion_invoice_item.findMany({ where: { invoice_id: sourceId } }), await placesOf(tx, inv.currency_code));
   } else if (sourceType === 'fixing') {
     rows = fixingRows(await tx.bullion_fixing.findUnique({ where: { id: sourceId } }));
   } else if (sourceType === 'payment') {

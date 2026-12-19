@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import { dateTime, grams, longDate, money, rateText } from '@/lib/format';
 import { mulRound } from '@/lib/exact';
+import { currencyPlaces } from '@/lib/format';
 import { PaperLogo } from '@/components/paper-logo';
 
 // Printable price fixing confirmation (Stitch "MOD Gold — Print fixing confirmation"), A4,
@@ -120,7 +121,7 @@ export default function FixingConfirmation() {
         <p className="text-paper-muted tabular-nums">
           {t('fixing.printLine', {
             a: `${grams(f.allocated_weight_g ?? 0)} g`,
-            o: `${grams(free)} g (${money(mulRound(free, rate), c)})`,
+            o: `${grams(free)} g (${money(mulRound(free, rate, currencyPlaces(c)), c)})`,
             w: `${grams(f.weight_g)} g (${money(f.amount, c)})`,
           })}
         </p>

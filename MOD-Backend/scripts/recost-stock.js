@@ -9,6 +9,7 @@ import { prisma } from '../src/config/prisma.js';
 import { D } from '../src/utils/weights.js';
 import { recomputeInvoice } from '../src/modules/bullion/invoices/valuation.js';
 import { shareCost } from '../src/modules/bullion/processes/processes.js';
+import { placesOf } from '../src/utils/places.js';
 
 const apply = process.argv.includes('--apply');
 const adminRole = await prisma.user_role.findFirst({ where: { role: { code: 'ADMIN' } }, select: { user_id: true } });
@@ -47,8 +48,10 @@ try {
     if (!outs.length || outs.some((o) => o.cost_amount == null)) continue;
     const outTotal = outs.reduce((t, o) => t.plus(o.cost_amount), D(0));
     if (outTotal.minus(total).abs().gt(0.01)) continue; // already lowered, or changed since
-    const lossCost = D(j.loss_fine_weight_g).mul(total.div(j.input_fine_weight_g)).toDecimalPlaces(2);
-    const shares = shareCost(total.minus(lossCost), outs.map((o) => D(o.cost_amount)));
+    const cur = (await prisma.bullion_inventory.findFirst({ where: { source_process_id: j.id }, select: { cost_currency_code: true } }))?.cost_currency_code;
+    const places = await placesOf(prisma, cur);
+    const lossCost = D(j.loss_fine_weight_g).mul(total.div(j.input_fine_weight_g)).toDecimalPlaces(places);
+    const shares = shareCost(total.minus(lossCost), outs.map((o) => D(o.cost_amount)), places);
     console.log(`${j.process_no}: outputs ${outTotal} -> ${total.minus(lossCost)} (weight loss ${lossCost})${apply ? '' : ' [dry run]'}`);
     changed += 1;
     if (apply) for (const [i, o] of outs.entries()) await prisma.bullion_inventory.update({ where: { id: o.id }, data: { cost_amount: shares[i] } });

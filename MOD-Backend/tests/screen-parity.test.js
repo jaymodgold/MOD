@@ -29,8 +29,13 @@ const pick = (xs) => xs[Math.floor(rnd() * xs.length)];
 const maybe = (p, f) => (rnd() < p ? f() : '');
 
 describe('the invoice screen and the server agree', () => {
-  test('60 random fixed purchases: fine weight, every line amount and the total', async () => {
-    for (let n = 0; n < 60; n++) {
+  test('60 random fixed purchases in a 2-decimal currency, then 60 in a currency without decimals: fine weight, every line amount and the total', async () => {
+    for (let n = 0; n < 120; n++) {
+      const places = n < 60 ? 2 : 0;
+      if (n === 60) {
+        const xof = (await admin.get('/api/currencies')).body.data.find((c) => c.code === 'XOF');
+        assert.equal((await admin.patch(`/api/currencies/${xof.id}`).send({ decimals: 0 })).status, 200);
+      }
       const bars = Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => ({ weight: between(5, 1500, 3), karat: pick([between(18, 24, 3), '22', '21.5', '24', between(10, 24, 2)]) }));
       const r = (
         await admin.post('/api/bullion/receptions').send({
@@ -59,12 +64,12 @@ describe('the invoice screen and the server agree', () => {
       const gold = inv.lines.filter((l) => l.line_type !== 'service');
       rows.forEach((row, i) => {
         assert.equal(Number(rowFine(row)).toFixed(3), Number(gold[i].fine_weight_g).toFixed(3), `fine of bar ${i + 1} ${ctx}`);
-        if (base || row.rate) assert.equal(lineAmount(row, base).toFixed(2), Number(gold[i].amount).toFixed(2), `amount of bar ${i + 1} ${ctx}`);
+        if (base || row.rate) assert.equal(lineAmount(row, base, places).toFixed(places), Number(gold[i].amount).toFixed(places), `amount of bar ${i + 1} ${ctx}`);
       });
       if (base || rows.every((x) => x.rate)) {
-        const sum = totals(rows, fees, base, { discount, other, fixed: true, sale: false });
+        const sum = totals(rows, fees, base, { discount, other, fixed: true, sale: false, places });
         assert.equal(sum.fine.toFixed(3), Number(inv.total_fine_weight_g).toFixed(3), `total fine ${ctx}`);
-        assert.equal(sum.total.toFixed(2), Number(inv.total_amount).toFixed(2), `total ${ctx}`);
+        assert.equal(sum.total.toFixed(places), Number(inv.total_amount).toFixed(places), `total ${ctx}`);
       }
     }
   });
