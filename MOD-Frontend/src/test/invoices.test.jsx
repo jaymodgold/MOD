@@ -110,6 +110,35 @@ describe('bullion invoices', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('types new bars on the invoice: the reception is made when it is saved', async () => {
+    const calls = setup(accounts, { 'POST /bullion/invoices': (b) => (calls.push(['create', b]), [201, { data: invoice({ created_reception: { id: 8, reception_no: 'BKO-RC-2026-00009' } }) }]) });
+    renderApp('/bullion/invoices/new');
+    await screen.findByRole('heading', { name: 'New purchase' });
+    expect(screen.getByRole('button', { name: 'New bars' })).toBeDisabled();
+    await userEvent.click(screen.getByLabelText('Supplier'));
+    await userEvent.click(await screen.findByRole('option', { name: /Ledger Supplier/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'New bars' }));
+    await userEvent.type(screen.getByLabelText('Base (per fine g)'), '50000');
+    await userEvent.click(screen.getByRole('button', { name: 'Save invoice' }));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(calls).toHaveLength(0); // an empty new bar is refused before sending
+    await userEvent.type(screen.getByLabelText('Weight g of new bar 1'), '500');
+    await userEvent.type(screen.getByLabelText('Carat of new bar 1'), '22{Enter}'); // Enter adds the next row
+    expect(screen.getByLabelText('Weight g of new bar 2')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Weight g of new bar 2'), '250.5');
+    await userEvent.type(screen.getByLabelText('Carat of new bar 2'), '21.5');
+    expect(screen.getByText('458.335')).toBeInTheDocument(); // 500 g at 22 K
+    await userEvent.click(screen.getByRole('button', { name: 'Save invoice' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    const body = calls[0][1];
+    expect(body.lines).toEqual([]);
+    expect(body.new_bars).toEqual([
+      { weight_g: '500', karat: '22', value_source: 'declared', rate_per_g: '50000', premium_per_g: null, other_charges: null },
+      { weight_g: '250.5', karat: '21.5', value_source: 'declared', rate_per_g: '50000', premium_per_g: null, other_charges: null },
+    ]);
+    expect(await screen.findByRole('heading', { name: 'BKO-PI-2026-00001' })).toBeInTheDocument();
+  });
+
   it('makes a purchase from bars of two receptions at one base', async () => {
     const calls = setup();
     renderApp('/bullion/invoices/new');

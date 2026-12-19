@@ -21,7 +21,7 @@ import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { BarPicker } from './picker';
 import { StockPicker } from './stock-picker';
-import { DEC2, DEC4, barRow, karatOf, lineAmount, rowFine, rowFromLine, stockRow, stockRowFromLine, toLine, toStockLine, totals } from './lines';
+import { DEC2, DEC4, badNewBars, barRow, karatOf, lineAmount, newBarRow, rowFine, rowFromLine, stockRow, stockRowFromLine, toLine, toNewBar, toStockLine, totals, withNewBar } from './lines';
 
 // New / edit purchase or sale invoice (B3.2, sales B3.3), a full page. A sale takes company stock
 // (stock picker) at the sell rate and adds its fees; the rest works like a purchase.
@@ -53,22 +53,32 @@ function Pick({ id, value, onChange, options, placeholder, disabled, invalid }) 
   );
 }
 
-function BarLine({ row, i, fixed, base, currency, onChange, onRemove }) {
+function BarLine({ row, i, n, fixed, base, currency, onChange, onRemove, onEnter }) {
   const { t } = useTranslation();
   const [more, setMore] = useState(!!(row.rate || row.premium || row.charges || row.source === 'lab'));
   const b = row.bar;
   const st = row.stock;
   const fine = rowFine(row);
   const amount = fixed ? lineAmount(row, base) : null;
-  const ref = st ? st.stock_code : `${b.reception.reception_no} · ${t('bars.ref', { n: b.line_no })}`;
+  const typed = !!row.newBar; // a bar typed here: its reception is made with the invoice
+  const ref = typed ? t('invoices.newBarRef', { n }) : st ? st.stock_code : `${b.reception.reception_no} · ${t('bars.ref', { n: b.line_no })}`;
+  const typeNew = (f) => (e) => onChange(withNewBar(row, { [f]: e.target.value.replace(',', '.') }));
   const set = (f) => (e) => onChange({ ...row, [f]: e.target.value.replace(',', '.') });
   return (
     <>
       <tr className="align-top">
         <td className="px-3 py-2 whitespace-nowrap">{ref}</td>
-        <td className="px-3 py-2 text-right tabular-nums">{grams(st ? st.net_weight_g : b.declared_gross_weight_g)}</td>
+        <td className="px-3 py-2 text-right tabular-nums">
+          {typed ? (
+            <Input aria-label={t('invoices.newBarWeight', { n })} className="ml-auto h-8 w-28 text-right tabular-nums" inputMode="decimal" value={row.w} onChange={typeNew('w')} />
+          ) : (
+            grams(st ? st.net_weight_g : b.declared_gross_weight_g)
+          )}
+        </td>
         <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
-          {st ? (st.purity_pct == null ? '—' : `${karatOf(st.purity_pct)} K`) : b.declared_karat == null ? '—' : `${Number(b.declared_karat)} K`}
+          {typed ? (
+            <Input aria-label={t('invoices.newBarCarat', { n })} className="ml-auto h-8 w-20 text-right tabular-nums" inputMode="decimal" value={row.k} onChange={typeNew('k')} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), onEnter?.())} />
+          ) : st ? (st.purity_pct == null ? '—' : `${karatOf(st.purity_pct)} K`) : b.declared_karat == null ? '—' : `${Number(b.declared_karat)} K`}
           {b?.lab && <span className="text-muted-foreground"> → {karatOf(b.lab.purity_pct)} K</span>}
         </td>
         <td className="px-3 py-2 text-right tabular-nums">{fine == null ? '—' : grams(fine)}</td>
@@ -86,7 +96,7 @@ function BarLine({ row, i, fixed, base, currency, onChange, onRemove }) {
         <tr className="bg-muted/20">
           <td colSpan={fixed ? 6 : 5} className="px-3 py-2">
             <div className="grid gap-3 sm:grid-cols-4">
-              {!st && (
+              {!st && !typed && (
               <Field id={`src-${row.key}`} label={t('invoices.source')}>
                 <Pick
                   id={`src-${row.key}`}
@@ -193,14 +203,16 @@ function InvoiceForm() {
   const save = useMutation({
     meta: { silent: true },
     mutationFn: (v) => {
+      const newBars = rows.filter((r) => r.newBar);
       const lines = [
-        ...rows.map((r) => (sale ? toStockLine(r, v.metal, v.base, fixed) : toLine(r, v.metal, v.base, fixed))),
+        ...rows.filter((r) => !r.newBar).map((r) => (sale ? toStockLine(r, v.metal, v.base, fixed) : toLine(r, v.metal, v.base, fixed))),
         ...fees.map((f) => ({ ...(f.id && { id: f.id }), line_type: 'service', description: f.description.trim(), amount: f.amount })),
       ];
       const header = {
         party_id: Number(v.party_id), currency_code: v.currency_code || undefined,
         invoice_date: v.invoice_date || undefined, discount_amount: orNull(v.discount_amount), other_charges: orNull(v.other_charges),
         remarks: orNull(v.remarks), lines,
+        ...(newBars.length && { new_bars: newBars.map((r) => toNewBar(r, v.base, fixed)) }),
         ...(fixed ? (sale ? {} : { lab_engagement: v.lab_engagement }) : { margin_pct: orNull(v.margin_pct), provisional_rate_per_g: orNull(v.provisional_rate_per_g) }),
       };
       if (!isNew) return api(`/bullion/invoices/${id}`, { method: 'PUT', body: header });
@@ -209,6 +221,7 @@ function InvoiceForm() {
     onSuccess: (res) => {
       if (res.pending_approval) toast.info(t('invoices.editPending'));
       else toast.success(isNew ? t('invoices.created', { no: res.data.invoice_no }) : t('setup.saved'));
+      if (res.data?.created_reception) toast.info(t('invoices.receptionCreated', { no: res.data.created_reception.reception_no }));
       qc.invalidateQueries({ queryKey: ['invoices'] });
       qc.invalidateQueries({ queryKey: ['receptions'] });
       navigate(`/bullion/invoices/${res.data.id}`);
@@ -232,6 +245,7 @@ function InvoiceForm() {
 
   const submit = handleSubmit((v) => {
     if (!rows.length && !fees.length) return toast.error(t('invoices.needLine'));
+    if (badNewBars(rows)) return toast.error(t('invoices.fixNewBars'));
     if (rows.some((r) => [r.rate, r.premium].some((x) => x && !DEC4.test(x)) || (r.charges && !DEC2.test(r.charges)))) return toast.error(t('invoices.fixMore'));
     if (fees.some((f) => !f.description.trim() || !DEC2.test(f.amount) || Number(f.amount) < 0)) return toast.error(t('invoices.fixFees'));
     save.mutate(v);
@@ -313,9 +327,16 @@ function InvoiceForm() {
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold">{sale ? t('invoices.stockTitle') : t('bars.title')}</h2>
-              <Button type="button" variant="outline" disabled={!pickerReady} onClick={() => setPicking(true)}>
-                <Plus /> {sale ? t('invoices.addStock') : t('invoices.addBars')}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {!sale && isNew && (
+                  <Button type="button" variant="outline" disabled={!pickerReady} onClick={() => setRows([...rows, newBarRow()])}>
+                    <Plus /> {t('invoices.newBars')}
+                  </Button>
+                )}
+                <Button type="button" variant="outline" disabled={!pickerReady} onClick={() => setPicking(true)}>
+                  <Plus /> {sale ? t('invoices.addStock') : t('invoices.addBars')}
+                </Button>
+              </div>
             </div>
             {!pickerReady && <p className="text-sm text-muted-foreground">{sale ? t('invoices.pickOfficeFirst') : t('invoices.pickSupplierFirst')}</p>}
             <div className="overflow-x-auto rounded-lg border bg-card">
@@ -332,7 +353,7 @@ function InvoiceForm() {
                 </thead>
                 <tbody className="divide-y">
                   {rows.map((r, i) => (
-                    <BarLine key={r.key} row={r} i={i} fixed={fixed} base={base} currency={shownCurrency} onChange={(n) => setRows(rows.map((x) => (x.key === r.key ? n : x)))} onRemove={() => setRows(rows.filter((x) => x.key !== r.key))} />
+                    <BarLine key={r.key} row={r} i={i} n={rows.slice(0, i + 1).filter((x) => x.newBar).length} onEnter={i === rows.length - 1 && r.newBar ? () => setRows([...rows, newBarRow()]) : undefined} fixed={fixed} base={base} currency={shownCurrency} onChange={(n) => setRows(rows.map((x) => (x.key === r.key ? n : x)))} onRemove={() => setRows(rows.filter((x) => x.key !== r.key))} />
                   ))}
                   {!rows.length && (
                     <tr>
