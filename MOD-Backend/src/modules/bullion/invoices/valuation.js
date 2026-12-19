@@ -12,12 +12,16 @@ const max0 = (d) => (d.lt(0) ? D(0) : d);
 const metalLines = (lines) => lines.filter((l) => l.line_type !== 'service');
 const fees = (lines) => lines.filter((l) => l.line_type === 'service').reduce((t, l) => t.plus(l.amount), D(0));
 
-/** Total fine weight and the fine-weighted average premium per gram. */
+/**
+ * Money of an unfixed invoice that does not depend on the fixing rate: each bar's premium per gram x its fine
+ * weight, plus the bar's own other charges (a lump). Decided 2026-12-19: before, the bar charges were ignored.
+ */
+export const premiumSum = (lines) => metalLines(lines).reduce((t, l) => t.plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)).plus(l.other_charges ?? 0), D(0));
+
+/** Total fine weight and the average premium per gram (the charges are spread over the fine grams too). */
 export function finePremium(lines) {
-  const metal = metalLines(lines);
-  const fine = metal.reduce((t, l) => t.plus(l.fine_weight_g), D(0));
-  const premiumSum = metal.reduce((t, l) => t.plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)), D(0));
-  return { fine, avgPremium: fine.gt(0) ? premiumSum.div(fine) : D(0) };
+  const fine = metalLines(lines).reduce((t, l) => t.plus(l.fine_weight_g), D(0));
+  return { fine, avgPremium: fine.gt(0) ? premiumSum(lines).div(fine) : D(0) };
 }
 
 /** Grams of an invoice still open for fixing. */
@@ -102,7 +106,7 @@ export async function recomputeInvoice(tx, user, invoiceId, remarks = 'fixing', 
   // amount) + its share of the invoice's premium (the invoice's parts add up to the premium, rounded once). So
   // the invoice total and the ledger (fixing amounts + the invoice's premium row) agree to the cent.
   const parts = await fixingParts(tx, [...new Set(allocs.map((a) => a.fixing_id))]);
-  const premiumTotal = money(metalLines(lines).reduce((t, l) => t.plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)), D(0)), places);
+  const premiumTotal = money(premiumSum(lines), places);
   const premiumOf = allocs.map((a) => money(D(a.weight_g).mul(avgPremium), places));
   let premiumSettled = money(settled.mul(avgPremium), places);
   if (open.lte(0)) {
@@ -191,7 +195,7 @@ async function setPieceCosts(tx, inv, lines, allocs, fixed) {
   for (const [i, l] of metal.entries()) {
     let cost = null;
     if (complete && fine.gt(0)) {
-      cost = i === metal.length - 1 ? left : money(atRates.mul(l.fine_weight_g).div(fine).plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)), fixed.places);
+      cost = i === metal.length - 1 ? left : money(atRates.mul(l.fine_weight_g).div(fine).plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)).plus(l.other_charges ?? 0), fixed.places);
       left = left.minus(cost);
     }
     await tx.bullion_inventory.updateMany({

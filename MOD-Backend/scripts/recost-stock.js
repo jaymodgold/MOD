@@ -4,6 +4,8 @@
 //     in Profit and losses as "weight loss"; so the outputs' cost is lowered by the lost grams' cost (loss fine g ×
 //     input cost ÷ input fine g), shared in the same proportions. Only jobs whose outputs still carry the whole
 //     input cost are touched, so running it twice changes nothing the second time.
+//  3. Unfixed invoices whose bars have their own "other charges": the charges were ignored in the invoice's money
+//     (total, ledger, valuation); they are counted now, so these invoices are recalculated (their totals change).
 // Pieces that were already sold or melted again keep what they passed on; check those by hand.
 import { prisma } from '../src/config/prisma.js';
 import { D } from '../src/utils/weights.js';
@@ -34,6 +36,7 @@ try {
   }
   console.log(`Fully fixed unfixed purchases: ${invoices.length}; pieces without cost: ${withoutCost}`);
 
+  // 3 is run after 1 and 2 below (see the end)
   // 2. completed jobs with a loss
   const jobs = await prisma.bullion_process.findMany({
     where: { status: 'completed', loss_fine_weight_g: { gt: 0 } },
@@ -57,6 +60,17 @@ try {
     if (apply) for (const [i, o] of outs.entries()) await prisma.bullion_inventory.update({ where: { id: o.id }, data: { cost_amount: shares[i] } });
   }
   console.log(`Completed jobs with a loss: ${jobs.length}; to lower: ${changed}${apply ? ' (done)' : ' (run with --apply to save)'}`);
+
+  // 3. unfixed invoices with bar charges
+  const charged = await prisma.bullion_invoice.findMany({
+    where: { pricing_type: 'unfixed', status: { not: 'cancelled' }, bullion_invoice_item: { some: { other_charges: { not: null }, NOT: { other_charges: 0 } } } },
+    select: { id: true, invoice_no: true, total_amount: true, fixing_status: true },
+  });
+  for (const inv of charged) {
+    console.log(`${inv.invoice_no} (${inv.fixing_status}): bar charges counted now; total ${inv.total_amount ?? 'not known yet'}${apply ? ' -> recalculating' : ' [dry run]'}`);
+    if (apply) await prisma.$transaction((tx) => recomputeInvoice(tx, { id: admin.id }, inv.id, 'bar charges'));
+  }
+  console.log(`Unfixed invoices with bar charges: ${charged.length}${apply ? ' (done)' : ' (run with --apply to save)'}`);
 } finally {
   await prisma.$disconnect();
 }

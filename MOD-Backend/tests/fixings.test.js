@@ -413,3 +413,50 @@ describe('invoice total and ledger agree to the cent', () => {
     assert.equal((await admin.get(`/api/bullion/fixings/${fx.body.data.id}`)).body.data.allocations.length, 1);
   });
 });
+
+describe('per-bar charges on an unfixed invoice', () => {
+  const setupInvoice = async (name, type = 'purchase') => {
+    const p = await newParty(name);
+    const r = (
+      await admin.post('/api/bullion/receptions').send({
+        location_id: bko.id, metal: 'gold', entry_type: 'purchase', party_id: p.id, received_at: at('08', '08'),
+        items: [{ item_type: 'bar', declared_gross_weight_g: '400', declared_karat: '22' }, { item_type: 'bar', declared_gross_weight_g: '300.5', declared_karat: '21.5' }],
+      })
+    ).body.data;
+    const inv = (
+      await admin.post('/api/bullion/invoices').send({
+        location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'unfixed', margin_pct: '5', provisional_rate_per_g: '50000', invoice_date: at('10', '10'), party_id: p.id,
+        lines: [{ line_type: 'gold', reception_item_id: r.items[0].id, premium_per_g: '-60.5', other_charges: '1000' }, { line_type: 'gold', reception_item_id: r.items[1].id, premium_per_g: '-20', other_charges: '-250.5' }],
+      })
+    ).body.data;
+    return { p, r, inv };
+  };
+
+  test('the charges are part of the money: total, ledger, valuation and stock cost all include them', async () => {
+    const { p, r, inv } = await setupInvoice('Charges Co');
+    const fine = Number(inv.total_fine_weight_g);
+    // The unfixed valuation already counts the charges (749.5 on top of the premium) before anything is fixed.
+    const premium = inv.lines.reduce((t0, l) => t0 + Number(l.fine_weight_g) * Number(l.premium_per_g), 0);
+    const provisional = fine * 50000 + premium + 749.5;
+    assert.ok(Math.abs(Number(inv.provisional_amount) - provisional) < 0.02, `${inv.provisional_amount} vs ${provisional.toFixed(2)}`);
+
+    const parts = [(fine * 0.4).toFixed(3), null];
+    parts[1] = (fine - Number(parts[0])).toFixed(3);
+    let atRates = 0;
+    for (const [i, w] of parts.entries()) {
+      const rate = (50111.1111 + i * 222.2222).toFixed(4);
+      atRates += Number((Number(w) * Number(rate)).toFixed(2));
+      assert.equal((await admin.post('/api/bullion/fixings').send({ location_id: bko.id, metal: 'gold', fixing_type: 'buy', party_id: p.id, weight_g: w, rate_per_g: rate, fixed_at: at('11', '09') })).status, 201);
+    }
+    const done = (await admin.get(`/api/bullion/invoices/${inv.id}`)).body.data;
+    assert.equal(done.fixing_status, 'fixed');
+    // Total = what was fixed (at the fixing rates) + premium + the charges.
+    assert.ok(Math.abs(Number(done.total_amount) - (atRates + premium + 749.5)) < 0.02, `${done.total_amount} vs ${(atRates + premium + 749.5).toFixed(2)}`);
+    const st = (await admin.get('/api/bullion/ledger/statement').query({ party_id: p.id })).body.data;
+    assert.equal((-Number(st.closing.money.XOF)).toFixed(2), Number(done.total_amount).toFixed(2));
+    // Each piece's cost carries its own charges.
+    const costs = [];
+    for (const it of r.items) costs.push(Number((await t.prisma.bullion_inventory.findFirst({ where: { reception_item_id: it.id, item_type: { not: 'sample' } } })).cost_amount));
+    assert.equal(costs.reduce((x, y) => x + y, 0).toFixed(2), Number(done.sub_total).toFixed(2));
+  });
+});

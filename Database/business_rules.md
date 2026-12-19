@@ -302,7 +302,11 @@ Full accounting (chart of accounts, journals) is not included.
 
 - (Decided 2026-12-09; A5.2 built.) The margin % is typed on each unfixed invoice (required). The
   provisional rate is typed or defaults to the same rate as the lines (office, else company; buy
-  for a purchase, sell for a sale). Average premium = sum(fine x premium) / total fine.
+  for a purchase, sell for a sale). Average premium = (sum(fine x premium) + the bars' own other
+  charges) / total fine. (Decided 2026-12-19: a bar's other charges on an unfixed invoice were ignored
+  before; they are a lump that does not depend on the fixing rate, so they are spread over the fine
+  grams like the premium: counted in the valuation, in each allocation, in the total, in the ledger's
+  invoice row and in the piece's stock cost.)
 - Accounts, Finance and Admin revalue by hand (no approval); an empty rate takes the latest rate
   now. A daily automatic revaluation is added with swap (A9). An edit values the invoice again
   with its current rate and margin. A history row is added only when something changed.

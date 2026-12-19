@@ -26,7 +26,8 @@ function invoiceRows(inv, lines, places = 2) {
     // discount and other charges, so fully fixed = the invoice total.
     const metal = lines.filter((l) => l.line_type !== 'service');
     const fees = lines.filter((l) => l.line_type === 'service').reduce((t, l) => t.plus(l.amount), D(0));
-    const premium = metal.reduce((t, l) => t.plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)), D(0));
+    // Premium per gram plus the bars' own other charges (a lump), the money that does not depend on the fixing rate.
+    const premium = metal.reduce((t, l) => t.plus(D(l.fine_weight_g).mul(l.premium_per_g ?? 0)).plus(l.other_charges ?? 0), D(0));
     // The premium is rounded once, as the invoice does (its allocations add up to it), then the 2-decimal amounts.
     const value = money(premium, places).plus(inv.invoice_type === 'purchase' ? fees.neg() : fees).minus(inv.discount_amount ?? 0).plus(inv.other_charges ?? 0);
     const fine = metal.reduce((t, l) => t.plus(l.fine_weight_g), D(0));
