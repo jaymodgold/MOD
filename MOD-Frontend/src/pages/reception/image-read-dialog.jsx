@@ -17,7 +17,9 @@ import { shrink } from './resize-image';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,application/pdf';
 
-export function ImageReadDialog({ initialFiles = [], onApply, onClose }) {
+// `applyLabel(draft)` and `applying` let a caller whose "apply" does real work (the purchase invoice makes the
+// reception at once) name the button and show it is busy; the reception form uses the defaults.
+export function ImageReadDialog({ initialFiles = [], onApply, onClose, applyLabel, applying = false }) {
   const { t } = useTranslation();
   const input = useRef(null);
   const camera = useRef(null);
@@ -125,8 +127,8 @@ export function ImageReadDialog({ initialFiles = [], onApply, onClose }) {
       title={t('aiRead.reviewTitle')}
       description={t('aiRead.reviewText')}
       onClose={onClose}
-      saving={!draft.pieces.length}
-      saveLabel={t('aiRead.fill')}
+      saving={!draft.pieces.length || applying}
+      saveLabel={applyLabel ? applyLabel(draft) : t('aiRead.fill')}
       onSubmit={(e) => (e.preventDefault(), onApply(draft, sent))}
       extra={
         <Button type="button" variant="ghost" onClick={() => setDraft(null)}>

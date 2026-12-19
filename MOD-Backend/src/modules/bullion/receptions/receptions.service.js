@@ -178,11 +178,13 @@ registerApprovalHandler(TABLE, {
 // Files on a reception (delivery note, photos): visible to whoever can see the reception,
 // added or removed by whoever may change it.
 registerAttachable(TABLE, async (db, recordId, user) => {
-  const r = await db.bullion_reception.findUnique({ where: { id: recordId }, select: { location_id: true, status: true } });
+  const r = await db.bullion_reception.findUnique({ where: { id: recordId }, select: { location_id: true, status: true, created_by: true } });
   const scope = officeWhere(user, MODULE);
   const visible = r && can(user, PERMISSIONS.BULLION_RECEPTION_VIEW, MODULE) && (!('location_id' in scope) || scope.location_id === r.location_id);
   if (!visible) return { canView: false };
-  return { canView: true, canEdit: can(user, PERMISSIONS.BULLION_RECEPTION_MANAGE, MODULE) && r.status !== 'cancelled' };
+  // Whoever makes purchase invoices may attach files to a reception they made through an invoice, while it is still just received.
+  const own = can(user, PERMISSIONS.BULLION_INVOICE_MANAGE, MODULE) && r.created_by === user.id && r.status === 'received';
+  return { canView: true, canEdit: (can(user, PERMISSIONS.BULLION_RECEPTION_MANAGE, MODULE) && r.status !== 'cancelled') || own };
 });
 
 /**

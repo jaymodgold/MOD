@@ -84,6 +84,15 @@ const newBar = z.object({
   other_charges: signedMoney,
 });
 
+// A reception made on its own from the purchase invoice screen (bars read from files): the bars are
+// then added to the invoice like any received bar.
+export const newReceptionBody = z.object({
+  location_id: id.optional(),
+  metal: z.enum(['gold', 'silver']),
+  party_id: id,
+  bars: z.array(newBar.pick({ weight_g: true, karat: true })).min(1, 'Add at least one bar.').max(200),
+});
+
 export const createBody = z.object({
   location_id: id.optional(), // Admin, Accounts and Finance choose the office
   invoice_type: z.enum(['purchase', 'sale']),

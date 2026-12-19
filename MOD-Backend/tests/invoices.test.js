@@ -383,3 +383,37 @@ describe('a purchase brings its own bars', () => {
     assert.equal((await admin.get('/api/bullion/receptions').query({ page_size: 200 })).body.total, before, 'the reception was rolled back with the invoice');
   });
 });
+
+describe('a reception made from the invoice screen (bars read from files)', () => {
+  const PDF = Buffer.from('%PDF-1.4\n%test\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+  const body = (extra = {}) => ({ location_id: bko.id, metal: 'gold', party_id: party.id, bars: [{ weight_g: '568.04', karat: '22.5' }, { weight_g: '203.77', karat: '22.6' }], ...extra });
+
+  test('Accounts make it, its bars are then open to invoice, and the same user can attach the files', async () => {
+    const res = await accounts.post('/api/bullion/invoices/receptions').send(body());
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const rec = res.body.data;
+    assert.match(rec.reception_no, /^BKO-RC-2026-\d{5}$/);
+
+    const full = (await admin.get(`/api/bullion/receptions/${rec.id}`)).body.data;
+    assert.equal(full.status, 'received');
+    assert.equal(full.approval_request ?? null, null);
+    assert.deepEqual(full.items.map((i) => [i.declared_gross_weight_g, i.declared_karat]), [['568.04', '22.5'], ['203.77', '22.6']]);
+
+    const open = (await accounts.get('/api/bullion/invoices/open-bars').query({ party_id: party.id, metal: 'gold', location_id: bko.id })).body.data;
+    assert.ok(open.some((g) => g.id === rec.id && g.bars.length === 2), 'the bars are open to invoice');
+
+    const up = await accounts.post('/api/attachments').field('table_name', 'bullion_reception').field('record_id', String(rec.id)).attach('file', PDF, 'slip.pdf');
+    assert.equal(up.status, 201, JSON.stringify(up.body));
+    // another user's reception is not theirs to attach to
+    const other = (await manager.post('/api/bullion/receptions').send({ metal: 'gold', entry_type: 'purchase', party_id: party.id, items: [{ item_type: 'bar', declared_gross_weight_g: '10', declared_karat: '22' }] })).body.data;
+    assert.equal((await accounts.post('/api/attachments').field('table_name', 'bullion_reception').field('record_id', String(other.id)).attach('file', PDF, 'x.pdf')).status, 403);
+  });
+
+  test('needs a supplier, at least one bar with a carat, and invoice rights', async () => {
+    const customer = (await admin.post('/api/parties').send({ party_type: 'customer', entity_type: 'company', name: 'Only Buyer' })).body.data;
+    assert.equal((await accounts.post('/api/bullion/invoices/receptions').send(body({ party_id: customer.id }))).body.error.code, 'PARTY_TYPE');
+    assert.equal((await accounts.post('/api/bullion/invoices/receptions').send(body({ bars: [] }))).status, 400);
+    assert.equal((await accounts.post('/api/bullion/invoices/receptions').send(body({ bars: [{ weight_g: '10' }] }))).status, 400);
+    assert.equal((await manager.post('/api/bullion/invoices/receptions').send(body())).status, 403);
+  });
+});

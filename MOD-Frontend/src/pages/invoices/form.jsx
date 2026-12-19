@@ -14,7 +14,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
-import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
 import { grams, money, toLocalInput } from '@/lib/format';
@@ -228,12 +227,11 @@ function InvoiceForm() {
       };
       if (!isNew) return api(`/bullion/invoices/${id}`, { method: 'PUT', body: header });
       return api('/bullion/invoices', { method: 'POST', body: { ...header, invoice_type: sale ? 'sale' : 'purchase', metal: v.metal, pricing_type: v.pricing_type, ...(allOffices && { location_id: Number(v.location_id) }) } }).then(async (res) => {
-        // The loaded files go with the reception the invoice made (or with the invoice when the user cannot manage receptions).
-        const toReception = res.data.created_reception && can(user, 'bullion', 'bullion.reception.manage');
+        // The loaded files of bars that were completed on the form go with the reception the invoice made.
         for (const f of readFiles) {
           const body = new FormData();
-          body.append('table_name', toReception ? 'bullion_reception' : 'bullion_invoice');
-          body.append('record_id', String(toReception ? res.data.created_reception.id : res.data.id));
+          body.append('table_name', res.data.created_reception ? 'bullion_reception' : 'bullion_invoice');
+          body.append('record_id', String(res.data.created_reception ? res.data.created_reception.id : res.data.id));
           body.append('file', f);
           await api('/attachments', { method: 'POST', body }).catch(() => toast.error(t('reception.fileFailed', { name: f.name })));
         }
@@ -254,6 +252,38 @@ function InvoiceForm() {
     },
   });
 
+  // Bars read from files whose weight and carat are all there: the reception is made at once (files attached),
+  // and its bars come onto the invoice like any received bar.
+  const complete = (d) => d.pieces.length > 0 && d.pieces.every((p) => p.weight && p.karat);
+  const makeReception = useMutation({
+    meta: { silent: true },
+    mutationFn: async ({ draft: d, files }) => {
+      const rec = (
+        await api('/bullion/invoices/receptions', {
+          method: 'POST',
+          body: { ...(allOffices && { location_id: Number(officeId) }), metal, party_id: Number(partyId), bars: d.pieces.map((p) => ({ weight_g: String(p.weight), karat: String(p.karat) })) },
+        })
+      ).data;
+      for (const f of files) {
+        const body = new FormData();
+        body.append('table_name', 'bullion_reception');
+        body.append('record_id', String(rec.id));
+        body.append('file', f);
+        await api('/attachments', { method: 'POST', body }).catch(() => toast.error(t('reception.fileFailed', { name: f.name })));
+      }
+      const open = (await api(`/bullion/invoices/open-bars?party_id=${partyId}&metal=${metal}&location_id=${officeId}`)).data;
+      return { rec, group: open.find((g) => g.id === rec.id) };
+    },
+    onSuccess: ({ rec, group }, { draft: d }) => {
+      toast.success(t('invoices.receptionMade', { no: rec.reception_no, count: group?.bars.length ?? 0 }));
+      if (group) setRows((rs) => [...rs, ...group.bars.map((b) => barRow(b, group))]);
+      setAi({ warnings: d.warnings });
+      qc.invalidateQueries({ queryKey: ['receptions'] });
+      setReading(false);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
   if (!isNew && (!loaded || existing.isPending)) return <Skeleton className="h-60" />;
   const req = { required: t('signIn.required') };
   const dec4 = { pattern: { value: DEC4, message: t('invoices.bad4') } };
@@ -265,8 +295,10 @@ function InvoiceForm() {
   if (inv && !partyOptions.some((o) => o.value === String(inv.party.id))) partyOptions.push({ value: String(inv.party.id), label: inv.party.name });
   const pickerReady = (sale || !!partyId) && !!officeId;
 
-  // What was read fills new bar rows (empty ones are replaced); the user checks them, nothing is saved yet.
+  // Bars that are not complete fill new bar rows (empty ones are replaced); the user completes and checks
+  // them, nothing is saved yet.
   const applyDraft = (d, sentFiles) => {
+    if (complete(d)) return makeReception.mutate({ draft: d, files: sentFiles });
     const kept = rows.filter((r) => !(r.newBar && !r.w && !r.k));
     setRows([...kept, ...d.pieces.map((p) => newBarRow({ w: p.weight ?? '', k: p.karat ?? '', check: p.uncertain }))]);
     setReadFiles((f) => [...f, ...sentFiles]);
@@ -478,7 +510,7 @@ function InvoiceForm() {
         </aside>
       </div>
 
-      {reading && <ImageReadDialog onApply={applyDraft} onClose={() => setReading(false)} />}
+      {reading && <ImageReadDialog onApply={applyDraft} onClose={() => setReading(false)} applying={makeReception.isPending} applyLabel={(d) => (complete(d) ? t('invoices.createReception') : t('aiRead.fill'))} />}
       <StockPicker
         open={sale && picking}
         onClose={() => setPicking(false)}

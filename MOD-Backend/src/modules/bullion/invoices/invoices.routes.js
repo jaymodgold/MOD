@@ -17,6 +17,8 @@ router.get('/', view, validate({ query: v.listQuery }), c.list);
 router.get('/open-bars', manage, validate({ query: v.openBarsQuery }), c.openBars);
 // Company stock a new sale can take (the stock picker).
 router.get('/open-stock', manage, validate({ query: v.openStockQuery }), c.openStock);
+// The reception of bars read from files, made before the invoice (the bars are then picked like any received bar).
+router.post('/receptions', manage, validate({ body: v.newReceptionBody }), c.createReception);
 router.get('/:id', view, validate({ params: v.idParams }), c.get);
 router.post('/', manage, validate({ body: v.createBody }), c.create);
 // PUT replaces header and lines; send existing lines with their id so their rate stays.

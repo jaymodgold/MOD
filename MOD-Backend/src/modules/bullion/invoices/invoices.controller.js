@@ -3,6 +3,7 @@ import * as service from './invoices.service.js';
 export const list = async (req, res) => res.json(await service.list(req.user, req.valid.query));
 export const get = async (req, res) => res.json({ data: await service.get(req.user, req.valid.params.id) });
 export const create = async (req, res) => res.status(201).json({ data: await service.create(req.user, req.valid.body) });
+export const createReception = async (req, res) => res.status(201).json({ data: await service.createReception(req.user, req.valid.body) });
 
 export const revalue = async (req, res) => res.json({ data: await service.revalue(req.user, req.valid.params.id, req.valid.body) });
 export const valuations = async (req, res) => res.json({ data: await service.valuations(req.user, req.valid.params.id) });

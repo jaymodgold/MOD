@@ -411,6 +411,25 @@ const headerData = ({ invoice_date, due_date, party_id, agent_id, remarks, lab_e
   remarks: remarks ?? null,
 });
 
+/** A reception for bars read from files on the purchase invoice screen: counted at once, files come after. */
+export async function createReception(user, { location_id: requested, metal, party_id, bars }) {
+  const id = await prisma.$transaction(async (tx) => {
+    const location_id = officeForNew(user, MODULE, requested);
+    const office = await tx.location.findUnique({ where: { id: location_id }, select: { is_active: true } });
+    if (!office?.is_active) throw badRequest('OFFICE_INACTIVE', 'This office is not active.');
+    await checkParty(tx, party_id, 'purchase');
+    return createForInvoice(tx, user, {
+      location_id,
+      metal,
+      entry_type: 'purchase',
+      party_id,
+      remarks: 'Created from the purchase invoice screen.',
+      items: bars.map((b) => ({ item_type: 'bar', declared_gross_weight_g: b.weight_g, declared_karat: b.karat })),
+    });
+  });
+  return prisma.bullion_reception.findUnique({ where: { id }, select: { id: true, reception_no: true } });
+}
+
 export async function create(user, body) {
   const { lines: typedLines, new_bars: newBars, location_id: requested, ...header } = body;
   let created = null;
