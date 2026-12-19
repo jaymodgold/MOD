@@ -10,7 +10,7 @@ import { registerAttachable } from '../../shared/attachments/attachments.service
 import { assertCurrency } from '../../shared/currencies/currencies.service.js';
 import { postSource } from '../ledger/posting.js';
 import { lookup as lookupMetalRate } from '../rates/rates.service.js';
-import { latestLab, refreshStatus, syncStock } from '../receptions/receptions.service.js';
+import { createForInvoice, latestLab, refreshStatus, syncStock } from '../receptions/receptions.service.js';
 import { cancelInvoiceSwap, swapTerms } from '../swap/swap.service.js';
 import { releasedStatus } from '../stock/deliveries.js';
 import { updateBody } from './invoices.validation.js';
@@ -412,8 +412,10 @@ const headerData = ({ invoice_date, due_date, party_id, agent_id, remarks, lab_e
 });
 
 export async function create(user, body) {
-  const { lines, location_id: requested, ...header } = body;
+  const { lines: typedLines, new_bars: newBars, location_id: requested, ...header } = body;
+  let created = null;
   const id = await prisma.$transaction(async (tx) => {
+    let lines = typedLines;
     const location_id = officeForNew(user, MODULE, requested);
     const office = await tx.location.findUnique({ where: { id: location_id }, select: { is_active: true } });
     if (!office?.is_active) throw badRequest('OFFICE_INACTIVE', 'This office is not active.');
@@ -426,6 +428,33 @@ export async function create(user, body) {
     header.agent_id = await agentOfParty(tx, header.party_id); // a sent agent_id is ignored
     const agent = await loadAgent(tx, header.agent_id, true);
     const ctx = await context(tx, { location_id, invoice_type: header.invoice_type, metal: header.metal ?? null, pricing_type: header.pricing_type }, header);
+
+    if (newBars?.length) {
+      if (header.invoice_type !== 'purchase' || !ctx.metal) throw badRequest('NEW_BARS_PURCHASE_ONLY', 'New bars are for a purchase of gold or silver.');
+      // The reception of these bars is made now, in the same transaction, and counted at once.
+      const receptionId = await createForInvoice(tx, user, {
+        location_id,
+        metal: ctx.metal,
+        entry_type: 'purchase',
+        party_id: header.party_id,
+        received_at: ctx.invoice_date,
+        remarks: 'Created with the purchase invoice.',
+        items: newBars.map((b) => ({ item_type: 'bar', declared_gross_weight_g: b.weight_g, declared_karat: b.karat })),
+      });
+      const items = await tx.bullion_reception_item.findMany({ where: { reception_id: receptionId }, orderBy: { line_no: 'asc' }, select: { id: true } });
+      created = await tx.bullion_reception.findUnique({ where: { id: receptionId }, select: { id: true, reception_no: true } });
+      lines = [
+        ...lines,
+        ...newBars.map((b, i) => ({
+          line_type: ctx.metal,
+          reception_item_id: items[i].id,
+          value_source: b.value_source ?? 'declared',
+          rate_per_g: b.rate_per_g ?? null,
+          premium_per_g: b.premium_per_g ?? null,
+          other_charges: b.other_charges ?? null,
+        })),
+      ];
+    }
 
     const rows = await buildLines(tx, ctx, lines);
     const invoice = await tx.bullion_invoice.create({
@@ -457,11 +486,12 @@ export async function create(user, body) {
       action: 'create',
       tableName: TABLE,
       recordId: invoice.id,
-      changes: { invoice_no: invoice.invoice_no, total_amount: invoice.total_amount, lines: rows.length },
+      changes: { invoice_no: invoice.invoice_no, total_amount: invoice.total_amount, lines: rows.length, ...(created && { new_reception: created.reception_no }) },
     });
     return invoice.id;
   });
-  return get(user, id);
+  const invoice = await get(user, id);
+  return created ? { ...invoice, created_reception: created } : invoice;
 }
 
 /** Replaces header and lines. Used directly and when a paid invoice's edit is approved. */

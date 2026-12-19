@@ -73,13 +73,27 @@ const header = {
   lines: z.array(line).min(1, 'Add at least one line.').max(300),
 };
 
+// A purchase invoice can bring its own bars: a reception is made for them with the invoice. Weight and
+// agreed carat are required (the price needs a purity); the rest are the usual per-line values.
+const newBar = z.object({
+  weight_g: decimal({ places: 3 }).refine((v) => Number(v) > 0, 'More than 0.'),
+  karat: decimal({ places: 3 }).refine((v) => Number(v) > 0 && Number(v) <= 24, 'Between 0 and 24.'),
+  value_source: z.enum(['declared', 'manual']).nullish(),
+  rate_per_g: perGram,
+  premium_per_g: decimal({ places: 4, min: null }).nullish(),
+  other_charges: signedMoney,
+});
+
 export const createBody = z.object({
   location_id: id.optional(), // Admin, Accounts and Finance choose the office
   invoice_type: z.enum(['purchase', 'sale']),
   metal: z.enum(['gold', 'silver']).nullish(), // empty only for a fee-only (service) invoice
   pricing_type: z.enum(['fixed', 'unfixed']),
   ...header,
+  lines: z.array(line).max(300).default([]),
+  new_bars: z.array(newBar).max(200).optional(),
 }).superRefine((b, ctx) => {
+  if (b.lines.length + (b.new_bars?.length ?? 0) < 1) ctx.addIssue({ code: 'custom', path: ['lines'], message: 'Add at least one line.' });
   if (b.pricing_type === 'unfixed' && b.margin_pct == null) {
     ctx.addIssue({ code: 'custom', path: ['margin_pct'], message: 'Enter the margin % of the unfixed invoice.' });
   }

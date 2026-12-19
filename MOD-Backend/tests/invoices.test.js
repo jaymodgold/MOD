@@ -343,3 +343,43 @@ describe('bullion invoices', () => {
     assert.ok(list.body.data.every((i) => i.invoice_type === 'purchase'));
   });
 });
+
+describe('a purchase brings its own bars', () => {
+  const base = (extra = {}) => ({ location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'fixed', invoice_date: at('10'), party_id: party.id, ...extra });
+
+  test('the reception is made with the invoice, counted at once, with its bars on the invoice', async () => {
+    const res = await accounts.post('/api/bullion/invoices').send(base({ new_bars: [{ weight_g: '500', karat: '22' }, { weight_g: '250.5', karat: '21.5' }] }));
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const inv = res.body.data;
+    assert.match(inv.created_reception.reception_no, /^BKO-RC-2026-\d{5}$/);
+    assert.equal(inv.lines.length, 2);
+    assert.equal(inv.reception.reception_no, inv.created_reception.reception_no);
+
+    const rec = (await admin.get(`/api/bullion/receptions/${inv.created_reception.id}`)).body.data;
+    assert.equal(rec.status, 'invoiced');
+    assert.equal(rec.party.id, party.id);
+    assert.deepEqual(rec.items.map((i) => [i.declared_gross_weight_g, i.declared_karat]), [['500', '22'], ['250.5', '21.5']]);
+    assert.equal(rec.approval_request ?? null, null, 'no stock approval for the reception');
+    // 500 g at 22 K = 458.333 fine g; the line carries it
+    assert.equal(inv.lines[0].fine_weight_g, '458.335');
+  });
+
+  test('new bars mix with bars of an existing reception; they are for purchases and need a carat', async () => {
+    const r = await reception(1);
+    const res = await accounts.post('/api/bullion/invoices').send(base({ lines: [{ line_type: 'gold', reception_item_id: r.items[0].id }], new_bars: [{ weight_g: '100', karat: '24' }] }));
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.data.lines.length, 2);
+    assert.equal(res.body.data.reception, null, 'two receptions: no single reception on the header');
+
+    assert.equal((await accounts.post('/api/bullion/invoices').send(base({ new_bars: [{ weight_g: '100' }] }))).status, 400);
+    assert.equal((await accounts.post('/api/bullion/invoices').send(base({ invoice_type: 'sale', new_bars: [{ weight_g: '100', karat: '24' }] }))).body.error.code, 'NEW_BARS_PURCHASE_ONLY');
+    assert.equal((await accounts.post('/api/bullion/invoices').send(base({ lines: [] }))).status, 400);
+  });
+
+  test('nothing is kept when the invoice fails', async () => {
+    const before = (await admin.get('/api/bullion/receptions').query({ page_size: 200 })).body.total;
+    const bad = await accounts.post('/api/bullion/invoices').send(base({ currency_code: 'ZZZ', new_bars: [{ weight_g: '10', karat: '22' }] }));
+    assert.ok(bad.status >= 400);
+    assert.equal((await admin.get('/api/bullion/receptions').query({ page_size: 200 })).body.total, before, 'the reception was rolled back with the invoice');
+  });
+});

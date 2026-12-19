@@ -382,8 +382,20 @@ function officeTestStamp(user, before, after) {
 }
 
 export async function create(user, body) {
+  const id = await prisma.$transaction((tx) => createIn(tx, user, body));
+  return get(user, id);
+}
+
+/**
+ * A purchase invoice that brings its own bars (invoices `new_bars`): the same reception, made in the
+ * invoice's transaction and counted at once, with no separate stock approval (decided 2026-12-19: the
+ * person saving the invoice is responsible for it). Returns the reception id.
+ */
+export const createForInvoice = (tx, user, body) => createIn(tx, user, body, { skipApproval: true, via: 'invoice' });
+
+async function createIn(tx, user, body, { skipApproval = false, via = null } = {}) {
   const { items, location_id: requested, ...header } = body;
-  const id = await prisma.$transaction(async (tx) => {
+  {
     const locationId = officeForNew(user, MODULE, requested);
     const office = await tx.location.findUnique({ where: { id: locationId } });
     if (!office || !office.is_active) throw badRequest('OFFICE_INACTIVE', 'This office is not active.');
@@ -409,15 +421,17 @@ export async function create(user, body) {
     });
 
     // Approval first, so the stock movements start as pending when one is needed.
-    const request = await requestApproval(tx, user, {
-      module: MODULE,
-      tableName: TABLE,
-      recordId: reception.id,
-      action: 'create',
-      proposedChanges: { reception_no: reception.reception_no, pieces: items.length },
-      locationId,
-      area: AREAS.STOCK,
-    });
+    const request = skipApproval
+      ? null
+      : await requestApproval(tx, user, {
+          module: MODULE,
+          tableName: TABLE,
+          recordId: reception.id,
+          action: 'create',
+          proposedChanges: { reception_no: reception.reception_no, pieces: items.length },
+          locationId,
+          area: AREAS.STOCK,
+        });
 
     let line = 0;
     for (const raw of items) {
@@ -440,11 +454,10 @@ export async function create(user, body) {
       action: 'create',
       tableName: TABLE,
       recordId: reception.id,
-      changes: { reception_no: reception.reception_no, ...header, location_id: locationId, pieces: items.length, approval: request ? 'pending' : 'none' },
+      changes: { reception_no: reception.reception_no, ...header, location_id: locationId, pieces: items.length, approval: request ? 'pending' : 'none', ...(via && { created_with: via }) },
     });
     return reception.id;
-  });
-  return get(user, id);
+  }
 }
 
 /** Who may change a reception now. */
