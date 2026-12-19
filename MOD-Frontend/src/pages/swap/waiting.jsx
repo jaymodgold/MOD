@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
+import { sumRound } from '@/lib/exact';
 import { grams, longDate, money, rateText } from '@/lib/format';
 import { Field, FormDialog } from '../setup/common';
 import { canDecide, pct } from './roles';
@@ -25,7 +26,7 @@ function groups(rows) {
     if (!map.has(k)) map.set(k, { key: k, party: c.party, basis: c.swap_basis, currency: c.currency_code, rows: [] });
     map.get(k).rows.push(c);
   }
-  return [...map.values()].map((g) => ({ ...g, total: g.rows.reduce((a, c) => a + Number(c.amount), 0), days: new Set(g.rows.map((c) => c.swap_date)).size }));
+  return [...map.values()].map((g) => ({ ...g, total: sumRound(...g.rows.map((c) => c.amount)), days: new Set(g.rows.map((c) => c.swap_date)).size }));
 }
 
 export function ChargeRows({ rows, showStatus = false }) {

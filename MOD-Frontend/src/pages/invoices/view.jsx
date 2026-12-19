@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/auth/use-auth';
 import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
+import { sumRound } from '@/lib/exact';
 import { grams, money, relativeDateTime, shortDate, rateText } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Field, FormDialog } from '../setup/common';
@@ -66,7 +67,7 @@ function Settlement({ inv, canSettle }) {
   const c = inv.currency_code;
   const r = Number(st.relicat);
   const tested = st.lines.filter((l) => l.lab).length;
-  const provisional = st.lines.reduce((a, l) => a + Number(l.provisional.amount ?? 0), 0);
+  const provisional = sumRound(...st.lines.map((l) => l.provisional.amount ?? 0));
   return (
     <section className="space-y-3 rounded-lg border bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">

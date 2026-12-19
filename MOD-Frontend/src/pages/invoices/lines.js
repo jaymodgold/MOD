@@ -3,8 +3,9 @@
 // fine × (rate + premium) + charges, rounded to 2 decimals. Fixed price only; unfixed lines have
 // no amount until fixing.
 
+import { amountOf, sumRound } from '../../lib/exact.js';
+
 const num = (v) => (v === '' || v == null ? null : Number(v));
-const round2 = (v) => Math.round(v * 100) / 100;
 export const DEC4 = /^-?\d+(\.\d{1,4})?$/;
 export const DEC2 = /^-?\d+(\.\d{1,2})?$/;
 
@@ -29,17 +30,17 @@ export function lineAmount(row, base) {
   const fine = rowFine(row);
   const rate = num(row.rate) ?? num(base);
   if (fine == null || rate == null) return null;
-  return round2(fine * (rate + (num(row.premium) ?? 0)) + (num(row.charges) ?? 0));
+  return amountOf(fine, rate, num(row.premium) ?? 0, num(row.charges) ?? 0);
 }
 
 /** Totals: { fine, metal, fees, total } — fees are deducted on a purchase, added on a sale. */
 export function totals(rows, fees, base, { discount, other, fixed, sale = false }) {
   const fine = rows.reduce((a, r) => a + (rowFine(r) ?? 0), 0);
-  const feeSum = fees.reduce((a, f) => a + (num(f.amount) ?? 0), 0);
+  const feeSum = sumRound(...fees.map((f) => num(f.amount) ?? 0));
   if (!fixed) return { fine, metal: null, fees: feeSum, total: null };
   const amounts = rows.map((r) => lineAmount(r, base));
-  const metal = amounts.some((a) => a == null) ? null : amounts.reduce((a, b) => a + b, 0);
-  const total = metal == null ? null : round2(metal + (sale ? feeSum : -feeSum) - (num(discount) ?? 0) + (num(other) ?? 0));
+  const metal = amounts.some((a) => a == null) ? null : sumRound(...amounts);
+  const total = metal == null ? null : sumRound(metal, sale ? feeSum : -feeSum, -(num(discount) ?? 0), num(other) ?? 0);
   return { fine, metal, fees: feeSum, total };
 }
 
