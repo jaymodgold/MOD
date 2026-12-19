@@ -115,11 +115,12 @@ describe('reading an image into bars', () => {
 });
 
 describe('checks and failures', () => {
-  test('only users who can create receptions; everyone else is refused', async () => {
+  test('users who can create receptions or purchase invoices may read; everyone else is refused', async () => {
     reset(ok(screenshot));
-    assert.equal((await read(accounts)).status, 403);
     assert.equal((await read(sales)).status, 403);
     assert.equal(calls.length, 0);
+    assert.equal((await read(accounts)).status, 200); // Accounts make invoices, which can bring their own bars
+    assert.equal(calls.length, 1);
   });
 
   test('refuses no file, a file that is not a picture, too many files and a picture over 5 MB', async () => {

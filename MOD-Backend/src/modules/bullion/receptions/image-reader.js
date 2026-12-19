@@ -8,8 +8,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../../config/prisma.js';
 import { signedIn } from '../../../middlewares/auth.js';
-import { requirePermission } from '../../../middlewares/permission.js';
-import { PERMISSIONS } from '../../../permissions/permissions.js';
+import { can, PERMISSIONS } from '../../../permissions/permissions.js';
+import { forbidden } from '../../../utils/errors.js';
 import { writeAudit } from '../../../utils/audit.js';
 import { aiLimiter, contentOf, readFilesFrom, readStructured, setAiClient, sniff } from '../../../utils/ai.js';
 
@@ -98,7 +98,12 @@ export function buildDraft(reading) {
 
 const router = Router();
 router.use(signedIn);
-router.post('/', requirePermission(PERMISSIONS.BULLION_RECEPTION_MANAGE, 'bullion'), aiLimiter(), ...readFilesFrom({ maxFiles: 6, maxPdfMb: 20 }), async (req, res) => {
+// Whoever can create a reception, or a purchase invoice (which can bring its own bars, 2026-12-19).
+const mayRead = (req, _res, next) => {
+  if (!can(req.user, PERMISSIONS.BULLION_RECEPTION_MANAGE, 'bullion') && !can(req.user, PERMISSIONS.BULLION_INVOICE_MANAGE, 'bullion')) throw forbidden();
+  next();
+};
+router.post('/', mayRead, aiLimiter(), ...readFilesFrom({ maxFiles: 6, maxPdfMb: 20 }), async (req, res) => {
   const files = req.readFiles;
   const { reading, usage, model } = await askClaude(files);
   const draft = buildDraft(reading);

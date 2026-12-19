@@ -122,6 +122,7 @@ export default {
     created: "Facture {{no}} créée.",
     editPending: "La modification attend l’accord de la Finance.",
     newBars: "Nouvelles barres",
+    readFiles: "Lire depuis des fichiers",
     newBarRef: "Nouvelle barre {{n}}",
     newBarWeight: "Poids g de la nouvelle barre {{n}}",
     newBarCarat: "Carat de la nouvelle barre {{n}}",

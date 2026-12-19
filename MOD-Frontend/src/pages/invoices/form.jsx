@@ -4,7 +4,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ArrowLeft, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Plus, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DateInput } from '@/components/date-input';
@@ -14,11 +14,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
+import { can } from '@/nav/menus';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
 import { grams, money, toLocalInput } from '@/lib/format';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
+import { ImageReadDialog } from '../reception/image-read-dialog';
 import { BarPicker } from './picker';
 import { StockPicker } from './stock-picker';
 import { DEC2, DEC4, badNewBars, barRow, karatOf, lineAmount, newBarRow, rowFine, rowFromLine, stockRow, stockRowFromLine, toLine, toNewBar, toStockLine, totals, withNewBar } from './lines';
@@ -67,7 +69,10 @@ function BarLine({ row, i, n, fixed, base, currency, onChange, onRemove, onEnter
   return (
     <>
       <tr className="align-top">
-        <td className="px-3 py-2 whitespace-nowrap">{ref}</td>
+        <td className="px-3 py-2 whitespace-nowrap">
+          {ref}
+          {row.check && <span className="ml-1 text-amber-700" role="img" aria-label={t('aiRead.check')}>⚠</span>}
+        </td>
         <td className="px-3 py-2 text-right tabular-nums">
           {typed ? (
             <Input aria-label={t('invoices.newBarWeight', { n })} className="ml-auto h-8 w-28 text-right tabular-nums" inputMode="decimal" value={row.w} onChange={typeNew('w')} />
@@ -142,6 +147,10 @@ function InvoiceForm() {
   const [fees, setFees] = useState([]);
   const [picking, setPicking] = useState(false);
   const [loaded, setLoaded] = useState(isNew);
+  // Bars read from photos or PDFs (new purchase): the files are kept with the reception made by the invoice.
+  const [reading, setReading] = useState(false);
+  const [readFiles, setReadFiles] = useState([]);
+  const [ai, setAi] = useState(null);
 
   const existing = useQuery({ queryKey: ['invoices', 'one', id], queryFn: async () => (await api(`/bullion/invoices/${id}`)).data, enabled: !isNew });
   const offices = useQuery({ queryKey: ['locations', 'active'], queryFn: async () => (await api('/locations?status=active')).data, enabled: allOffices });
@@ -216,7 +225,18 @@ function InvoiceForm() {
         ...(fixed ? (sale ? {} : { lab_engagement: v.lab_engagement }) : { margin_pct: orNull(v.margin_pct), provisional_rate_per_g: orNull(v.provisional_rate_per_g) }),
       };
       if (!isNew) return api(`/bullion/invoices/${id}`, { method: 'PUT', body: header });
-      return api('/bullion/invoices', { method: 'POST', body: { ...header, invoice_type: sale ? 'sale' : 'purchase', metal: v.metal, pricing_type: v.pricing_type, ...(allOffices && { location_id: Number(v.location_id) }) } });
+      return api('/bullion/invoices', { method: 'POST', body: { ...header, invoice_type: sale ? 'sale' : 'purchase', metal: v.metal, pricing_type: v.pricing_type, ...(allOffices && { location_id: Number(v.location_id) }) } }).then(async (res) => {
+        // The loaded files go with the reception the invoice made (or with the invoice when the user cannot manage receptions).
+        const toReception = res.data.created_reception && can(user, 'bullion', 'bullion.reception.manage');
+        for (const f of readFiles) {
+          const body = new FormData();
+          body.append('table_name', toReception ? 'bullion_reception' : 'bullion_invoice');
+          body.append('record_id', String(toReception ? res.data.created_reception.id : res.data.id));
+          body.append('file', f);
+          await api('/attachments', { method: 'POST', body }).catch(() => toast.error(t('reception.fileFailed', { name: f.name })));
+        }
+        return res;
+      });
     },
     onSuccess: (res) => {
       if (res.pending_approval) toast.info(t('invoices.editPending'));
@@ -242,6 +262,15 @@ function InvoiceForm() {
   const partyOptions = (parties.data ?? []).filter((p) => p.approval_status !== 'rejected' && p.party_type !== (sale ? 'supplier' : 'customer')).map((p) => partyOptionsOf([p])[0]);
   if (inv && !partyOptions.some((o) => o.value === String(inv.party.id))) partyOptions.push({ value: String(inv.party.id), label: inv.party.name });
   const pickerReady = (sale || !!partyId) && !!officeId;
+
+  // What was read fills new bar rows (empty ones are replaced); the user checks them, nothing is saved yet.
+  const applyDraft = (d, sentFiles) => {
+    const kept = rows.filter((r) => !(r.newBar && !r.w && !r.k));
+    setRows([...kept, ...d.pieces.map((p) => newBarRow({ w: p.weight ?? '', k: p.karat ?? '', check: p.uncertain }))]);
+    setReadFiles((f) => [...f, ...sentFiles]);
+    setAi({ warnings: d.warnings });
+    setReading(false);
+  };
 
   const submit = handleSubmit((v) => {
     if (!rows.length && !fees.length) return toast.error(t('invoices.needLine'));
@@ -329,9 +358,14 @@ function InvoiceForm() {
               <h2 className="text-base font-semibold">{sale ? t('invoices.stockTitle') : t('bars.title')}</h2>
               <div className="flex flex-wrap gap-2">
                 {!sale && isNew && (
-                  <Button type="button" variant="outline" disabled={!pickerReady} onClick={() => setRows([...rows, newBarRow()])}>
-                    <Plus /> {t('invoices.newBars')}
-                  </Button>
+                  <>
+                    <Button type="button" variant="outline" disabled={!pickerReady} onClick={() => setReading(true)}>
+                      <Sparkles /> {t('invoices.readFiles')}
+                    </Button>
+                    <Button type="button" variant="outline" disabled={!pickerReady} onClick={() => setRows([...rows, newBarRow()])}>
+                      <Plus /> {t('invoices.newBars')}
+                    </Button>
+                  </>
                 )}
                 <Button type="button" variant="outline" disabled={!pickerReady} onClick={() => setPicking(true)}>
                   <Plus /> {sale ? t('invoices.addStock') : t('invoices.addBars')}
@@ -339,6 +373,28 @@ function InvoiceForm() {
               </div>
             </div>
             {!pickerReady && <p className="text-sm text-muted-foreground">{sale ? t('invoices.pickOfficeFirst') : t('invoices.pickSupplierFirst')}</p>}
+            {ai && (
+              <section role="status" className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="flex items-center gap-2 font-medium">
+                    <Sparkles className="size-4" /> {t('aiRead.filled')}
+                  </p>
+                  <button type="button" aria-label={t('setup.close')} onClick={() => setAi(null)}>
+                    <X className="size-4" />
+                  </button>
+                </div>
+                {ai.warnings.length > 0 && (
+                  <ul className="space-y-1">
+                    {ai.warnings.map((w, i) => (
+                      <li key={i} className="flex gap-2">
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                        {w.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
             <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full text-sm">
                 <thead className="bg-muted text-left text-xs text-muted-foreground">
@@ -420,6 +476,7 @@ function InvoiceForm() {
         </aside>
       </div>
 
+      {reading && <ImageReadDialog onApply={applyDraft} onClose={() => setReading(false)} />}
       <StockPicker
         open={sale && picking}
         onClose={() => setPicking(false)}

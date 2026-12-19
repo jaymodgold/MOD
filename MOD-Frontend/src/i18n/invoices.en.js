@@ -120,6 +120,7 @@ export default {
     created: "Invoice {{no}} created.",
     editPending: "The change waits for Finance approval.",
     newBars: "New bars",
+    readFiles: "Read from files",
     newBarRef: "New bar {{n}}",
     newBarWeight: "Weight g of new bar {{n}}",
     newBarCarat: "Carat of new bar {{n}}",
