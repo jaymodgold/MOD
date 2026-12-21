@@ -77,7 +77,7 @@ const balancesQuery = z.object({
 // ---------------------------------------------------------------------------------------------
 // Opening balances
 
-async function insertOpening(tx, userId, b) {
+async function insertOpening(tx, userId, b, requestId = null) {
   const row = await tx.bullion_party_ledger.create({
     data: {
       ...whose(b),
@@ -96,8 +96,16 @@ async function insertOpening(tx, userId, b) {
     },
   });
   await tx.bullion_party_ledger.update({ where: { id: row.id }, data: { source_id: row.id } });
-  await writeAudit(tx, { userId, action: 'opening', tableName: TABLE, recordId: row.id, changes: b });
+  // the approval it came from is kept in the audit row, so that approval can be taken back later
+  await writeAudit(tx, { userId, action: 'opening', tableName: TABLE, recordId: row.id, changes: requestId ? { ...b, approval_request_id: requestId } : b });
   return row;
+}
+
+/** The opening balance an approved request created (null for one approved before the link was kept). */
+async function openingOf(db, requestId) {
+  const log = await db.audit_log.findFirst({ where: { table_name: TABLE, action: 'opening', changes: { path: ['approval_request_id'], equals: requestId } }, orderBy: { id: 'desc' } });
+  const row = log?.record_id ? await db.bullion_party_ledger.findUnique({ where: { id: log.record_id } }) : null;
+  return row?.source_type === 'opening' ? row : null;
 }
 
 /** Accounts' opening balances wait for Finance; Finance and Admin's count at once. */
@@ -120,7 +128,16 @@ async function createOpening(user, body) {
 registerApprovalHandler(TABLE, {
   approve: async (tx, request) => {
     // The only ledger rows that wait for approval are opening balances.
-    if (request.action === 'create') await insertOpening(tx, request.requested_by, request.proposed_changes);
+    if (request.action === 'create') await insertOpening(tx, request.requested_by, request.proposed_changes, request.id);
+  },
+  // Taking a decision back: a rejection changed nothing; an approved opening balance is removed again (until it is approved again).
+  canReopen: async (db, request) => request.status === 'rejected' || (request.action === 'create' && Boolean(await openingOf(db, request.id))),
+  reopen: async () => {},
+  reopenApproved: async (tx, request, actor) => {
+    const row = await openingOf(tx, request.id);
+    if (!row) return;
+    await tx.bullion_party_ledger.delete({ where: { id: row.id } });
+    await writeAudit(tx, { userId: actor.id, action: 'delete', tableName: TABLE, recordId: row.id, changes: { source_type: 'opening', reason: 'approval taken back' } });
   },
 });
 

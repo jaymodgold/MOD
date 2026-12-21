@@ -534,3 +534,41 @@ describe('the invoice header (discount, other charges) in stock cost and profit'
     assert.equal(pl.fees, '1200');
   });
 });
+
+describe('a fixing decision can be taken back', () => {
+  const reopen = (who, id, note = 'taking it back') => who.post(`/api/approvals/${id}/reopen`).send({ note });
+  test('an approved fixing goes back to waiting and its allocations are released; approving again allocates again', async () => {
+    const party = await newParty('Fix Reopen Co');
+    const inv = await unfixed(party, '12');
+    const fx = (await fixing(accounts, party, { weight_g: '500' })).body.data;
+    await finance.post(`/api/approvals/${fx.approval_request.id}/decision`).send({ decision: 'approve' });
+    assert.equal((await invoice(inv.id)).fixed_weight_g, '500');
+    const back = await reopen(finance, fx.approval_request.id, 'wrong rate');
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    const waiting = (await finance.get(`/api/bullion/fixings/${fx.id}`)).body.data;
+    assert.deepEqual([waiting.status, waiting.allocations.length], ['pending', 0]);
+    const after = await invoice(inv.id);
+    assert.deepEqual([after.fixed_weight_g, after.fixing_status], ['0', 'unfixed']);
+    await finance.post(`/api/approvals/${fx.approval_request.id}/decision`).send({ decision: 'approve' });
+    assert.equal((await invoice(inv.id)).fixed_weight_g, '500', 'allocated again');
+  });
+
+  test('a rejected fixing waits again; an approved cancellation is undone by opening the fixing again', async () => {
+    const party = await newParty('Fix Reopen Co B');
+    await unfixed(party, '13');
+    const fx = (await fixing(accounts, party, { weight_g: '300' })).body.data;
+    await finance.post(`/api/approvals/${fx.approval_request.id}/decision`).send({ decision: 'reject', note: 'no' });
+    assert.equal((await finance.get(`/api/bullion/fixings/${fx.id}`)).body.data.status, 'rejected');
+    assert.equal((await reopen(finance, fx.approval_request.id)).status, 200);
+    assert.equal((await finance.get(`/api/bullion/fixings/${fx.id}`)).body.data.status, 'pending');
+    await finance.post(`/api/approvals/${fx.approval_request.id}/decision`).send({ decision: 'approve' });
+    // Accounts asks to cancel the allocated fixing; Finance approves; then takes it back
+    const asked = await accounts.post(`/api/bullion/fixings/${fx.id}/cancel`).send({ reason: 'mistake' });
+    assert.equal(asked.status, 202, JSON.stringify(asked.body));
+    const cancelId = (await finance.get('/api/approvals')).body.data.find((r) => r.record_id === fx.id && r.action === 'cancel').id;
+    await finance.post(`/api/approvals/${cancelId}/decision`).send({ decision: 'approve' });
+    assert.equal((await finance.get(`/api/bullion/fixings/${fx.id}`)).body.data.status, 'cancelled');
+    assert.equal((await reopen(finance, cancelId)).status, 200);
+    assert.notEqual((await finance.get(`/api/bullion/fixings/${fx.id}`)).body.data.status, 'cancelled', 'the fixing counts again');
+  });
+});

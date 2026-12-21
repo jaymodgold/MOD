@@ -200,6 +200,15 @@ async function cancelEffects(tx, user, id, status, reason) {
   await writeAudit(tx, { userId: user.id, action: status === 'rejected' ? 'reject' : 'cancel', tableName: TABLE, recordId: id, changes: { reason } });
 }
 
+/** An approved fixing goes back to waiting: its allocations are released (the invoices are worked out again) and it stops counting. */
+async function unopen(tx, user, id) {
+  const allocs = await tx.bullion_fixing_allocation.findMany({ where: { fixing_id: id } });
+  await tx.bullion_fixing_allocation.deleteMany({ where: { fixing_id: id } });
+  for (const invoiceId of new Set(allocs.map((a) => a.invoice_id))) await recomputeInvoice(tx, user, invoiceId);
+  await tx.bullion_fixing.update({ where: { id }, data: { status: 'pending', allocated_weight_g: '0', approved_by: null, approved_at: null, updated_at: new Date(), updated_by: user.id } });
+  await postSource(tx, user, 'fixing', id);
+}
+
 /** Returns { fixing, pending }. */
 export async function cancel(user, id, { reason }) {
   const pending = await prisma.$transaction(async (tx) => {
@@ -241,6 +250,23 @@ registerApprovalHandler(TABLE, {
   },
   cancel: async (tx, request, actor) => {
     if (request.action === 'create') await cancelEffects(tx, actor, request.record_id, 'cancelled', request.decision_note);
+  },
+  // Taking a decision back. Rejected: the fixing waits again (a rejected cancel request changed nothing). Approved: the fixing
+  // goes back to waiting and its allocations are released (it is allocated again when approved); an approved cancellation is
+  // undone by opening the fixing again (allocated oldest invoices first, as a new one).
+  canReopen: async (db, request) => {
+    const f = await db.bullion_fixing.findUnique({ where: { id: request.record_id }, select: { status: true } });
+    if (!f) return false;
+    const counting = ['open', 'partly_allocated', 'allocated'].includes(f.status);
+    if (request.status === 'approved') return request.action === 'create' ? counting : request.action === 'cancel' && f.status === 'cancelled';
+    return request.action === 'cancel' ? counting : f.status === 'rejected';
+  },
+  reopen: async (tx, request, actor) => {
+    if (request.action === 'create') await tx.bullion_fixing.updateMany({ where: { id: request.record_id, status: 'rejected' }, data: { status: 'pending', updated_by: actor.id } });
+  },
+  reopenApproved: async (tx, request, actor) => {
+    if (request.action === 'create') return unopen(tx, actor, request.record_id);
+    if (request.action === 'cancel') return open(tx, actor, request.record_id, true);
   },
 });
 

@@ -184,3 +184,21 @@ describe('swap on net position', () => {
     assert.deepEqual([pos.position, pos.net_grams, pos.approved_swap_amount, pos.pending_swap_amount], ['long', '1970', '32833.33', '32833.33']);
   });
 });
+
+describe('a swap charge decision can be taken back', () => {
+  test('an approved charge stops counting and the invoice swap amount follows; approving again counts it once', async () => {
+    const who = (await admin.post('/api/parties').send({ party_type: 'both', entity_type: 'company', name: 'Swap Reopen Co' })).body.data;
+    const inv = await purchase('2026-12-10', {}, who);
+    await run('2026-12-10');
+    const [c] = await charges(inv.id);
+    await decide(c, 'approve');
+    assert.equal((await accounts.get(`/api/bullion/invoices/${inv.id}`)).body.data.swap_amount, '16416.67');
+    const back = await finance.post(`/api/approvals/${c.approval_request.id}/reopen`).send({ note: 'rate was wrong' });
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    assert.equal((await accounts.get(`/api/bullion/invoices/${inv.id}`)).body.data.swap_amount, '0');
+    assert.equal(await t.prisma.bullion_party_ledger.count({ where: { source_type: 'swap', source_id: c.id } }), 0);
+    await decide(c, 'approve');
+    assert.equal((await accounts.get(`/api/bullion/invoices/${inv.id}`)).body.data.swap_amount, '16416.67');
+    assert.equal(await t.prisma.bullion_party_ledger.count({ where: { source_type: 'swap', source_id: c.id } }), 1);
+  });
+});

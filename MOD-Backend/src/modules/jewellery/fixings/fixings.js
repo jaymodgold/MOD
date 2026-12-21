@@ -194,9 +194,23 @@ registerApprovalHandler(TABLE, {
   cancel: async (tx, request, actor) => {
     if (request.action !== 'cancel') await tx.jewellery_fixing.update({ where: { id: request.record_id }, data: { status: 'cancelled', updated_by: actor.id } });
   },
-  // a rejected fixing waits again; a rejected cancel request changed nothing
+  // Taking a decision back. Rejected: the fixing waits again (a rejected cancel request changed nothing). Approved: it goes back
+  // to waiting and its allocations are released; an approved cancellation is undone by opening the fixing again.
+  canReopen: async (db, request) => {
+    const f = await db.jewellery_fixing.findUnique({ where: { id: request.record_id }, select: { status: true } });
+    if (!f) return false;
+    const counting = ['open', 'partly_allocated', 'allocated'].includes(f.status);
+    if (request.status === 'approved') return request.action === 'cancel' ? f.status === 'cancelled' : counting;
+    return request.action === 'cancel' ? counting : f.status === 'rejected';
+  },
   reopen: async (tx, request, actor) => {
     if (request.action !== 'cancel') await tx.jewellery_fixing.updateMany({ where: { id: request.record_id, status: 'rejected' }, data: { status: 'pending', updated_by: actor.id } });
+  },
+  reopenApproved: async (tx, request, actor) => {
+    if (request.action === 'cancel') return startCounting(tx, actor, request.record_id);
+    await releaseFixing(tx, actor, request.record_id);
+    await tx.jewellery_fixing.update({ where: { id: request.record_id }, data: { status: 'pending', allocated_weight_g: '0', approved_by: null, approved_at: null, updated_at: new Date(), updated_by: actor.id } });
+    await postSource(tx, actor, 'fixing', request.record_id);
   },
 });
 

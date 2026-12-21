@@ -397,7 +397,7 @@ async function setChargeStatus(tx, actor, id, status) {
   const now = new Date();
   const c = await tx.bullion_swap_charge.update({
     where: { id },
-    data: { status, ...(status === 'approved' && { approved_by: actor.id, approved_at: now }), updated_at: now, updated_by: actor.id },
+    data: { status, ...(status === 'approved' && { approved_by: actor.id, approved_at: now }), ...(status === 'pending' && { approved_by: null, approved_at: null }), updated_at: now, updated_by: actor.id },
   });
   if (c.invoice_id) await refreshInvoiceSwap(tx, actor, c.invoice_id);
   await postSource(tx, actor, 'swap', id);
@@ -407,6 +407,14 @@ registerApprovalHandler(TABLE, {
   approve: (tx, request, actor) => setChargeStatus(tx, actor, request.record_id, 'approved'),
   reject: (tx, request, actor) => setChargeStatus(tx, actor, request.record_id, 'rejected'),
   cancel: (tx, request, actor) => setChargeStatus(tx, actor, request.record_id, 'cancelled'),
+  // an approved charge goes back to waiting: it stops counting in the invoice's swap amount and the ledger
+  canReopen: async (db, request) => {
+    const c = await db.bullion_swap_charge.findUnique({ where: { id: request.record_id }, select: { status: true } });
+    return c?.status === (request.status === 'approved' ? 'approved' : 'rejected');
+  },
+  reopenApproved: async (tx, request, actor) => {
+    await setChargeStatus(tx, actor, request.record_id, 'pending');
+  },
   // a rejected charge waits again
   reopen: async (tx, request, actor) => {
     const c = await tx.bullion_swap_charge.findUnique({ where: { id: request.record_id }, select: { status: true } });

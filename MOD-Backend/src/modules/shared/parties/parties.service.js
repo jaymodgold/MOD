@@ -24,7 +24,12 @@ registerApprovalHandler(TABLE, {
   approve: (tx, req, actor) => setApproval(tx, req, actor, 'approved'),
   reject: (tx, req, actor) => setApproval(tx, req, actor, 'rejected'),
   cancel: (tx, req, actor) => setApproval(tx, req, actor, 'rejected'),
-  // a rejected party waits again (a rejection also switched it off)
+  // taking a decision back: an approved party waits again; a rejected one waits again and is active again (a rejection switched it off)
+  canReopen: async (db, req) => {
+    const p = await db.party.findUnique({ where: { id: req.record_id }, select: { approval_status: true } });
+    return p?.approval_status === (req.status === 'approved' ? 'approved' : 'rejected');
+  },
+  reopenApproved: (tx, req, actor) => tx.party.updateMany({ where: { id: req.record_id, approval_status: 'approved' }, data: { approval_status: 'pending', updated_at: new Date(), updated_by: actor.id } }),
   reopen: (tx, req, actor) => tx.party.updateMany({ where: { id: req.record_id, approval_status: 'rejected' }, data: { approval_status: 'pending', is_active: true, updated_at: new Date(), updated_by: actor.id } }),
   // return: stays pending; the creator edits the record and resubmits.
 });

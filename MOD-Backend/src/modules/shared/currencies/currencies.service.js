@@ -160,7 +160,12 @@ registerApprovalHandler('exchange_rate', {
   approve: (tx, req, actor) => setRateApproval(tx, req, actor, 'approved'),
   reject: (tx, req, actor) => setRateApproval(tx, req, actor, 'rejected'),
   cancel: (tx, req, actor) => setRateApproval(tx, req, actor, 'rejected'),
-  // a rejected rate waits again
+  // taking a decision back: an approved rate stops being used until it is approved again; a rejected one waits again
+  canReopen: async (db, req) => {
+    const r = await db.exchange_rate.findUnique({ where: { id: req.record_id }, select: { approval_status: true } });
+    return r?.approval_status === (req.status === 'approved' ? 'approved' : 'rejected');
+  },
+  reopenApproved: (tx, req, actor) => tx.exchange_rate.updateMany({ where: { id: req.record_id, approval_status: 'approved' }, data: { approval_status: 'pending', updated_at: new Date(), updated_by: actor.id } }),
   reopen: (tx, req, actor) => tx.exchange_rate.updateMany({ where: { id: req.record_id, approval_status: 'rejected' }, data: { approval_status: 'pending', updated_at: new Date(), updated_by: actor.id } }),
 });
 async function setRateApproval(tx, request, actor, approval_status) {

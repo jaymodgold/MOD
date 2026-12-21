@@ -164,3 +164,23 @@ describe('bullion ledger', () => {
     assert.equal((await manager.get('/api/bullion/ledger/balances')).status, 403);
   });
 });
+
+describe('an opening balance can be taken back', () => {
+  test('an approved opening balance is removed again, and counted once when approved again; a rejected one can be re-opened', async () => {
+    const party = await newParty('Ledger Co Reopen');
+    const asked = await accounts.post('/api/bullion/ledger/openings').send({ party_id: party.id, location_id: bko.id, entry_date: at('01', '00'), money_credit: '1000000' });
+    const id = asked.body.data.approval_request.id;
+    await finance.post(`/api/approvals/${id}/decision`).send({ decision: 'approve' });
+    assert.equal((await statement({ party_id: party.id })).closing.money.XOF, '-1000000');
+    const back = await finance.post(`/api/approvals/${id}/reopen`).send({ note: 'wrong party' });
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    assert.equal(back.body.data.status, 'pending');
+    assert.equal((await statement({ party_id: party.id })).rows.length, 0, 'the opening balance is gone');
+    await finance.post(`/api/approvals/${id}/decision`).send({ decision: 'approve' });
+    assert.equal((await statement({ party_id: party.id })).closing.money.XOF, '-1000000', 'counted once');
+    // a rejected one waits again
+    const second = (await accounts.post('/api/bullion/ledger/openings').send({ party_id: party.id, location_id: bko.id, entry_date: at('01', '00'), money_debit: '5' })).body.data.approval_request.id;
+    await finance.post(`/api/approvals/${second}/decision`).send({ decision: 'reject', note: 'no' });
+    assert.equal((await finance.post(`/api/approvals/${second}/reopen`).send({ note: 'yes' })).status, 200);
+  });
+});

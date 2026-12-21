@@ -102,3 +102,26 @@ describe('jewellery fixing', () => {
     assert.equal((await accounts.post(`/api/jewellery/fixings/${sell.id}/allocations`).send({ purchase_id: p3.id, weight_g: '1' })).body.error.code, 'FIXING_MISMATCH');
   });
 });
+
+describe('a jewellery fixing decision can be taken back', () => {
+  const reopen = (who, id, note = 'taking it back') => who.post(`/api/approvals/${id}/reopen`).send({ note });
+  test('an approved fixing goes back to waiting and releases its purchase; a rejected one waits again', async () => {
+    const f = (await fix(accounts, { weight_g: '10', rate_per_g: '42000' })).body.data;
+    await decide(finance, f.approval_request.id);
+    const counted = await t.prisma.jewellery_fixing.findUnique({ where: { id: f.id } });
+    assert.ok(['allocated', 'partly_allocated'].includes(counted.status), counted.status);
+    const target = (await t.prisma.jewellery_fixing_allocation.findFirst({ where: { fixing_id: f.id } })).purchase_id;
+    const fixedBefore = (await purchase(target)).fixed_weight_g.toString();
+    const back = await reopen(finance, f.approval_request.id, 'wrong rate');
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    assert.equal((await t.prisma.jewellery_fixing.findUnique({ where: { id: f.id } })).status, 'pending');
+    assert.equal(await t.prisma.jewellery_fixing_allocation.count({ where: { fixing_id: f.id } }), 0, 'its allocations are released');
+    assert.notEqual((await purchase(target)).fixed_weight_g.toString(), fixedBefore, 'the purchase got its grams back');
+    await decide(finance, f.approval_request.id);
+    assert.equal((await purchase(target)).fixed_weight_g.toString(), fixedBefore, 'allocated again');
+    const g = (await fix(accounts, { weight_g: '5', rate_per_g: '42000' })).body.data;
+    await decide(finance, g.approval_request.id, 'reject');
+    assert.equal((await reopen(finance, g.approval_request.id)).status, 200);
+    assert.equal((await t.prisma.jewellery_fixing.findUnique({ where: { id: g.id } })).status, 'pending');
+  });
+});

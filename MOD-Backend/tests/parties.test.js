@@ -187,3 +187,19 @@ describe('suppliers/customers', () => {
     assert.deepEqual(log.changes.city, { from: null, to: 'Sikasso' });
   });
 });
+
+describe('an approved party can be taken back', () => {
+  test('an approved party waits again and can be approved again', async () => {
+    const assistant = await t.login(await t.user({ roles: [['INVENTORY_ASSISTANT', 'bullion']], location_id: office.id }));
+    const res = await assistant.post('/api/parties').send(party());
+    const manager = await t.login(await t.user({ roles: [['INVENTORY_MANAGER', 'bullion']], location_id: office.id }));
+    const id = res.body.data.approval_request.id;
+    await manager.post(`/api/approvals/${id}/decision`).send({ decision: 'approve' });
+    assert.equal((await admin.get(`/api/parties/${res.body.data.id}`)).body.data.approval_status, 'approved');
+    const back = await manager.post(`/api/approvals/${id}/reopen`).send({ note: 'check the details' });
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    assert.equal((await admin.get(`/api/parties/${res.body.data.id}`)).body.data.approval_status, 'pending');
+    await manager.post(`/api/approvals/${id}/decision`).send({ decision: 'approve' });
+    assert.equal((await admin.get(`/api/parties/${res.body.data.id}`)).body.data.approval_status, 'approved');
+  });
+});

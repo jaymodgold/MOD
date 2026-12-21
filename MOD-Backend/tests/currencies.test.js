@@ -228,3 +228,21 @@ describe('currency fields, divide mode and the rate range (B26)', () => {
     assert.equal(high.body.data.approval_status, 'pending');
   });
 });
+
+describe('an approved exchange rate can be taken back', () => {
+  test('an approved rate that needed Finance stops being used until it is approved again', async () => {
+    const finance = await t.login(await t.user({ roles: [['FINANCE_MANAGER', 'all']] }));
+    const gbp = (await admin.get('/api/currencies')).body.data.find((c) => c.code === 'GBP');
+    await admin.patch(`/api/currencies/${gbp.id}`).send({ min_rate: '700', max_rate: '800' });
+    const high = await admin.post('/api/exchange-rates').send({ currency_code: 'GBP', rate_to_base: '900', effective_at: '2026-12-13T09:00:00Z' });
+    const req = (await finance.get('/api/approvals')).body.data.find((r) => r.record_id === high.body.data.id && r.table_name === 'exchange_rate');
+    await finance.post(`/api/approvals/${req.id}/decision`).send({ decision: 'approve' });
+    const at = '2026-12-13T12:00:00Z';
+    assert.equal((await admin.get('/api/exchange-rates/lookup').query({ currency_code: 'GBP', at })).body.data.rate_to_base, '900');
+    assert.equal((await finance.post(`/api/approvals/${req.id}/reopen`).send({ note: 'check the rate' })).status, 200);
+    assert.equal((await admin.get(`/api/exchange-rates/${high.body.data.id}`)).body.data.approval_status, 'pending');
+    assert.notEqual((await admin.get('/api/exchange-rates/lookup').query({ currency_code: 'GBP', at })).body.data.rate_to_base, '900', 'not used while waiting');
+    await finance.post(`/api/approvals/${req.id}/decision`).send({ decision: 'approve' });
+    assert.equal((await admin.get('/api/exchange-rates/lookup').query({ currency_code: 'GBP', at })).body.data.rate_to_base, '900');
+  });
+});
