@@ -20,7 +20,7 @@ const setup = (rates) => ({
     { key: 'users', icon: UserCog, perm: 'users.manage' },
     { key: 'offices', icon: Building2, perm: 'setup.view' },
     { key: 'departments', icon: Network, perm: 'setup.view' },
-    ...(rates === 'bullion.rates.view' ? [{ key: 'labs', icon: Microscope, perm: 'labs.view' }, { key: 'weight-types', icon: Ruler, perm: 'weight_types.view' }, { key: 'delivery-parties', icon: Truck, perm: 'bullion.stock.view' }, { key: 'ledger-import', icon: DatabaseBackup, perm: 'users.manage', admin: true }] : []),
+    ...(rates === 'bullion.rates.view' ? [{ key: 'labs', icon: Microscope, perm: 'labs.view' }, { key: 'weight-types', icon: Ruler, perm: 'weight_types.view' }, { key: 'shipping-rates', icon: Package, perm: 'bullion.party_rate.view' }, { key: 'delivery-parties', icon: Truck, perm: 'bullion.stock.view' }, { key: 'ledger-import', icon: DatabaseBackup, perm: 'users.manage', admin: true }] : []),
     { key: 'currencies', icon: Coins, perm: 'setup.view' },
   ],
 });

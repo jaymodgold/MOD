@@ -15,6 +15,7 @@ import Departments from '@/pages/setup/departments';
 import Currencies from '@/pages/setup/currencies';
 import Labs from '@/pages/setup/labs';
 import WeightTypes from '@/pages/setup/weight-types';
+import ShippingRates from '@/pages/setup/shipping-rates';
 import Invoices from '@/pages/invoices';
 import InvoiceFormPage from '@/pages/invoices/form';
 import InvoiceView from '@/pages/invoices/view';
@@ -129,6 +130,7 @@ export default function App() {
         <Route path="currencies" element={<Guard page="currencies"><Currencies /></Guard>} />
         <Route path="labs" element={<Guard page="labs"><Labs /></Guard>} />
         <Route path="weight-types" element={<Guard page="weight-types"><WeightTypes /></Guard>} />
+        <Route path="shipping-rates" element={<Guard page="shipping-rates"><ShippingRates /></Guard>} />
         <Route path="metal-rates" element={<Guard page="metal-rates"><MetalRates /></Guard>} />
         <Route path="parties" element={<Guard page="parties"><Parties /></Guard>} />
         <Route path="parties/new" element={<Guard page="parties"><Parties /></Guard>} />

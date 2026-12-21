@@ -49,6 +49,7 @@ export default {
     departments: 'Départements',
     labs: 'Laboratoires',
     'weight-types': 'Types de poids',
+    'shipping-rates': 'Frais de transport',
     'delivery-parties': 'Livreurs et destinataires',
     'ledger-import': 'Import du registre',
     currencies: 'Devises',

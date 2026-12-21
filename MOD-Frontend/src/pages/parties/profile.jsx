@@ -20,6 +20,7 @@ import { ApprovalBadge, Signed } from './parts';
 import { entries, LEDGER_PERM } from './helpers';
 import { Table } from '../setup/common';
 import { PartyRates } from './party-rates';
+import { PartyShipping } from './party-shipping';
 
 // Supplier/customer profile from the Stitch design ("MOD Gold — Supplier profile"): balance cards,
 // Unfixed grams (bullion), Edit and Print statement; tabs Details, Ledger, Invoices, Payments, Swap settings.
@@ -346,6 +347,7 @@ export default function PartyProfile() {
           {docs && <TabsTrigger value="invoices">{t('nav.invoices')}</TabsTrigger>}
           {pays && <TabsTrigger value="payments">{t('nav.payments')}</TabsTrigger>}
           {fx && <TabsTrigger value="fx">{t('partyRates.tab')}</TabsTrigger>}
+          {fx && <TabsTrigger value="shipping">{t('shipping.tab')}</TabsTrigger>}
           {swap && <TabsTrigger value="swap">{t('parties.swapSettings')}</TabsTrigger>}
         </TabsList>
         {docs && (
@@ -361,6 +363,11 @@ export default function PartyProfile() {
         {fx && (
           <TabsContent value="fx" className="pt-4">
             <PartyRates partyId={party.id} manage={can(user, 'bullion', 'bullion.party_rate.manage')} />
+          </TabsContent>
+        )}
+        {fx && (
+          <TabsContent value="shipping" className="pt-4">
+            <PartyShipping partyId={party.id} manage={can(user, 'bullion', 'bullion.party_rate.manage')} />
           </TabsContent>
         )}
         {swap && (
