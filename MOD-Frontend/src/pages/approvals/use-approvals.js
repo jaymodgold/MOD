@@ -38,6 +38,14 @@ export function useApprovalActions() {
       refresh();
     },
   });
+  // A rejected or sent-back decision taken back: the request waits again (the reason is kept in the history).
+  const reopen = useMutation({
+    mutationFn: ({ id, note }) => api(`/approvals/${id}/reopen`, { method: 'POST', body: { note } }),
+    onSuccess: () => {
+      toast.success(t('approvals.done.reopen'));
+      refresh();
+    },
+  });
   const bulk = useMutation({
     mutationFn: (ids) => api('/approvals/bulk-approve', { method: 'POST', body: { ids } }),
     onSuccess: ({ data }) => {
@@ -55,5 +63,5 @@ export function useApprovalActions() {
       refresh();
     },
   });
-  return { decide, bulk, cancel };
+  return { decide, reopen, bulk, cancel };
 }

@@ -97,6 +97,46 @@ describe('approvals', () => {
     expect(within(row).getByText('Fatou Manager')).toBeInTheDocument();
   });
 
+  it('re-opens a rejected request with a reason; the history keeps both decisions', async () => {
+    const calls = [];
+    let reopened = false;
+    const history = () => [
+      { action: 'request_approval', created_at: '2026-12-08T09:00:00Z', user: person(7, 'Awa', 'Diallo'), changes: {} },
+      { action: 'reject', created_at: '2026-12-09T10:00:00Z', user: person(1, 'Fatou', 'Manager'), changes: { note: 'Wrong supplier' } },
+      ...(reopened ? [{ action: 'reopen', created_at: '2026-12-10T08:00:00Z', user: person(1, 'Fatou', 'Manager'), changes: { note: 'The receipt was found', previous_decision: { status: 'rejected', note: 'Wrong supplier' } } }] : []),
+    ];
+    setup({
+      'GET /approvals/9': () => [200, { data: reopened ? { ...req(9), can_decide: true, can_reopen: false, history: history() } : { ...req(9, { status: 'rejected', decided_by: person(1, 'Fatou', 'Manager'), decision_note: 'Wrong supplier' }), can_decide: false, can_reopen: true, history: history() } }],
+      'POST /approvals/9/reopen': (b) => ((reopened = true), calls.push(['reopen', 9, b]), [200, { data: req(9) }]),
+    });
+    renderApp('/bullion/approvals?tab=history&id=9');
+    const ue = userEvent.setup();
+    const panel = await screen.findByRole('dialog');
+    expect(await within(panel).findByText('Rejected · Fatou Manager')).toBeInTheDocument();
+    await ue.click(within(panel).getByRole('button', { name: 'Re-open' }));
+    const ask = (await screen.findAllByRole('dialog')).at(-1);
+    expect(within(ask).getByText('Re-open this request?')).toBeInTheDocument();
+    await ue.click(within(ask).getByRole('button', { name: 'Re-open' }));
+    expect(await within(ask).findByText('A reason is required.')).toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+    await ue.type(within(ask).getByLabelText(/Reason/), 'The receipt was found');
+    await ue.click(within(ask).getByRole('button', { name: 'Re-open' }));
+    await waitFor(() => expect(calls).toEqual([['reopen', 9, { note: 'The receipt was found' }]]));
+    // the panel now shows both decisions in the history, and it can be decided again
+    expect(await screen.findByText('Re-opened · Fatou Manager')).toBeInTheDocument();
+    expect(screen.getByText('Rejected · Fatou Manager')).toBeInTheDocument();
+    expect(screen.getByText('“The receipt was found”')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Approve' })).toBeInTheDocument();
+  });
+
+  it('shows no Re-open button when the request cannot be re-opened', async () => {
+    setup({ 'GET /approvals/9': () => [200, { data: { ...req(9, { status: 'approved' }), can_decide: false, can_reopen: false, history: [] } }] });
+    renderApp('/bullion/approvals?tab=history&id=9');
+    const panel = await screen.findByRole('dialog');
+    await within(panel).findByText('Gold Supplier SA');
+    expect(within(panel).queryByRole('button', { name: 'Re-open' })).not.toBeInTheDocument();
+  });
+
   it('lets the requester cancel their own request', async () => {
     const { calls } = setup();
     renderApp('/bullion/approvals?tab=mine');

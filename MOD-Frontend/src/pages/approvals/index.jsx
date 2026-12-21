@@ -45,8 +45,8 @@ export default function Approvals() {
   );
   const list = useApprovalList(tab, filters);
   const waiting = useApprovalList('waiting', { in_module: module });
-  const { decide, bulk, cancel } = useApprovalActions();
-  const busy = decide.isPending || bulk.isPending || cancel.isPending;
+  const { decide, reopen, bulk, cancel } = useApprovalActions();
+  const busy = decide.isPending || reopen.isPending || bulk.isPending || cancel.isPending;
 
   const setParam = (k, v) => {
     const next = new URLSearchParams(params);
@@ -72,7 +72,9 @@ export default function Approvals() {
 
   const approve = (id) => decide.mutate({ id, decision: 'approve' }, { onSuccess: () => setParam('id', null) });
   const confirmReason = (note) =>
-    decide.mutate({ ...asking, note }, { onSuccess: () => (setAsking(null), setParam('id', null)) });
+    asking.decision === 'reopen'
+      ? reopen.mutate({ id: asking.id, note }, { onSuccess: () => setAsking(null) }) // the request stays open in the side panel, waiting again
+      : decide.mutate({ ...asking, note }, { onSuccess: () => (setAsking(null), setParam('id', null)) });
 
   const phone = usePhone();
   const actionsFor = (r) =>
@@ -285,12 +287,13 @@ export default function Approvals() {
         onClose={() => setParam('id', null)}
         onApprove={approve}
         onDecide={(id, decision) => setAsking({ id, decision })}
+        onReopen={(id) => setAsking({ id, decision: 'reopen' })}
         onCancelRequest={(id) => cancel.mutate(id, { onSuccess: () => setParam('id', null) })}
       />
       <ReasonDialog
         open={!!asking}
         decision={asking?.decision ?? 'reject'}
-        pending={decide.isPending}
+        pending={decide.isPending || reopen.isPending}
         onCancel={() => setAsking(null)}
         onConfirm={confirmReason}
       />

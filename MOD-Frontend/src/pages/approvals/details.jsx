@@ -46,7 +46,7 @@ function Changes({ changes }) {
   );
 }
 
-export function ApprovalDetails({ id, onClose, onDecide, onApprove, onCancelRequest, busy }) {
+export function ApprovalDetails({ id, onClose, onDecide, onApprove, onReopen, onCancelRequest, busy }) {
   const { t } = useTranslation();
   const q = useApproval(id);
   const r = q.data;
@@ -127,7 +127,7 @@ export function ApprovalDetails({ id, onClose, onDecide, onApprove, onCancelRequ
             </>
           )}
         </div>
-        {r && (r.can_decide || r.can_cancel) && (
+        {r && (r.can_decide || r.can_reopen || r.can_cancel) && (
           <SheetFooter className="flex-row justify-end gap-3 border-t px-6 py-4">
             {r.can_decide ? (
               <>
@@ -141,6 +141,10 @@ export function ApprovalDetails({ id, onClose, onDecide, onApprove, onCancelRequ
                   {t('approvals.buttons.approve')}
                 </Button>
               </>
+            ) : r.can_reopen ? (
+              <Button size="lg" variant="outline" disabled={busy} onClick={() => onReopen(r.id)}>
+                {t('approvals.buttons.reopen')}
+              </Button>
             ) : (
               <Button size="lg" variant="outline" disabled={busy} onClick={() => onCancelRequest(r.id)}>
                 {t('approvals.buttons.cancelRequest')}
