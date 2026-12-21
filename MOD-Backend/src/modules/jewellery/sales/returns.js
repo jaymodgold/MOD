@@ -23,6 +23,7 @@ import { decimal, idParams, optionalText, paging } from '../../../utils/validati
 import { D } from '../../../utils/weights.js';
 import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
 import { postSource } from '../ledger/posting.js';
+import { refreshReturnPaid } from '../payments/paid.js';
 import { addToLot } from '../stock/stock.service.js';
 
 const MODULE = 'jewellery';
@@ -100,16 +101,16 @@ async function buildItems(tx, inv, items) {
  * The agent's commission that goes back with this return. Per gram: the returned net grams x the invoice's rate. A fixed
  * amount per invoice: all of it, but only once every line of the invoice has come back. Never more than what is left.
  */
-async function commissionBack(tx, r, items) {
+async function commissionBack(tx, r, items, { earlier = false } = {}) {
   const inv = await tx.jewellery_invoice.findUnique({ where: { id: r.invoice_id } });
   if (!inv.agent_id || D(inv.commission_amount ?? 0).lte(0)) return D(0);
-  const prior = await tx.jewellery_sale_return.aggregate({ where: { invoice_id: inv.id, id: { not: r.id }, status: { in: ['approved', 'completed'] } }, _sum: { commission_reversed_amount: true } });
+  const prior = await tx.jewellery_sale_return.aggregate({ where: { invoice_id: inv.id, id: earlier ? { lt: r.id } : { not: r.id }, status: { in: ['approved', 'completed'] } }, _sum: { commission_reversed_amount: true } });
   const left = D(inv.commission_amount).minus(prior._sum.commission_reversed_amount ?? 0);
   if (left.lte(0)) return D(0);
   let back;
   if (inv.commission_type === 'per_invoice') {
     const lines = await tx.jewellery_invoice_item.findMany({ where: { invoice_id: inv.id }, select: { id: true, net_weight_g: true } });
-    const before = await tx.jewellery_sale_return_item.findMany({ where: { sale_return_id: { not: r.id }, jewellery_sale_return: { invoice_id: inv.id, status: { in: ['approved', 'completed'] } } }, select: { invoice_item_id: true, net_weight_g: true } });
+    const before = await tx.jewellery_sale_return_item.findMany({ where: { sale_return_id: earlier ? { lt: r.id } : { not: r.id }, jewellery_sale_return: { invoice_id: inv.id, status: { in: ['approved', 'completed'] } } }, select: { invoice_item_id: true, net_weight_g: true } });
     const back_g = new Map();
     for (const it of [...before, ...items]) back_g.set(it.invoice_item_id, (back_g.get(it.invoice_item_id) ?? D(0)).plus(it.net_weight_g ?? 0));
     back = lines.every((l) => (back_g.get(l.id) ?? D(0)).gte(l.net_weight_g ?? 0)) ? left : D(0);
@@ -117,6 +118,53 @@ async function commissionBack(tx, r, items) {
     back = money(items.reduce((t, it) => t.plus(D(it.net_weight_g ?? 0).mul(inv.commission_value ?? 0)), D(0)));
   }
   return back.gt(left) ? left : back;
+}
+
+/**
+ * Brings a return approved before B34 up to the rules (npm run recost): its lines come back at what they were charged (the
+ * invoice's discount shared over the lines) and the agent's commission on them goes back, counted in the order the returns
+ * were made. A refund already paid for more than the corrected amount is not changed (listed for review); the commission
+ * is still given back. Without `apply` it only says what would change. Returns the plan, or null when nothing changes.
+ */
+export async function repairReturn(tx, actor, returnId, { apply = false } = {}) {
+  const r = await tx.jewellery_sale_return.findUnique({ where: { id: returnId }, include: { jewellery_sale_return_item: { orderBy: { id: 'asc' } } } });
+  if (!r || !['approved', 'completed'].includes(r.status)) return null;
+  const inv = await tx.jewellery_invoice.findUnique({ where: { id: r.invoice_id } });
+  const charged = await chargedAmounts(tx, inv);
+  const lines = new Map((await tx.jewellery_invoice_item.findMany({ where: { invoice_id: inv.id }, select: { id: true, net_weight_g: true, amount: true } })).map((l) => [l.id, l]));
+  const items = r.jewellery_sale_return_item.map((it) => {
+    const line = lines.get(it.invoice_item_id);
+    const lineNet = D(line.net_weight_g ?? 0);
+    const w = D(it.net_weight_g ?? 0);
+    const base = charged.get(line.id) ?? D(line.amount ?? 0);
+    return { it, amount: lineNet.gt(0) ? (w.eq(lineNet) ? money(base) : money(base.mul(w).div(lineNet))) : D(0) };
+  });
+  const total = items.reduce((t, x) => t.plus(x.amount), D(0));
+  const deduction = items.reduce((t, x) => t.plus(x.it.deduction_amount ?? 0), D(0));
+  const refund = total.minus(deduction);
+  const paid = D((await tx.jewellery_payment_allocation.aggregate({ where: { sale_return_id: r.id, jewellery_payment: { status: 'approved' } }, _sum: { amount: true } }))._sum.amount ?? 0);
+  const amountsChange = items.some((x) => !D(x.it.amount ?? -1).eq(x.amount)) || !D(r.total_amount ?? -1).eq(total) || !D(r.refund_amount ?? -1).eq(refund);
+  const review = amountsChange && (paid.gt(refund) || items.some((x) => D(x.it.deduction_amount ?? 0).gt(x.amount)));
+  const back = await commissionBack(tx, r, r.jewellery_sale_return_item, { earlier: true });
+  const commissionChange = !D(r.commission_reversed_amount ?? 0).eq(back);
+  if (!(amountsChange && !review) && !commissionChange) return review ? { return_no: r.return_no, review: true, refund: { from: s(r.refund_amount), to: s(refund) }, paid: s(paid) } : null;
+  const plan = {
+    return_no: r.return_no,
+    review,
+    refund: amountsChange ? { from: s(r.refund_amount), to: s(refund) } : null,
+    commission: commissionChange ? { from: s(r.commission_reversed_amount), to: s(back) } : null,
+    paid: s(paid),
+  };
+  if (!apply) return plan;
+  if (amountsChange && !review) {
+    for (const x of items) await tx.jewellery_sale_return_item.update({ where: { id: x.it.id }, data: { amount: s(x.amount), updated_at: new Date(), updated_by: actor.id } });
+    await tx.jewellery_sale_return.update({ where: { id: r.id }, data: { total_amount: s(total), refund_amount: s(refund), updated_at: new Date(), updated_by: actor.id } });
+  }
+  if (commissionChange) await tx.jewellery_sale_return.update({ where: { id: r.id }, data: { commission_reversed_amount: s(back), updated_at: new Date(), updated_by: actor.id } });
+  await refreshReturnPaid(tx, r.id);
+  await postSource(tx, actor, 'sale_return', r.id);
+  await writeAudit(tx, { userId: actor.id, action: 'repair_return', tableName: TABLE, recordId: r.id, changes: { refund: plan.refund, commission: plan.commission, review } });
+  return plan;
 }
 
 async function apply(tx, actor, id) {

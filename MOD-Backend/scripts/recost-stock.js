@@ -11,12 +11,16 @@
 //  5. Money saved with more decimals than its currency keeps (an XOF invoice with cents once XOF is set to 0 decimals):
 //     fixings first, then invoices, are rounded to the currency's decimals; stock costs, the amount paid and the ledger
 //     follow. Payments and swap charges are real money moved or already posted: they are listed, not changed.
+//  6. Jewellery sales returns approved before 2026-12-21 (B34): their lines come back at what they were charged (the
+//     invoice's discount shared over the lines) and the agent's commission goes back. A refund already paid for more than
+//     the corrected amount is listed for review and left as it is.
 // Pieces that were already sold or melted again keep what they passed on; check those by hand.
 import { prisma } from '../src/config/prisma.js';
 import { D } from '../src/utils/weights.js';
 import { recomputeInvoice } from '../src/modules/bullion/invoices/valuation.js';
 import { invoiceHasExtraDecimals, recostPieces, roundInvoiceMoney } from '../src/modules/bullion/invoices/invoices.service.js';
 import { roundFixingMoney } from '../src/modules/bullion/fixings/fixings.service.js';
+import { repairReturn } from '../src/modules/jewellery/sales/returns.js';
 import { shareCost } from '../src/modules/bullion/processes/processes.js';
 import { hasExtraDecimals, placesOf } from '../src/utils/places.js';
 
@@ -116,6 +120,22 @@ try {
     if (c.amount != null && hasExtraDecimals(c.amount, await placesOf(prisma, c.currency_code))) swaps += 1;
   }
   console.log(`Not changed: ${payments} payment(s) and ${swaps} swap charge(s) with too many decimals`);
+
+  // 6. jewellery returns approved before B34 (oldest first: a fixed commission per invoice goes back with the last return)
+  let returnsDone = 0;
+  let toReview = 0;
+  for (const ret of await prisma.jewellery_sale_return.findMany({ where: { status: { in: ['approved', 'completed'] } }, select: { id: true }, orderBy: { id: 'asc' } })) {
+    const plan = await prisma.$transaction((tx) => repairReturn(tx, { id: admin.id }, ret.id, { apply }));
+    if (!plan) continue;
+    if (plan.review) {
+      toReview += 1;
+      console.log(`${plan.return_no}: refund ${plan.refund.from} should be ${plan.refund.to} but ${plan.paid} is already paid: left as it is, check by hand`);
+    }
+    if (plan.refund && !plan.review) console.log(`${plan.return_no}: refund ${plan.refund.from} -> ${plan.refund.to}${apply ? '' : ' [dry run]'}`);
+    if (plan.commission) console.log(`${plan.return_no}: agent commission given back ${plan.commission.from} -> ${plan.commission.to}${apply ? '' : ' [dry run]'}`);
+    returnsDone += 1;
+  }
+  console.log(`Jewellery returns to correct: ${returnsDone} (of which ${toReview} left for review)${apply ? ' (done)' : ' (run with --apply to save)'}`);
 } finally {
   await prisma.$disconnect();
 }
