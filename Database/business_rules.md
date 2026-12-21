@@ -848,7 +848,7 @@ Full accounting (chart of accounts, journals) is not included.
 
 ### Shipping charge per gram (decided 2026-12-21, piece B33)
 - Each office has a default shipping rate per gram, and a bullion supplier/customer can have its own rate for an office, which wins over the office default. The rate is in the office's own currency (CFA for BKO); the currency is never typed.
-- On a bullion invoice (purchase or sale) the screen suggests the charge = the invoice's gross grams x the rate, rounded to the currency's decimals. It is only a suggestion: nothing is added to the invoice unless the user adds it as a fee.
+- On a bullion invoice (purchase or sale) the screen suggests the charge = the invoice's gross grams x the rate, rounded to the currency's decimals. It is only a suggestion: nothing is added to the invoice unless the user adds it as a fee. On the invoice form the suggestion shows under the fees (the amount, the gross grams x the rate, and whether it is the supplier/customer's own rate or the office default) with an "Add as a fee" button that adds a fee line called Shipping; it is hidden once a Shipping fee is there, and when the invoice is in another currency than the office's it only says so. The fee follows the fee rules (taken off a purchase, added to a sale).
 - Kept by Accounts, Finance Manager and Admin without approval (same rights as party exchange rates); a rate can be switched off; every change is in the audit log.
 
 ### Weight types and metal rates (decided 2026-12-17, pieces B21 and B22)

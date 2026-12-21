@@ -24,6 +24,9 @@ export function barFine(bar, source) {
 /** Fine grams of a line row: a bar (purchase) or a stock record (sale, B3.3). */
 export const rowFine = (row) => (row.stock ? num(row.stock.fine_weight_g) : barFine(row.bar, row.source));
 
+/** Gross grams of a line row (a bar's declared gross, or the stock record's): what a shipping charge is worked out on. */
+export const rowGross = (row) => num(row.stock ? row.stock.gross_weight_g : row.bar.declared_gross_weight_g);
+
 /** Carat from purity %. */
 export const karatOf = (pct) => (pct == null ? null : Math.round((Number(pct) / 100) * 24 * 1000) / 1000);
 

@@ -214,6 +214,46 @@ describe('bullion invoices', () => {
     expect(calls[0][1]).toMatchObject({ weight_type_id: 6, rate_typed: '100' }); // the weight type the rate was typed for is kept
   });
 
+  it('suggests the shipping charge on the gross grams and adds it as a fee on a click', async () => {
+    // reception 2 has one 500 g bar: 500 g x 12.5 = 6,250 XOF, the supplier's own rate
+    const calls = setup(accounts, { 'GET /bullion/shipping-rates/suggest?location_id=3&party_id=5&gross_g=500': () => [200, { data: { currency_code: 'XOF', rate_per_g: '12.5', source: 'party', rate_id: 2, gross_g: '500', amount: '6250' } }] });
+    renderApp('/bullion/invoices/new');
+    const ue = userEvent.setup();
+    await screen.findByRole('heading', { name: 'New purchase' });
+    await ue.click(screen.getByLabelText('Supplier'));
+    await ue.click(await screen.findByRole('option', { name: /Ledger Supplier/ }));
+    expect(screen.queryByText('Suggested shipping charge:')).not.toBeInTheDocument();
+    await ue.click(screen.getByRole('button', { name: 'Add reception' }));
+    const dialog = await screen.findByRole('dialog');
+    await ue.click(await within(dialog).findByRole('checkbox', { name: 'Tick all of BKO-RC-2026-00002' }));
+    await ue.click(within(dialog).getByRole('button', { name: /Add 1 bar/ }));
+    expect(await screen.findByText('Suggested shipping charge:')).toBeInTheDocument();
+    expect(screen.getByText(/500(\.0+)? g × 12\.5\d* per gram, this supplier.s own rate/)).toBeInTheDocument();
+    await ue.type(screen.getByLabelText('Base (per fine g)'), '50000');
+    await ue.click(screen.getByRole('button', { name: 'Add as a fee' }));
+    expect(screen.queryByText('Suggested shipping charge:')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Fee 1 description')).toHaveValue('Shipping');
+    expect(screen.getByLabelText('Fee 1 amount')).toHaveValue('6250');
+    await ue.click(screen.getByRole('button', { name: 'Save invoice' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0][1].lines.at(-1)).toEqual({ line_type: 'service', description: 'Shipping', amount: '6250' });
+  });
+
+  it('shows no suggestion when the supplier and the office have no rate', async () => {
+    setup(accounts, { 'GET /bullion/shipping-rates/suggest?location_id=3&party_id=5&gross_g=500': () => [200, { data: { currency_code: 'XOF', rate_per_g: null, source: null, rate_id: null, gross_g: '500', amount: null } }] });
+    renderApp('/bullion/invoices/new');
+    const ue = userEvent.setup();
+    await screen.findByRole('heading', { name: 'New purchase' });
+    await ue.click(screen.getByLabelText('Supplier'));
+    await ue.click(await screen.findByRole('option', { name: /Ledger Supplier/ }));
+    await ue.click(screen.getByRole('button', { name: 'Add reception' }));
+    const dialog = await screen.findByRole('dialog');
+    await ue.click(await within(dialog).findByRole('checkbox', { name: 'Tick all of BKO-RC-2026-00002' }));
+    await ue.click(within(dialog).getByRole('button', { name: /Add 1 bar/ }));
+    await screen.findByText('Fees');
+    expect(screen.queryByText('Suggested shipping charge:')).not.toBeInTheDocument();
+  });
+
   it('makes a purchase from bars of two receptions at one base', async () => {
     const calls = setup();
     renderApp('/bullion/invoices/new');

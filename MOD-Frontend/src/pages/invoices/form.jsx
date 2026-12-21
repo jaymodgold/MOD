@@ -15,14 +15,15 @@ import { SearchSelect, partyOptionsOf } from '@/components/search-select';
 import { useAuth } from '@/auth/use-auth';
 import { api } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form';
-import { currencyPlaces, grams, money, toLocalInput } from '@/lib/format';
+import { currencyPlaces, grams, money, rateText, toLocalInput } from '@/lib/format';
+import { sumTo } from '@/lib/exact';
 import { Field } from '../setup/common';
 import { Segmented } from '../rates/chart';
 import { NewReceptionDialog } from './new-reception';
 import { BarPicker } from './picker';
 import { RateInput } from './rate-input';
 import { StockPicker } from './stock-picker';
-import { DEC2, DEC4, DEC8, barRow, karatOf, lineAmount, rowFine, rowFromLine, stockRow, stockRowFromLine, toLine, toStockLine, totals } from './lines';
+import { DEC2, DEC4, DEC8, barRow, karatOf, lineAmount, rowFine, rowFromLine, rowGross, stockRow, stockRowFromLine, toLine, toStockLine, totals } from './lines';
 
 // New / edit purchase or sale invoice (B3.2, sales B3.3), a full page. A sale takes company stock
 // (stock picker) at the sell rate and adds its fees; the rest works like a purchase.
@@ -198,6 +199,17 @@ function InvoiceForm() {
 
   const fixed = pricing === 'fixed';
   const shownCurrency = currency || inv?.currency_code || '';
+  // The shipping charge to suggest: the supplier/customer's own rate for this office, else the office default (Setup > Shipping rates), on the gross grams.
+  const grossG = sumTo(3, ...rows.map((r) => rowGross(r) ?? 0));
+  const ship = useQuery({
+    queryKey: ['shipping-rates', 'suggest', officeId, partyId, String(grossG)],
+    queryFn: async () => (await api(`/bullion/shipping-rates/suggest?location_id=${officeId}&party_id=${partyId}&gross_g=${grossG}`)).data,
+    enabled: !!officeId && !!partyId && grossG > 0,
+    meta: { silent: true },
+    retry: false,
+  }).data;
+  const shipLabel = t('invoices.shippingFee');
+  const shipAdded = fees.some((f) => f.shipping || f.description.trim().toLowerCase() === shipLabel.toLowerCase());
   const sum = totals(rows, fees, base, { discount, other, fixed, sale, places: currencyPlaces(shownCurrency) });
 
   const save = useMutation({
@@ -396,6 +408,21 @@ function InvoiceForm() {
                 </Button>
               </div>
             ))}
+            {ship?.rate_per_g && Number(ship.amount) > 0 && !shipAdded && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed p-3 text-sm">
+                <p>
+                  <span className="font-medium">{t('invoices.shipTitle')}:</span> {money(ship.amount, ship.currency_code)}{' '}
+                  <span className="text-muted-foreground">{t('invoices.shipHow', { gross: grams(grossG), rate: rateText(ship.rate_per_g), source: t(ship.source === 'party' ? (sale ? 'invoices.shipOwnCustomer' : 'invoices.shipOwnSupplier') : 'invoices.shipOffice') })}</span>
+                </p>
+                {ship.currency_code === shownCurrency ? (
+                  <Button type="button" variant="outline" size="sm" onClick={() => setFees([...fees, { key: `ship${Date.now()}`, description: shipLabel, amount: ship.amount, shipping: true }])}>
+                    <Plus /> {t('invoices.shipAdd')}
+                  </Button>
+                ) : (
+                  <span className="text-muted-foreground">{t('invoices.shipOtherCurrency', { currency: ship.currency_code })}</span>
+                )}
+              </div>
+            )}
             {!fees.length && <p className="text-sm text-muted-foreground">{sale ? t('invoices.feesHintSale') : t('invoices.feesHint')}</p>}
           </section>
 
