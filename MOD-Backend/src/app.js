@@ -16,6 +16,7 @@ import partiesRoutes from './modules/shared/parties/parties.routes.js';
 import agentsRoutes from './modules/shared/agents/agents.routes.js';
 import labsRoutes from './modules/shared/labs/labs.js';
 import partyRateRoutes from './modules/bullion/party-rates/party-rates.js';
+import shippingRateRoutes from './modules/bullion/shipping-rates/shipping-rates.js';
 import weightTypeRoutes from './modules/shared/weight-types/weight-types.js';
 import deliveryPartyRoutes from './modules/shared/delivery-parties/delivery-parties.js';
 import bullionDeliveryRoutes from './modules/bullion/stock/deliveries.js';
@@ -82,6 +83,7 @@ export function createApp() {
   api.use('/labs', labsRoutes);
   api.use('/weight-types', weightTypeRoutes);
   api.use('/bullion/party-exchange-rates', partyRateRoutes);
+  api.use('/bullion/shipping-rates', shippingRateRoutes);
   api.use('/delivery-parties', deliveryPartyRoutes);
   api.use('/currencies', currenciesRouter);
   api.use('/exchange-rates', exchangeRatesRouter);
