@@ -164,3 +164,79 @@ describe('the shipping party of a transfer', () => {
     assert.equal(list.find((x) => x.id === tr.id).carrier.name, 'Carrier And Recipient');
   });
 });
+
+describe('stock decisions can be taken back', () => {
+  const reopen = (who, requestId) => who.post(`/api/approvals/${requestId}/reopen`).send({ note: 'taking it back' });
+  const decide = (who, requestId, decision, note) => who.post(`/api/approvals/${requestId}/decision`).send({ decision, ...(note && { note }) });
+  /** The approval request of the last movement of a stock record. */
+  const requestFor = async (stockId) => {
+    const m = await t.prisma.bullion_inventory_movement.findFirst({ where: { inventory_id: stockId }, orderBy: { id: 'desc' } });
+    return t.prisma.approval_request.findFirst({ where: { table_name: 'bullion_inventory_movement', record_id: m.id } });
+  };
+
+  test('an approved transfer that has not arrived goes back to waiting, the stock is in the office again; a rejected one waits again', async () => {
+    const s1 = await stock();
+    const tr = (await bkoAssistant.post('/api/bullion/stock/transfers').send({ inventory_ids: [s1.id], to_location_id: kys.id, carrier_id: carrier.id })).body.data[0];
+    await approve(tr.approval_request.id);
+    assert.equal((await reload(s1.id)).status, 'in_transit');
+    const back = await reopen(bkoManager, tr.approval_request.id);
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    assert.equal((await reload(s1.id)).status, 'in_stock');
+    assert.equal((await bkoManager.get(`/api/bullion/stock/transfers/${tr.id}`)).body.data.state, 'waiting_approval');
+    await approve(tr.approval_request.id);
+    assert.equal((await reload(s1.id)).status, 'in_transit');
+    // once it has arrived it cannot be taken back
+    await kysManager.post(`/api/bullion/stock/transfers/${tr.id}/receive`).send({ received_weight_g: '100' });
+    assert.equal((await reopen(bkoManager, tr.approval_request.id)).body.error.code, 'REOPEN_NOT_SUPPORTED', 'it arrived');
+    const s2 = await stock();
+    const tr2 = (await bkoAssistant.post('/api/bullion/stock/transfers').send({ inventory_ids: [s2.id], to_location_id: kys.id, carrier_id: carrier.id })).body.data[0];
+    await decide(bkoManager, tr2.approval_request.id, 'reject', 'not now');
+    assert.equal((await reopen(bkoManager, tr2.approval_request.id)).status, 200);
+    assert.equal((await bkoManager.get(`/api/bullion/stock/transfers/${tr2.id}`)).body.data.state, 'waiting_approval');
+  });
+
+  test('an approved correction puts the weights back; an approved write-off puts the stock back', async () => {
+    const s1 = await stock();
+    const adj = (await bkoAssistant.post(`/api/bullion/stock/${s1.id}/adjust`).send({ kind: 'correct', purity_pct: '99', reason: 'retested' })).body.data;
+    const request = await requestFor(s1.id);
+    await approve(request.id);
+    assert.equal(Number((await reload(s1.id)).purity_pct), 99);
+    const back = await reopen(bkoManager, request.id);
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    const after = await reload(s1.id);
+    assert.deepEqual([Number(after.purity_pct), Number(after.fine_weight_g)], [99.5, 99.5]);
+    await approve(request.id);
+    assert.equal(Number((await reload(s1.id)).purity_pct), 99);
+
+    const s2 = await stock();
+    await bkoAssistant.post(`/api/bullion/stock/${s2.id}/adjust`).send({ kind: 'write_off', reason: 'lost' });
+    const wo = await requestFor(s2.id);
+    await approve(wo.id);
+    assert.equal((await reload(s2.id)).status, 'written_off');
+    assert.equal((await reopen(bkoManager, wo.id)).status, 200);
+    assert.equal((await reload(s2.id)).status, 'in_stock');
+    assert.ok(adj);
+  });
+
+  test('an approved correction cannot be taken back once the stock changed again', async () => {
+    const s1 = await stock();
+    await bkoAssistant.post(`/api/bullion/stock/${s1.id}/adjust`).send({ kind: 'correct', purity_pct: '98', reason: 'retested' });
+    const request = await requestFor(s1.id);
+    await approve(request.id);
+    await t.prisma.bullion_inventory.update({ where: { id: s1.id }, data: { purity_pct: '97' } });
+    assert.equal((await reopen(bkoManager, request.id)).body.error.code, 'REOPEN_NOT_SUPPORTED');
+  });
+
+  test('an approved return to a supplier brings the stock back', async () => {
+    const owner = (await admin.post('/api/parties').send({ party_type: 'supplier', entity_type: 'company', name: 'Held Stock Owner' })).body.data;
+    const s1 = await stock({ owner_party_id: owner.id });
+    await bkoAssistant.post('/api/bullion/stock/returns').send({ inventory_ids: [s1.id], reason: 'not ours' });
+    const request = await requestFor(s1.id);
+    await approve(request.id);
+    assert.equal((await reload(s1.id)).status, 'returned');
+    assert.equal((await reopen(bkoManager, request.id)).status, 200);
+    assert.equal((await reload(s1.id)).status, 'in_stock');
+    await approve(request.id);
+    assert.equal((await reload(s1.id)).status, 'returned');
+  });
+});

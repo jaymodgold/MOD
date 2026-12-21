@@ -5,7 +5,7 @@ import { writeAudit } from '../../../utils/audit.js';
 import { badRequest, conflict, forbidden, notFound } from '../../../utils/errors.js';
 import { D, fineWeight } from '../../../utils/weights.js';
 import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
-import { refreshStatus } from '../receptions/receptions.service.js';
+import { latestLab, refreshStatus } from '../receptions/receptions.service.js';
 
 /*
  * Bullion stock (A8.1): stock list, transfers between offices and adjustments.
@@ -265,6 +265,61 @@ registerApprovalHandler(TABLE, {
     const m = await tx.bullion_inventory_movement.findUnique({ where: { id: request.record_id } });
     if (m.movement_type === 'transfer') return stopTransfer(tx, actor, m.id, request.decision_note);
     await tx.bullion_inventory_movement.update({ where: { id: m.id }, data: { status: 'rejected', updated_by: actor.id } });
+  },
+  // Taking a decision back (transfers, adjustments, returns to the supplier). Rejected: the movement waits again (the stock must still be
+  // free). Approved: a transfer that has not arrived yet goes back to waiting (the stock is in the office again); an adjustment puts the
+  // weights (or the status) back as they were, while the stock is still as the adjustment left it; a return to the supplier brings the
+  // piece back to the office (its received piece and reception are reopened).
+  canReopen: async (db, request) => {
+    const m = await db.bullion_inventory_movement.findUnique({ where: { id: request.record_id } });
+    if (!m) return false;
+    const stock = await db.bullion_inventory.findUnique({ where: { id: m.inventory_id } });
+    if (!stock) return false;
+    if (request.status === 'rejected') {
+      if (m.status !== 'rejected' || stock.status !== 'in_stock') return false;
+      return (await db.bullion_inventory_movement.count({ where: { inventory_id: m.inventory_id, status: 'pending', id: { not: m.id } } })) === 0;
+    }
+    if (m.movement_type === 'transfer') return m.status === 'pending' && m.approved_at != null && stock.status === 'in_transit';
+    if (m.movement_type === 'return_out') return m.status === 'completed' && stock.status === 'returned';
+    if (m.movement_type === 'adjust') {
+      const p = request.proposed_changes ?? {};
+      if (m.status !== 'completed') return false;
+      if (p.kind === 'write_off') return stock.status === 'written_off';
+      return stock.status === 'in_stock' && Boolean(p.before) && Boolean(p.weights) && D(stock.net_weight_g ?? 0).eq(p.weights.net_weight_g ?? 0) && D(stock.gross_weight_g ?? 0).eq(p.weights.gross_weight_g ?? 0) && D(stock.purity_pct ?? 0).eq(p.weights.purity_pct ?? 0);
+    }
+    return false;
+  },
+  reopen: async (tx, request, actor) => {
+    await tx.bullion_inventory_movement.update({ where: { id: request.record_id }, data: { status: 'pending', updated_by: actor.id } });
+  },
+  reopenApproved: async (tx, request, actor) => {
+    const now = new Date();
+    const m = await tx.bullion_inventory_movement.findUnique({ where: { id: request.record_id } });
+    const waiting = { status: 'pending', approved_by: null, approved_at: null, updated_by: actor.id };
+    if (m.movement_type === 'transfer') {
+      await tx.bullion_inventory.update({ where: { id: m.inventory_id }, data: { status: 'in_stock', updated_at: now, updated_by: actor.id } });
+    } else if (m.movement_type === 'adjust') {
+      const p = request.proposed_changes;
+      if (p.kind === 'write_off') {
+        await tx.bullion_inventory.update({ where: { id: m.inventory_id }, data: { status: 'in_stock', updated_at: now, updated_by: actor.id } });
+      } else {
+        const stock = await tx.bullion_inventory.findUnique({ where: { id: m.inventory_id } });
+        await tx.bullion_inventory.update({
+          where: { id: m.inventory_id },
+          data: { gross_weight_g: p.before.gross_weight_g, net_weight_g: p.before.net_weight_g, purity_pct: p.before.purity_pct, fine_weight_g: s(fineWeight(p.before.net_weight_g, p.before.purity_pct) ?? stock.fine_weight_g), updated_at: now, updated_by: actor.id },
+        });
+      }
+    } else if (m.movement_type === 'return_out') {
+      const stock = await tx.bullion_inventory.update({ where: { id: m.inventory_id }, data: { status: 'in_stock', updated_at: now, updated_by: actor.id } });
+      if (stock.reception_item_id && stock.item_type !== 'sample') {
+        const lab = await latestLab(tx, stock.reception_item_id);
+        const item = await tx.bullion_reception_item.update({ where: { id: stock.reception_item_id }, data: { status: lab ? 'tested' : 'received', updated_at: now, updated_by: actor.id } });
+        const reception = await tx.bullion_reception.findUnique({ where: { id: item.reception_id }, select: { status: true } });
+        if (reception.status === 'returned' || reception.status === 'invoiced') await tx.bullion_reception.update({ where: { id: item.reception_id }, data: { status: 'received', updated_at: now, updated_by: actor.id } });
+        await refreshStatus(tx, item.reception_id, actor);
+      }
+    }
+    await tx.bullion_inventory_movement.update({ where: { id: m.id }, data: waiting });
   },
 });
 
