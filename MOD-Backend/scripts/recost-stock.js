@@ -8,13 +8,17 @@
 //     (total, ledger, valuation); they are counted now, so these invoices are recalculated (their totals change).
 //  4. Purchases with a header discount or other charges: the pieces' cost now includes them (other charges added,
 //     discount taken off, spread over the pieces by cost); these purchases are costed again.
+//  5. Money saved with more decimals than its currency keeps (an XOF invoice with cents once XOF is set to 0 decimals):
+//     fixings first, then invoices, are rounded to the currency's decimals; stock costs, the amount paid and the ledger
+//     follow. Payments and swap charges are real money moved or already posted: they are listed, not changed.
 // Pieces that were already sold or melted again keep what they passed on; check those by hand.
 import { prisma } from '../src/config/prisma.js';
 import { D } from '../src/utils/weights.js';
 import { recomputeInvoice } from '../src/modules/bullion/invoices/valuation.js';
-import { recostPieces } from '../src/modules/bullion/invoices/invoices.service.js';
+import { invoiceHasExtraDecimals, recostPieces, roundInvoiceMoney } from '../src/modules/bullion/invoices/invoices.service.js';
+import { roundFixingMoney } from '../src/modules/bullion/fixings/fixings.service.js';
 import { shareCost } from '../src/modules/bullion/processes/processes.js';
-import { placesOf } from '../src/utils/places.js';
+import { hasExtraDecimals, placesOf } from '../src/utils/places.js';
 
 const apply = process.argv.includes('--apply');
 const adminRole = await prisma.user_role.findFirst({ where: { role: { code: 'ADMIN' } }, select: { user_id: true } });
@@ -85,6 +89,33 @@ try {
     if (apply) await prisma.$transaction((tx) => recostPieces(tx, { id: admin.id }, inv.id));
   }
   console.log(`Purchases with a header discount or other charges: ${adjusted.length}${apply ? ' (done)' : ' (run with --apply to save)'}`);
+
+  // 5. money with more decimals than the currency keeps: fixings first (unfixed invoices are worked out from them)
+  let fixingsDone = 0;
+  for (const f of await prisma.bullion_fixing.findMany({ where: { status: { notIn: ['cancelled', 'rejected'] } }, select: { id: true, fixing_no: true, amount: true, currency_code: true }, orderBy: { id: 'asc' } })) {
+    if (f.amount == null || !hasExtraDecimals(f.amount, await placesOf(prisma, f.currency_code))) continue;
+    console.log(`${f.fixing_no}: amount ${f.amount} ${f.currency_code} has too many decimals${apply ? ' -> rounding' : ' [dry run]'}`);
+    fixingsDone += 1;
+    if (apply) await prisma.$transaction((tx) => roundFixingMoney(tx, { id: admin.id }, f.id));
+  }
+  let invoicesDone = 0;
+  for (const inv of await prisma.bullion_invoice.findMany({ where: { status: { not: 'cancelled' } }, select: { id: true, invoice_no: true, total_amount: true, currency_code: true }, orderBy: { id: 'asc' } })) {
+    if (!(await invoiceHasExtraDecimals(prisma, inv.id))) continue;
+    console.log(`${inv.invoice_no}: total ${inv.total_amount ?? 'not known yet'} ${inv.currency_code} has too many decimals${apply ? ' -> rounding' : ' [dry run]'}`);
+    invoicesDone += 1;
+    if (apply) await prisma.$transaction((tx) => roundInvoiceMoney(tx, { id: admin.id }, inv.id));
+  }
+  console.log(`Fixings and invoices with too many decimals: ${fixingsDone} and ${invoicesDone}${apply ? ' (done)' : ' (run with --apply to save)'}`);
+  // Listed only: a payment is money that moved, a swap charge is posted to the ledger.
+  let payments = 0;
+  for (const p of await prisma.bullion_payment.findMany({ where: { status: { not: 'cancelled' }, method: { not: 'metal' } }, select: { payment_no: true, amount: true, currency_code: true } })) {
+    if (p.amount != null && hasExtraDecimals(p.amount, await placesOf(prisma, p.currency_code))) (payments += 1, console.log(`${p.payment_no}: ${p.amount} ${p.currency_code} (payment, not changed)`));
+  }
+  let swaps = 0;
+  for (const c of await prisma.bullion_swap_charge.findMany({ where: { status: { not: 'cancelled' } }, select: { id: true, amount: true, currency_code: true } })) {
+    if (c.amount != null && hasExtraDecimals(c.amount, await placesOf(prisma, c.currency_code))) swaps += 1;
+  }
+  console.log(`Not changed: ${payments} payment(s) and ${swaps} swap charge(s) with too many decimals`);
 } finally {
   await prisma.$disconnect();
 }

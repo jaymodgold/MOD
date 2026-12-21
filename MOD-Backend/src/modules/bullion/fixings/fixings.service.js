@@ -7,7 +7,7 @@ import { badRequest, conflict, notFound } from '../../../utils/errors.js';
 import { D } from '../../../utils/weights.js';
 import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
 import { assertCurrency } from '../../shared/currencies/currencies.service.js';
-import { placesOf } from '../../../utils/places.js';
+import { hasExtraDecimals, placesOf } from '../../../utils/places.js';
 import { allocate, autoAllocateFixing, openGrams, propagateFixings, recomputeInvoice, refreshFixing } from '../invoices/valuation.js';
 
 const INVOICE_TYPE = { buy: 'purchase', sell: 'sale' };
@@ -26,6 +26,21 @@ const MODULE = 'bullion';
 const TABLE = 'bullion_fixing';
 const s = (v) => (v == null ? null : v.toString());
 const amountOf = (w, r, places = 2) => s(D(w).mul(r).toDecimalPlaces(places));
+
+/** Rounds a fixing's amount saved before money followed the currency's Decimals; its invoices and the ledger follow (npm run recost). */
+export async function roundFixingMoney(tx, user, fixingId) {
+  const f = await tx.bullion_fixing.findUnique({ where: { id: fixingId } });
+  if (!f || ['cancelled', 'rejected'].includes(f.status) || f.amount == null) return false;
+  const places = await placesOf(tx, f.currency_code);
+  if (!hasExtraDecimals(f.amount, places)) return false;
+  const amount = amountOf(f.weight_g, f.rate_per_g, places);
+  await tx.bullion_fixing.update({ where: { id: fixingId }, data: { amount, updated_at: new Date(), updated_by: user.id } });
+  const allocs = await tx.bullion_fixing_allocation.findMany({ where: { fixing_id: fixingId }, select: { invoice_id: true } });
+  for (const invoiceId of new Set(allocs.map((a) => a.invoice_id))) await recomputeInvoice(tx, user, invoiceId, 'fixing rounded', { check: false });
+  await postSource(tx, user, 'fixing', fixingId);
+  await writeAudit(tx, { userId: user.id, action: 'round_money', tableName: TABLE, recordId: fixingId, changes: { amount: { from: s(f.amount), to: amount } } });
+  return true;
+}
 
 async function openApproval(db, id) {
   return db.approval_request.findFirst({ where: { table_name: TABLE, record_id: id, status: { in: ['pending', 'returned'] } }, select: { id: true, action: true, status: true } });

@@ -84,7 +84,7 @@ Full accounting (chart of accounts, journals) is not included.
   payment amounts, swap charges, stock cost shares) is rounded to them, and a typed fee, discount or
   other charge is rounded to them first. A payment or an allocation with more decimals than its currency
   has is refused (AMOUNT_DECIMALS). So a total in a no-decimal currency is a whole number the party can
-  pay exactly. Bullion rates per gram keep 8 decimals (a rate typed for an ounce, tola or bar is divided by its grams; premiums keep 4). Amounts saved before this keep their cents; jewellery
+  pay exactly. Amounts saved before a currency's Decimals were lowered (an XOF invoice with cents once XOF is set to 0 decimals) are rounded by `npm run recost` (dry run first, then `--apply`): fixings, then invoices (lines, fees, discount, other charges, commission, totals; an unfixed invoice is worked out again from its rounded fixings), with stock costs, the amount paid and the ledger following. A bar's own charges are used as typed, as for a new invoice. Payments (money that moved) and swap charges (already posted) are listed, never changed. Bullion rates per gram keep 8 decimals (a rate typed for an ounce, tola or bar is divided by its grams; premiums keep 4). Amounts saved before this keep their cents; jewellery
   still uses 2 decimals.
   Never use floating point.
 - Account balance = opening balance + counted money received - counted money paid.

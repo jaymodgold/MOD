@@ -99,3 +99,80 @@ describe('a currency with no decimals', () => {
     assert.equal(after.paid_amount, inv.total_amount);
   });
 });
+
+describe('old invoices with cents are rounded once the currency has no decimals', () => {
+  const setDecimals = async (decimals) => {
+    const xof = (await admin.get('/api/currencies')).body.data.find((x) => x.code === 'XOF');
+    assert.equal((await admin.patch(`/api/currencies/${xof.id}`).send({ decimals })).status, 200);
+  };
+  const fixedPurchase = async (name) => {
+    const agent = (await admin.post('/api/agents').send({ name: `Agent ${name}`, commission_per_gram: '10.55', commission_per_invoice: '99.5', commission_currency: 'XOF' })).body.data;
+    const p = await newParty(name, { agent_id: agent.id });
+    const r = await receive(p, [{ item_type: 'bar', declared_gross_weight_g: '123.457', declared_karat: '21.7' }, { item_type: 'bar', declared_gross_weight_g: '99.99', declared_karat: '22' }]);
+    const res = await admin.post('/api/bullion/invoices').send({
+      location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'fixed', invoice_date: at('10', '10'), party_id: p.id, lab_engagement: false,
+      discount_amount: '100.40', other_charges: '-250.60',
+      lines: [
+        { line_type: 'gold', reception_item_id: r.items[0].id, rate_per_g: '49873.4567', premium_per_g: '-12.3456', other_charges: '33.33' },
+        { line_type: 'gold', reception_item_id: r.items[1].id, rate_per_g: '49873.4567' },
+        { line_type: 'service', description: 'Assay', amount: '1500.75' },
+      ],
+    });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    return { p, r, inv: res.body.data };
+  };
+
+  test('a fixed purchase saved with cents becomes what a new one gives today; ledger, costs and commission follow', async () => {
+    const { roundInvoiceMoney } = await import('../src/modules/bullion/invoices/invoices.service.js');
+    const me = await t.prisma.user.findFirst({ select: { id: true } });
+    await setDecimals(2);
+    const old = await fixedPurchase('Cents Co');
+    assert.ok(!whole(old.inv.total_amount), `saved with cents: ${old.inv.total_amount}`);
+    await setDecimals(0);
+    const changed = await t.prisma.$transaction((tx) => roundInvoiceMoney(tx, { id: me.id }, old.inv.id));
+    assert.equal(changed, true);
+    const done = (await admin.get(`/api/bullion/invoices/${old.inv.id}`)).body.data;
+    for (const v of [...done.lines.map((l) => l.amount), done.sub_total, done.discount_amount, done.other_charges, done.total_amount, done.commission_amount]) assert.ok(v == null || whole(v), `${v} should be whole`);
+    // the same invoice made today, in a currency with no decimals, gives the same figures
+    const fresh = await fixedPurchase('Fresh Co');
+    assert.deepEqual([done.sub_total, done.total_amount, done.commission_amount, done.lines.map((l) => l.amount)], [fresh.inv.sub_total, fresh.inv.total_amount, fresh.inv.commission_amount, fresh.inv.lines.map((l) => l.amount)]);
+    const st = (await admin.get('/api/bullion/ledger/statement').query({ party_id: old.p.id })).body.data;
+    assert.equal(-Number(st.closing.money.XOF), Number(done.total_amount), 'the ledger follows');
+    const costs = await t.prisma.bullion_inventory.findMany({ where: { reception_item_id: { in: old.r.items.map((i) => i.id) }, item_type: { not: 'sample' } } });
+    assert.ok(costs.every((x) => whole(x.cost_amount)));
+    assert.equal(costs.reduce((t0, x) => t0 + Number(x.cost_amount), 0), Number(done.sub_total) + 1501 - 100 - 251, 'the costs are the metal lines (before the fee) with the header discount and charges, as for a new purchase');
+    assert.equal(await t.prisma.$transaction((tx) => roundInvoiceMoney(tx, { id: me.id }, old.inv.id)), false, 'nothing left to round');
+  });
+
+  test('an unfixed purchase with fixings saved with cents is worked out again from rounded fixings', async () => {
+    const { roundInvoiceMoney } = await import('../src/modules/bullion/invoices/invoices.service.js');
+    const { roundFixingMoney } = await import('../src/modules/bullion/fixings/fixings.service.js');
+    const me = await t.prisma.user.findFirst({ select: { id: true } });
+    await setDecimals(2);
+    const p = await newParty('Cents Fix Co');
+    const r = await receive(p, [{ item_type: 'bar', declared_gross_weight_g: '400.123', declared_karat: '22' }, { item_type: 'bar', declared_gross_weight_g: '300.777', declared_karat: '21.5' }]);
+    const inv = (await admin.post('/api/bullion/invoices').send({
+      location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'unfixed', margin_pct: '5', provisional_rate_per_g: '50000', invoice_date: at('10', '10'), party_id: p.id,
+      lines: r.items.map((i, x) => ({ line_type: 'gold', reception_item_id: i.id, premium_per_g: (-50.1234 - x * 7.3333).toFixed(4) })),
+    })).body.data;
+    const fine = Number(inv.total_fine_weight_g);
+    const parts = [(fine * 0.31).toFixed(3), (fine * 0.27).toFixed(3)];
+    parts.push((fine - Number(parts[0]) - Number(parts[1])).toFixed(3));
+    for (const [i, w] of parts.entries()) {
+      const fx = await admin.post('/api/bullion/fixings').send({ location_id: bko.id, metal: 'gold', fixing_type: 'buy', party_id: p.id, weight_g: w, rate_per_g: (49123.4567 + i * 77.7777).toFixed(4), fixed_at: at('11', '09') });
+      assert.equal(fx.status, 201, JSON.stringify(fx.body));
+    }
+    const old = (await admin.get(`/api/bullion/invoices/${inv.id}`)).body.data;
+    assert.equal(old.fixing_status, 'fixed');
+    assert.ok(!whole(old.total_amount), `saved with cents: ${old.total_amount}`);
+    await setDecimals(0);
+    for (const fx of await t.prisma.bullion_fixing.findMany({ where: { party_id: p.id } })) await t.prisma.$transaction((tx) => roundFixingMoney(tx, { id: me.id }, fx.id));
+    await t.prisma.$transaction((tx) => roundInvoiceMoney(tx, { id: me.id }, inv.id));
+    const done = (await admin.get(`/api/bullion/invoices/${inv.id}`)).body.data;
+    assert.ok(whole(done.total_amount) && whole(done.sub_total) && whole(done.provisional_amount ?? 0), done.total_amount);
+    for (const a of await t.prisma.bullion_fixing_allocation.findMany({ where: { invoice_id: inv.id } })) assert.ok(whole(a.amount), `allocation ${a.amount}`);
+    for (const fx of await t.prisma.bullion_fixing.findMany({ where: { party_id: p.id } })) assert.ok(whole(fx.amount), `fixing ${fx.amount}`);
+    const st = (await admin.get('/api/bullion/ledger/statement').query({ party_id: p.id })).body.data;
+    assert.equal(-Number(st.closing.money.XOF), Number(done.total_amount), 'the ledger follows');
+  });
+});

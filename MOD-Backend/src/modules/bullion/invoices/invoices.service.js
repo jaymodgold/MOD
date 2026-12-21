@@ -8,7 +8,7 @@ import { D, fineWeight } from '../../../utils/weights.js';
 import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
 import { registerAttachable } from '../../shared/attachments/attachments.service.js';
 import { assertCurrency } from '../../shared/currencies/currencies.service.js';
-import { placesOf } from '../../../utils/places.js';
+import { hasExtraDecimals, placesOf } from '../../../utils/places.js';
 import { postSource } from '../ledger/posting.js';
 import { lookup as lookupMetalRate } from '../rates/rates.service.js';
 import { createForInvoice, latestLab, refreshStatus, syncStock } from '../receptions/receptions.service.js';
@@ -292,6 +292,70 @@ export async function recostPieces(tx, user, invoiceId) {
   for (const [i, l] of lines.entries()) {
     await tx.bullion_inventory.updateMany({ where: { reception_item_id: l.reception_item_id, item_type: { not: 'sample' } }, data: { cost_amount: s(costs[i]), cost_currency_code: inv.currency_code } });
   }
+}
+
+const MONEY_FIELDS = ['sub_total', 'discount_amount', 'other_charges', 'total_amount', 'commission_amount', 'provisional_amount', 'margin_amount', 'payment_limit_amount'];
+
+/** True when an invoice holds an amount with more decimals than its currency keeps (saved before money followed the Decimals). */
+export async function invoiceHasExtraDecimals(tx, invoiceId) {
+  const inv = await tx.bullion_invoice.findUnique({ where: { id: invoiceId } });
+  if (!inv) return false;
+  const places = await placesOf(tx, inv.currency_code);
+  const extra = (v) => v != null && hasExtraDecimals(v, places);
+  if (MONEY_FIELDS.some((f) => extra(inv[f]))) return true;
+  // A bar's own "other charges" are kept as typed (the line amount is rounded after adding them), so they are not looked at.
+  const items = await tx.bullion_invoice_item.findMany({ where: { invoice_id: invoiceId }, select: { amount: true } });
+  if (items.some((l) => extra(l.amount))) return true;
+  const allocs = await tx.bullion_fixing_allocation.findMany({ where: { invoice_id: invoiceId }, select: { amount: true } });
+  return allocs.some((a) => extra(a.amount));
+}
+
+/**
+ * Rounds the money of an invoice saved before money followed its currency's Decimals (npm run recost): fees, line
+ * amounts (a bar's own charges are used as typed, like a new invoice does), discount, other charges, commission, totals; an unfixed invoice is recalculated from its
+ * fixings (fix those first). Stock costs, the amount paid and the ledger follow. Payments and swap charges are not
+ * touched. Returns false when nothing needed rounding.
+ */
+export async function roundInvoiceMoney(tx, user, invoiceId) {
+  if (!(await invoiceHasExtraDecimals(tx, invoiceId))) return false;
+  const inv = await tx.bullion_invoice.findUnique({ where: { id: invoiceId } });
+  if (inv.status === 'cancelled') return false;
+  const places = await placesOf(tx, inv.currency_code);
+  const r = (v) => (v == null ? null : s(money(v, places)));
+  const fixed = inv.pricing_type === 'fixed';
+  const before = await tx.bullion_invoice_item.findMany({ where: { invoice_id: invoiceId }, orderBy: { line_no: 'asc' } });
+  for (const l of before) {
+    const amount = l.line_type === 'service' ? r(l.amount) : fixed ? r(D(l.fine_weight_g).mul(D(l.rate_per_g ?? 0).plus(l.premium_per_g ?? 0)).plus(l.other_charges ?? 0)) : null;
+    if (amount !== s(l.amount)) await tx.bullion_invoice_item.update({ where: { id: l.id }, data: { amount, updated_at: new Date() } });
+  }
+  const lines = await tx.bullion_invoice_item.findMany({ where: { invoice_id: invoiceId } });
+  const metal = lines.filter((l) => l.line_type !== 'service');
+  const fees = lines.filter((l) => l.line_type === 'service').reduce((t, l) => t.plus(l.amount ?? 0), D(0));
+  const discount = money(inv.discount_amount ?? 0, places);
+  const other = money(inv.other_charges ?? 0, places);
+  const data = { discount_amount: s(discount), other_charges: s(other), updated_at: new Date(), updated_by: user.id };
+  if (inv.commission_amount != null) {
+    const agent = inv.agent_id ? await tx.agent.findUnique({ where: { id: inv.agent_id } }) : null;
+    const net = metal.reduce((t, l) => t.plus(l.net_weight_g ?? 0), D(0));
+    const perInvoice = agent && agent.commission_currency === inv.currency_code && agent.commission_per_invoice != null ? D(agent.commission_per_invoice) : D(0);
+    data.commission_amount = s(money(D(inv.commission_per_gram ?? 0).mul(net).plus(perInvoice), places));
+  }
+  if (fixed) {
+    const value = metal.reduce((t, l) => t.plus(l.amount ?? 0), D(0));
+    const sub = metal.length ? value.plus(inv.invoice_type === 'purchase' ? fees.neg() : fees) : fees;
+    data.sub_total = s(money(sub, places));
+    data.total_amount = s(money(sub.minus(discount).plus(other), places));
+  }
+  await tx.bullion_invoice.update({ where: { id: invoiceId }, data });
+  if (fixed) {
+    await recostPieces(tx, user, invoiceId);
+    await refreshInvoicePayment(tx, invoiceId);
+    await postSource(tx, user, 'invoice', invoiceId);
+  } else {
+    await recomputeInvoice(tx, user, invoiceId, 'rounded to the currency decimals', { check: false });
+  }
+  await writeAudit(tx, { userId: user.id, action: 'round_money', tableName: TABLE, recordId: invoiceId, changes: { total_amount: { from: s(inv.total_amount), to: fixed ? data.total_amount : null } } });
+  return true;
 }
 
 async function applyEffects(tx, invoice, saved, user) {
