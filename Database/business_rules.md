@@ -635,8 +635,8 @@ Full accounting (chart of accounts, journals) is not included.
   person). An optional header discount, never above the invoice. No tax.
 - A tagged piece is reserved (`reserved`); a lot line takes grams (and optional pieces) from the
   office lot and reserves them on it. Stock leaves on delivery (A12.3).
-- Making below the category minimum (same type and currency) waits for the Sales Manager before
-  delivery; the Sales Manager's and Admin's own are approved at once.
+- Making below the category minimum (same currency; a minimum in another currency cannot be compared) waits for the Sales Manager before
+  delivery; the Sales Manager's and Admin's own are approved at once. The minimum is per gram or per piece: what is charged on the line is compared with what the minimum gives on that line (net grams, or pieces), so a piece with its own making type (per piece in a per-gram category) is checked too (decided 2026-12-21; before, it was skipped when the types differed).
 - Editable (PUT, replacing lines; reservations follow) and cancellable before delivery; cancelling
   needs no payments. A final sale to a saved customer posts a ledger debit; walk-ins none.
 - (Decided 2026-12-10; A12.2 built.) Wholesale needs a saved customer and is made by Sales, the

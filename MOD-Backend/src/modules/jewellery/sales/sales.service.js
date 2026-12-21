@@ -84,6 +84,8 @@ function defaultMaking(stock, cat, currency) {
   return { type: cat?.making_charge_type ?? stock.making_charge_type ?? null, value: null };
 }
 
+/** The making charge before rounding: per gram of net, or per piece. */
+const rawMaking = (type, value, net, qty) => (type === 'per_piece' ? D(Math.max(qty, 1)).mul(value) : D(net).mul(value));
 const makingOf = (type, value, net, qty) => (value == null ? D(0) : money(type === 'per_piece' ? D(Math.max(qty, 1)).mul(value) : D(net).mul(value)));
 
 async function buildLines(tx, inv, items) {
@@ -138,8 +140,11 @@ async function buildLines(tx, inv, items) {
     const value = it.making_charge_value != null ? D(it.making_charge_value) : def.value;
     const making = makingOf(type, value, net, qty);
     const defaultAmount = makingOf(type, def.value, net, qty);
-    const min = cat?.min_making_charge_value != null && cat.currency_code === inv.currency_code && cat.making_charge_type === type ? D(cat.min_making_charge_value) : null;
-    const below = min != null && D(value ?? 0).lt(min);
+    // The category's minimum is per gram or per piece. Compare what is charged on this line with what the minimum gives on it,
+    // so a piece with its own making type (per piece in a per-gram category) is checked too. A minimum in another currency
+    // cannot be compared.
+    const minAmount = cat?.min_making_charge_value != null && cat.currency_code === inv.currency_code ? rawMaking(cat.making_charge_type ?? type, D(cat.min_making_charge_value), net, qty) : null;
+    const below = minAmount != null && rawMaking(type, D(value ?? 0), net, qty).lt(minAmount);
     rows.push({
       stock,
       data: {

@@ -80,6 +80,28 @@ describe('jewellery retail sales', () => {
     assert.ok(report.some((r) => r.below_minimum === 1 && r.making_difference === '-3500'));
   });
 
+  test('a piece with its own making type is checked against the minimum too', async () => {
+    // the Rings minimum is 2,000 per gram: 5 g = 10,000. A piece charged per piece: 8,000 is below, 12,000 is not.
+    const open = await admin.post('/api/jewellery/stock/opening').send({
+      location_id: bko.id,
+      items: [
+        { category_id: ring.id, metal: 'gold', purity_name: '18K', purity_pct: '75', net_weight_g: '5', making_charge_type: 'per_piece', making_charge_value: '8000' },
+        { category_id: ring.id, metal: 'gold', purity_name: '18K', purity_pct: '75', net_weight_g: '5', making_charge_type: 'per_piece', making_charge_value: '12000' },
+        { category_id: ring.id, metal: 'gold', purity_name: '18K', purity_pct: '75', net_weight_g: '5', making_charge_type: 'per_piece', making_charge_value: '12000' },
+      ],
+    });
+    assert.equal(open.status, 201, JSON.stringify(open.body));
+    const pieces = await t.prisma.jewellery_stock.findMany({ where: { making_charge_type: 'per_piece', status: 'in_stock' }, orderBy: { id: 'asc' } });
+    const low = await sell(sales, { party_id: customer.id, items: [{ stock_id: pieces[0].id }] });
+    assert.equal(low.status, 201, JSON.stringify(low.body));
+    assert.deepEqual([low.body.data.items[0].making_amount, low.body.data.items[0].below_minimum, low.body.data.low_making_pending], ['8000', true, true]);
+    const fine = await sell(sales, { party_id: customer.id, items: [{ stock_id: pieces[1].id }] });
+    assert.deepEqual([fine.body.data.items[0].making_amount, fine.body.data.items[0].below_minimum, fine.body.data.low_making_pending], ['12000', false, false]);
+    // a typed value is compared the same way: per piece, 9,000 is below the 10,000 the minimum gives on 5 g
+    const typed = await sell(sales, { party_id: customer.id, draft: true, items: [{ stock_id: pieces[2].id, making_charge_value: '9000' }] });
+    assert.equal(typed.body.data.items[0].below_minimum, true);
+  });
+
   test('edit moves reservations; cancel releases them and removes the ledger row', async () => {
     const inv = (await sell(sales, { party_id: customer.id, draft: true, items: [{ stock_id: (await tag(3)).id }] })).body.data;
     assert.equal(inv.status, 'draft');
