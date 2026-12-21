@@ -68,3 +68,21 @@ describe('jewellery repairs', () => {
     assert.equal(await t.prisma.jewellery_party_ledger.count({ where: { source_type: 'repair', source_id: r2.id } }), 0);
   });
 });
+
+describe('a repair delivery decision can be taken back', () => {
+  test('an approved early delivery goes back: the repair is ready again, and can be approved again', async () => {
+    const r = (await sales.post('/api/jewellery/repairs').send({ party_id: customer.id, item_description: 'Chain', metal: 'gold', purity_name: '18K', problem: 'clasp', weight_before_g: '4' })).body.data;
+    await go(sales, r.id, 'start');
+    await go(sales, r.id, 'ready', { weight_after_g: '4', repair_charge: '3000' });
+    await go(sales, r.id, 'deliver');
+    const request = await t.prisma.approval_request.findFirst({ where: { table_name: 'jewellery_repair', record_id: r.id, status: 'pending' } });
+    await salesManager.post(`/api/approvals/${request.id}/decision`).send({ decision: 'approve' });
+    assert.equal((await sales.get(`/api/jewellery/repairs/${r.id}`)).body.data.status, 'delivered');
+    const back = await salesManager.post(`/api/approvals/${request.id}/reopen`).send({ note: 'the customer has not come' });
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    const again = (await sales.get(`/api/jewellery/repairs/${r.id}`)).body.data;
+    assert.equal(again.status, 'ready');
+    await salesManager.post(`/api/approvals/${request.id}/decision`).send({ decision: 'approve' });
+    assert.equal((await sales.get(`/api/jewellery/repairs/${r.id}`)).body.data.status, 'delivered');
+  });
+});

@@ -263,6 +263,7 @@ async function reopenable(db, request) {
   else if (request.status === 'rejected') ok = typeof handler?.reopen === 'function'; // a rejection often has effects: only kinds that know how to undo them
   else if (request.status === 'approved') ok = typeof handler?.reopenApproved === 'function'; // an approval has effects: only kinds that know how to undo them
   if (!ok) return false;
+  if (request.status === 'returned') return true; // a send-back left the record as it was: nothing to check
   return handler?.canReopen ? Boolean(await handler.canReopen(db, request)) : true;
 }
 

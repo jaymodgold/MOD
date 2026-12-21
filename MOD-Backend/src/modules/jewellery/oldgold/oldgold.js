@@ -204,9 +204,65 @@ registerApprovalHandler(TABLE, {
   approve: (tx, request, actor) => apply(tx, actor, request.record_id, 'approved'),
   reject: (tx, request, actor) => tx.jewellery_old_gold.update({ where: { id: request.record_id }, data: { status: 'rejected', updated_at: new Date(), updated_by: actor.id } }),
   cancel: (tx, request, actor) => tx.jewellery_old_gold.update({ where: { id: request.record_id }, data: { status: 'cancelled', updated_at: new Date(), updated_by: actor.id } }),
+  // taking a decision back: an approved receipt leaves the lot again (while unpaid, its exchange invoice not delivered, its grams still free) and waits
+  canReopen: async (db, request) => {
+    const og = await db.jewellery_old_gold.findUnique({ where: { id: request.record_id }, include: { jewellery_old_gold_item: true } });
+    if (!og) return false;
+    if (request.status !== 'approved') return og.status === 'rejected';
+    if (og.status !== 'approved' || D(og.paid_amount ?? 0).gt(0)) return false;
+    if (og.invoice_id && (await db.jewellery_invoice.findUnique({ where: { id: og.invoice_id }, select: { delivery_status: true } }))?.delivery_status === 'delivered') return false;
+    for (const it of og.jewellery_old_gold_item) {
+      const lot = it.stock_id ? await db.jewellery_stock.findUnique({ where: { id: it.stock_id } }) : null;
+      if (!lot || lot.status !== 'in_stock' || D(lot.net_weight_g ?? 0).minus(lot.reserved_weight_g ?? 0).lt(it.net_weight_g)) return false;
+    }
+    return true;
+  },
+  reopenApproved: async (tx, request, actor) => {
+    const og = await tx.jewellery_old_gold.findUnique({ where: { id: request.record_id }, include: { jewellery_old_gold_item: true } });
+    const now = new Date();
+    await takeOut(tx, actor, og, now, 'Approval taken back');
+    await tx.jewellery_old_gold.update({ where: { id: og.id }, data: { status: 'pending', approved_by: null, approved_at: null, updated_at: now, updated_by: actor.id } });
+    if (og.order_id) await orderMetal(tx, actor, og.order_id);
+    await postSource(tx, actor, 'old_gold', og.id);
+  },
   // a rejected old gold receipt waits again
   reopen: (tx, request, actor) => tx.jewellery_old_gold.updateMany({ where: { id: request.record_id, status: 'rejected' }, data: { status: 'pending', updated_at: new Date(), updated_by: actor.id } }),
 });
+
+/**
+ * Takes an applied receipt's grams out of the lot again, with its value (checks first: unpaid, the exchange invoice not delivered,
+ * the grams still free in the lot). Used by cancelling an approved receipt and by taking its approval back.
+ */
+async function takeOut(tx, user, og, now, label) {
+  if (D(og.paid_amount).gt(0)) throw badRequest('OLD_GOLD_PAID', 'This receipt is paid; reverse the payment first.');
+  if (og.invoice_id) {
+    const inv = await tx.jewellery_invoice.findUnique({ where: { id: og.invoice_id } });
+    if (inv.delivery_status === 'delivered') throw badRequest('INVOICE_DELIVERED', 'The invoice is delivered; use a sales return.');
+    await tx.jewellery_invoice.update({ where: { id: inv.id }, data: { old_gold_amount: s(money(D(inv.old_gold_amount ?? 0).minus(og.total_value))), updated_at: now, updated_by: user.id } });
+  }
+  for (const it of og.jewellery_old_gold_item) {
+    const lot = await tx.jewellery_stock.findUnique({ where: { id: it.stock_id } });
+    const free = D(lot.net_weight_g ?? 0).minus(lot.reserved_weight_g ?? 0);
+    if (lot.status !== 'in_stock' || free.lt(it.net_weight_g)) throw conflict('STOCK_USED', `Line ${it.line_no}: the old gold has already left the lot.`);
+    await notCounting(tx, lot);
+    const cost = D(lot.cost_amount ?? 0).minus(it.amount ?? 0);
+    await tx.jewellery_stock.update({
+      where: { id: lot.id },
+      data: {
+        net_weight_g: s(grams(D(lot.net_weight_g).minus(it.net_weight_g))),
+        gross_weight_g: s(grams(D(lot.gross_weight_g ?? lot.net_weight_g).minus(it.gross_weight_g ?? it.net_weight_g))),
+        cost_amount: lot.cost_amount == null ? null : s(money(cost.lt(0) ? D(0) : cost)),
+        updated_at: now, updated_by: user.id,
+      },
+    });
+    await tx.jewellery_stock_movement.create({
+      data: {
+        stock_id: lot.id, movement_type: 'adjust', from_location_id: og.location_id, old_gold_item_id: it.id, quantity: 0, weight_g: s(D(it.net_weight_g).neg()),
+        moved_at: now, status: 'completed', approved_by: user.id, approved_at: now, remarks: `${label} ${og.receipt_no}`, created_by: user.id, updated_by: user.id,
+      },
+    });
+  }
+}
 
 /**
  * Pending: cancelled at once. Applied: the Sales Manager / Admin, while unpaid, the exchange
@@ -223,34 +279,7 @@ export async function cancel(user, id, { reason }) {
       await tx.approval_request.updateMany({ where: { table_name: TABLE, record_id: id, status: { in: ['pending', 'returned'] } }, data: { status: 'cancelled', decided_by: user.id, decided_at: now, decision_note: reason } });
     } else {
       if (!isManager(user)) throw forbidden('The Sales Manager cancels an approved receipt.');
-      if (D(og.paid_amount).gt(0)) throw badRequest('OLD_GOLD_PAID', 'This receipt is paid; reverse the payment first.');
-      if (og.invoice_id) {
-        const inv = await tx.jewellery_invoice.findUnique({ where: { id: og.invoice_id } });
-        if (inv.delivery_status === 'delivered') throw badRequest('INVOICE_DELIVERED', 'The invoice is delivered; use a sales return.');
-        await tx.jewellery_invoice.update({ where: { id: inv.id }, data: { old_gold_amount: s(money(D(inv.old_gold_amount ?? 0).minus(og.total_value))), updated_at: now, updated_by: user.id } });
-      }
-      for (const it of og.jewellery_old_gold_item) {
-        const lot = await tx.jewellery_stock.findUnique({ where: { id: it.stock_id } });
-        const free = D(lot.net_weight_g ?? 0).minus(lot.reserved_weight_g ?? 0);
-        if (lot.status !== 'in_stock' || free.lt(it.net_weight_g)) throw conflict('STOCK_USED', `Line ${it.line_no}: the old gold has already left the lot.`);
-        await notCounting(tx, lot);
-        const cost = D(lot.cost_amount ?? 0).minus(it.amount ?? 0);
-        await tx.jewellery_stock.update({
-          where: { id: lot.id },
-          data: {
-            net_weight_g: s(grams(D(lot.net_weight_g).minus(it.net_weight_g))),
-            gross_weight_g: s(grams(D(lot.gross_weight_g ?? lot.net_weight_g).minus(it.gross_weight_g ?? it.net_weight_g))),
-            cost_amount: lot.cost_amount == null ? null : s(money(cost.lt(0) ? D(0) : cost)),
-            updated_at: now, updated_by: user.id,
-          },
-        });
-        await tx.jewellery_stock_movement.create({
-          data: {
-            stock_id: lot.id, movement_type: 'adjust', from_location_id: og.location_id, old_gold_item_id: it.id, quantity: 0, weight_g: s(D(it.net_weight_g).neg()),
-            moved_at: now, status: 'completed', approved_by: user.id, approved_at: now, remarks: `Cancel ${og.receipt_no}`, created_by: user.id, updated_by: user.id,
-          },
-        });
-      }
+      await takeOut(tx, user, og, now, 'Cancel');
     }
     await tx.jewellery_old_gold.update({ where: { id }, data: { status: 'cancelled', remarks: reason, updated_at: now, updated_by: user.id } });
     if (og.order_id) await orderMetal(tx, user, og.order_id);

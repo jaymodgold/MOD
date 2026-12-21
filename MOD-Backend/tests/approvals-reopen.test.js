@@ -77,10 +77,9 @@ describe('re-opening a decision', () => {
   test('only a decided request, and one that can be undone, can be re-opened', async () => {
     const ret = await pendingReturn();
     assert.equal((await salesManager.post(`/api/approvals/${ret.approval_request.id}/reopen`).send({ note: 'x' })).body.error.code, 'NOT_REOPENABLE', 'still pending');
-    await decide(salesManager, ret, 'approve');
-    assert.equal((await salesManager.post(`/api/approvals/${ret.approval_request.id}/reopen`).send({ note: 'x' })).body.error.code, 'REOPEN_NOT_SUPPORTED', 'an approved return is not undone yet');
-    assert.equal((await salesManager.get(`/api/approvals/${ret.approval_request.id}`)).body.data.can_reopen, false);
-
+    // a cancelled request is not a decision either
+    await salesManager.post(`/api/jewellery/returns/${ret.id}/cancel`).send({ reason: 'x' });
+    assert.equal((await salesManager.post(`/api/approvals/${ret.approval_request.id}/reopen`).send({ note: 'x' })).body.error.code, 'NOT_REOPENABLE', 'cancelled');
   });
 
   test('a kind of request whose rejection has effects and no way to undo them yet is refused', async () => {
@@ -97,10 +96,82 @@ describe('re-opening a decision', () => {
     assert.equal((await salesManager.get(`/api/approvals/${request.id}`)).body.data.can_reopen, false);
   });
 
+  test('an approved decision of a kind with no way to undo it is refused', async () => {
+    svc.registerApprovalHandler('fake_kind_b', { approve: async () => {}, reject: async () => {}, cancel: async () => {} });
+    const maker = await t.user({ roles: [['SALES', 'jewellery']], location_id: bko.id });
+    const request = await t.prisma.$transaction((tx) =>
+      svc.requestApproval(tx, { ...maker, roles: [{ code: 'SALES', module: 'jewellery' }] }, { module: 'jewellery', tableName: 'fake_kind_b', recordId: 4343, always: 'SALES_MANAGER', locationId: bko.id }),
+    );
+    assert.equal((await salesManager.post(`/api/approvals/${request.id}/decision`).send({ decision: 'approve' })).status, 200);
+    assert.equal((await salesManager.post(`/api/approvals/${request.id}/reopen`).send({ note: 'x' })).body.error.code, 'REOPEN_NOT_SUPPORTED');
+  });
+
   test('a second open request on the same record blocks re-opening', async () => {
     const ret = await pendingReturn();
     await decide(salesManager, ret, 'reject', 'no');
     await t.prisma.approval_request.create({ data: { module: 'jewellery', table_name: 'jewellery_sale_return', record_id: ret.id, action: 'create', approver_role_id: (await t.prisma.role.findUnique({ where: { code: 'SALES_MANAGER' } })).id, requested_by: (await t.prisma.user.findFirst()).id, status: 'pending' } });
     assert.equal((await salesManager.post(`/api/approvals/${ret.approval_request.id}/reopen`).send({ note: 'again' })).body.error.code, 'APPROVAL_OPEN');
+  });
+});
+
+describe('approved returns, old gold and early deliveries can be taken back', () => {
+  const reopen = (who, requestId) => who.post(`/api/approvals/${requestId}/reopen`).send({ note: 'taking it back' });
+
+  test('an approved return puts the piece back as sold and waits; approving again brings it back once', async () => {
+    const ret = await pendingReturn();
+    await decide(salesManager, ret, 'approve');
+    const item = await t.prisma.jewellery_sale_return_item.findFirst({ where: { sale_return_id: ret.id } });
+    const piece = () => t.prisma.jewellery_stock.findUnique({ where: { id: item.stock_id } });
+    assert.equal((await piece()).status, 'in_stock');
+    assert.equal(await t.prisma.jewellery_party_ledger.count({ where: { source_type: 'sale_return', source_id: ret.id } }), 1);
+    const back = await reopen(salesManager, ret.approval_request.id);
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    assert.equal((await piece()).status, 'sold');
+    assert.equal(await status(ret), 'pending');
+    assert.equal(await t.prisma.jewellery_party_ledger.count({ where: { source_type: 'sale_return', source_id: ret.id } }), 0);
+    await decide(salesManager, ret, 'approve');
+    assert.equal((await piece()).status, 'in_stock');
+    assert.equal(await t.prisma.jewellery_party_ledger.count({ where: { source_type: 'sale_return', source_id: ret.id } }), 1);
+  });
+
+  test('an approved return cannot be taken back once the piece was sold again', async () => {
+    const ret = await pendingReturn();
+    await decide(salesManager, ret, 'approve');
+    const item = await t.prisma.jewellery_sale_return_item.findFirst({ where: { sale_return_id: ret.id } });
+    await t.prisma.jewellery_stock.update({ where: { id: item.stock_id }, data: { status: 'sold' } });
+    assert.equal((await salesManager.get(`/api/approvals/${ret.approval_request.id}`)).body.data.can_reopen, false);
+    assert.equal((await reopen(salesManager, ret.approval_request.id)).body.error.code, 'REOPEN_NOT_SUPPORTED');
+  });
+
+  test('an approved early delivery brings the piece back to the invoice, which waits for delivery again', async () => {
+    await admin.post('/api/jewellery/stock/opening').send({ location_id: bko.id, items: [{ category_id: ring.id, metal: 'gold', purity_name: '18K', purity_pct: '75', net_weight_g: '5' }] });
+    const piece = await t.prisma.jewellery_stock.findFirst({ where: { category_id: ring.id, status: 'in_stock', tag_no: { not: null } }, orderBy: { id: 'desc' } });
+    const inv = (await sales.post('/api/jewellery/invoices').send({ party_id: customer.id, items: [{ stock_id: piece.id }] })).body.data;
+    const asked = await sales.post(`/api/jewellery/invoices/${inv.id}/deliver`).send({});
+    assert.equal(asked.body.data.pending, true, JSON.stringify(asked.body));
+    const request = await t.prisma.approval_request.findFirst({ where: { table_name: 'jewellery_invoice', record_id: inv.id, status: 'pending' } });
+    await salesManager.post(`/api/approvals/${request.id}/decision`).send({ decision: 'approve' });
+    assert.equal((await t.prisma.jewellery_stock.findUnique({ where: { id: piece.id } })).status, 'sold');
+    const back = await reopen(salesManager, request.id);
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    assert.equal((await t.prisma.jewellery_stock.findUnique({ where: { id: piece.id } })).status, 'reserved');
+    assert.equal((await t.prisma.jewellery_invoice.findUnique({ where: { id: inv.id } })).delivery_status, 'pending');
+    await salesManager.post(`/api/approvals/${request.id}/decision`).send({ decision: 'approve' });
+    assert.equal((await t.prisma.jewellery_stock.findUnique({ where: { id: piece.id } })).status, 'sold');
+  });
+
+  test('an approved old gold receipt leaves the lot again and waits; approving again brings it in once', async () => {
+    await admin.post('/api/jewellery/rates').send({ rates: [{ metal: 'gold', purity_name: '18K', purity_pct: '75', sell_rate_per_g: '40000', old_gold_buy_rate_per_g: '30000', effective_at: '2026-12-02T00:00:00Z' }] });
+    const og = (await sales.post('/api/jewellery/old-gold').send({ transaction_type: 'buy', party_id: customer.id, items: [{ metal: 'gold', purity_name: '18K', net_weight_g: '2' }] })).body.data;
+    assert.ok(og.approval_request, JSON.stringify(og));
+    await salesManager.post(`/api/approvals/${og.approval_request.id}/decision`).send({ decision: 'approve' });
+    const lot = async () => t.prisma.jewellery_stock.findFirst({ where: { category_id: (await t.prisma.jewellery_category.findFirst({ where: { code: 'OLDGOLD' } })).id } });
+    assert.equal((await lot()).net_weight_g.toString(), '2');
+    const back = await reopen(salesManager, og.approval_request.id);
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    assert.equal((await lot()).net_weight_g.toString(), '0');
+    assert.equal((await t.prisma.jewellery_old_gold.findUnique({ where: { id: og.id } })).status, 'pending');
+    await salesManager.post(`/api/approvals/${og.approval_request.id}/decision`).send({ decision: 'approve' });
+    assert.equal((await lot()).net_weight_g.toString(), '2');
   });
 });

@@ -20,7 +20,7 @@ import { badRequest, conflict, notFound } from '../../../utils/errors.js';
 import { D } from '../../../utils/weights.js';
 import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
 import { assertCurrency } from '../../shared/currencies/currencies.service.js';
-import { autoAllocatePurchase } from '../fixings/allocation.js';
+import { autoAllocatePurchase, recomputePurchase, refreshFixing } from '../fixings/allocation.js';
 import { postSource } from '../ledger/posting.js';
 import { addToLot, nextTag, notCounting } from '../stock/stock.service.js';
 
@@ -319,7 +319,41 @@ registerApprovalHandler(TABLE, {
   approve: (tx, request, actor) => (request.action === 'cancel' ? cancelApproved(tx, actor, request.record_id, request.proposed_changes?.reason) : approvePurchase(tx, actor, request.record_id)),
   reject: async () => {}, // a rejected draft stays a draft (edit or resubmit); a rejected cancel changes nothing
   cancel: async () => {},
-  reopen: async () => {}, // nothing was changed by the rejection
+  // Taking a decision back. Rejected: nothing was changed. Approved: the purchase goes back to a draft waiting for approval: the fixings
+  // allocated to it are released, its stock goes back to the supplier (checked: nothing sold, moved or counted since), the ledger
+  // entry is removed; it needs no payments. An approved cancellation is undone by approving the purchase again (new stock records).
+  canReopen: async (db, request) => {
+    const p = await db.jewellery_purchase.findUnique({ where: { id: request.record_id } });
+    if (!p) return false;
+    if (request.status !== 'approved') return request.action === 'cancel' ? p.status === 'approved' : p.status === 'draft';
+    if (request.action === 'cancel') return p.status === 'cancelled';
+    if (p.status !== 'approved' || D(p.paid_amount ?? 0).gt(0)) return false;
+    try {
+      await stockBack(db, p, false, null);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  reopen: async () => {},
+  reopenApproved: async (tx, request, actor) => {
+    const id = request.record_id;
+    if (request.action === 'cancel') {
+      await tx.jewellery_purchase.update({ where: { id }, data: { status: 'draft', updated_at: new Date(), updated_by: actor.id } });
+      return approvePurchase(tx, actor, id);
+    }
+    const p = await tx.jewellery_purchase.findUnique({ where: { id } });
+    if (D(p.paid_amount ?? 0).gt(0)) throw badRequest('PURCHASE_PAID', 'This purchase has payments; remove them first.');
+    const allocs = await tx.jewellery_fixing_allocation.findMany({ where: { purchase_id: id }, select: { fixing_id: true } });
+    if (allocs.length) {
+      await tx.jewellery_fixing_allocation.deleteMany({ where: { purchase_id: id } });
+      await recomputePurchase(tx, actor, id);
+      for (const fixingId of new Set(allocs.map((a) => a.fixing_id))) await refreshFixing(tx, actor, fixingId);
+    }
+    await stockBack(tx, await tx.jewellery_purchase.findUnique({ where: { id } }), true, actor);
+    await tx.jewellery_purchase.update({ where: { id }, data: { status: 'draft', approved_by: null, approved_at: null, updated_at: new Date(), updated_by: actor.id } });
+    await postSource(tx, actor, 'purchase', id);
+  },
 });
 
 // ---------------------------------------------------------------------------------------------

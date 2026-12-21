@@ -119,3 +119,31 @@ describe('jewellery purchases', () => {
     assert.deepEqual([c.body.data.pending, c.body.data.purchase.status], [false, 'cancelled']);
   });
 });
+
+describe('a purchase approval can be taken back', () => {
+  test('an approved purchase goes back to a draft: its stock goes back to the supplier and the ledger entry is gone; approving again brings it in once', async () => {
+    const res = await buy(accounts, { settlement_type: 'money', items: [chainLine({ rate_per_g: '50000' })] });
+    const p = res.body.data;
+    await decide(finance, p.approval_request.id);
+    const lotOf = async () => (await t.prisma.jewellery_stock.findFirst({ where: { category_id: chain.id, tag_no: null } }));
+    const before = D((await lotOf()).net_weight_g).toString();
+    assert.equal((await ledger(p.id)).length, 1);
+    const back = await finance.post(`/api/approvals/${p.approval_request.id}/reopen`).send({ note: 'wrong supplier' });
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    assert.equal((await t.prisma.jewellery_purchase.findUnique({ where: { id: p.id } })).status, 'draft');
+    assert.equal((await ledger(p.id)).length, 0);
+    assert.equal(D((await lotOf()).net_weight_g).toString(), String(Number(before) - 100), 'the 100 g went back');
+    await decide(finance, p.approval_request.id);
+    assert.equal(D((await lotOf()).net_weight_g).toString(), before, 'in once, not twice');
+    assert.equal((await ledger(p.id)).length, 1);
+  });
+
+  test('not when its stock was sold or moved since, or it has payments', async () => {
+    const p = (await buy(accounts, { settlement_type: 'money', items: [ringLine({ rate_per_g: '50000' })] })).body.data;
+    await decide(finance, p.approval_request.id);
+    const piece = await t.prisma.jewellery_stock.findFirst({ where: { tag_no: { not: null }, status: 'in_stock' }, orderBy: { id: 'desc' } });
+    await t.prisma.jewellery_stock.update({ where: { id: piece.id }, data: { status: 'sold' } });
+    assert.equal((await finance.get(`/api/approvals/${p.approval_request.id}`)).body.data.can_reopen, false);
+    assert.equal((await finance.post(`/api/approvals/${p.approval_request.id}/reopen`).send({ note: 'x' })).body.error.code, 'REOPEN_NOT_SUPPORTED');
+  });
+});

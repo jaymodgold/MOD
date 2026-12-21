@@ -342,8 +342,73 @@ registerApprovalHandler(TABLE, {
   approve: (tx, request, actor) => (request.proposed_changes?.kind === 'early_delivery' ? deliverTx(tx, actor, request.record_id, actor.id) : approveLowMaking(tx, actor, request.record_id)),
   reject: async () => {}, // the invoice stays; edit the making charge, then save again
   cancel: async () => {},
-  reopen: async () => {}, // nothing was changed by the rejection
+  // Taking a decision back. Rejected: nothing was changed. Approved: a low making charge goes back to waiting for approval (only
+  // before delivery); an approved early delivery is undone: the pieces and grams come back from the customer's delivery and the invoice
+  // is waiting for delivery again (not when a return was made on it, or its stock has been used since).
+  canReopen: async (db, request) => {
+    const inv = await db.jewellery_invoice.findUnique({ where: { id: request.record_id } });
+    if (!inv || inv.status === 'cancelled') return false;
+    if (request.status !== 'approved') return true;
+    if (request.proposed_changes?.kind === 'early_delivery') return inv.delivery_status === 'delivered' && !(await undeliverBlocker(db, inv));
+    return inv.delivery_status !== 'delivered';
+  },
+  reopen: async () => {},
+  reopenApproved: async (tx, request, actor) => {
+    if (request.proposed_changes?.kind === 'early_delivery') return undeliverTx(tx, actor, request.record_id);
+    await tx.jewellery_invoice_item.updateMany({ where: { invoice_id: request.record_id, below_minimum: true }, data: { approved_by: null, approved_at: null } });
+  },
 });
+
+/** Why a delivery cannot be taken back (a return was made, or the stock has been used since), or null. */
+async function undeliverBlocker(db, inv) {
+  if (await db.jewellery_sale_return.count({ where: { invoice_id: inv.id, status: { in: ['pending', 'approved', 'completed'] } } })) return 'A return was made on this invoice.';
+  const lines = await db.jewellery_invoice_item.findMany({ where: { invoice_id: inv.id, stock_id: { not: null } } });
+  for (const l of lines) {
+    const stock = await db.jewellery_stock.findUnique({ where: { id: l.stock_id } });
+    if (!stock) return 'Its stock is gone.';
+    if (stock.tag_no && stock.status !== 'sold') return `Tag ${stock.tag_no} is ${stock.status}, no longer sold.`;
+    if (stock.tag_no && (await db.jewellery_stock_movement.count({ where: { stock_id: stock.id, status: 'completed', id: { gt: (await db.jewellery_stock_movement.findFirst({ where: { invoice_item_id: l.id, movement_type: 'sale_out' }, orderBy: { id: 'desc' } }))?.id ?? 0 } } }))) return `Tag ${stock.tag_no} has moved since.`;
+    if (!stock.tag_no && stock.status !== 'in_stock') return 'A lot is no longer in stock.';
+  }
+  return null;
+}
+
+/** Takes a delivery back: the stock that left comes back (reserved for the invoice again) and the invoice waits for delivery. */
+async function undeliverTx(tx, actor, invoiceId) {
+  const inv = await tx.jewellery_invoice.findUnique({ where: { id: invoiceId } });
+  const why = await undeliverBlocker(tx, inv);
+  if (why) throw conflict('DELIVERY_USED', why);
+  const now = new Date();
+  const lines = await tx.jewellery_invoice_item.findMany({ where: { invoice_id: invoiceId, stock_id: { not: null } }, orderBy: { line_no: 'asc' } });
+  for (const l of lines) {
+    const stock = await tx.jewellery_stock.findUnique({ where: { id: l.stock_id } });
+    if (stock.tag_no) {
+      await tx.jewellery_stock.update({ where: { id: stock.id }, data: { status: 'reserved', reserved_quantity: 1, reserved_weight_g: s(stock.net_weight_g), updated_at: now, updated_by: actor.id } });
+    } else {
+      const w = D(l.net_weight_g);
+      const net = D(stock.net_weight_g ?? 0);
+      const costBack = stock.cost_amount != null && net.gt(0) ? money(D(stock.cost_amount).div(net).mul(w)) : null;
+      await tx.jewellery_stock.update({
+        where: { id: stock.id },
+        data: {
+          net_weight_g: s(grams(net.plus(w))),
+          gross_weight_g: s(grams(D(stock.gross_weight_g ?? net).plus(l.gross_weight_g ?? w))),
+          quantity: stock.quantity + (l.quantity ?? 0),
+          reserved_weight_g: s(grams(D(stock.reserved_weight_g ?? 0).plus(w))),
+          reserved_quantity: stock.reserved_quantity + (l.quantity ?? 0),
+          ...(costBack != null && { cost_amount: s(money(D(stock.cost_amount).plus(costBack))) }),
+          updated_at: now,
+          updated_by: actor.id,
+        },
+      });
+    }
+  }
+  await tx.jewellery_stock_movement.updateMany({ where: { invoice_item_id: { in: lines.map((l) => l.id) }, movement_type: 'sale_out' }, data: { status: 'rejected', remarks: `${inv.invoice_no} delivery taken back` } });
+  await tx.jewellery_invoice.update({ where: { id: invoiceId }, data: { delivery_status: 'pending', delivered_by: null, delivered_at: null, delivery_approved_by: null, delivery_approved_at: null, updated_at: now, updated_by: actor.id } });
+  if (inv.order_id) await tx.jewellery_order.updateMany({ where: { id: inv.order_id, status: 'delivered' }, data: { status: 'ready', updated_at: now, updated_by: actor.id } });
+  await postSource(tx, actor, 'invoice', invoiceId); // the agent's commission is earned on delivery
+  await writeAudit(tx, { userId: actor.id, action: 'undeliver', tableName: TABLE, recordId: invoiceId, changes: {} });
+}
 
 // ---------------------------------------------------------------------------------------------
 // Create, edit, cancel

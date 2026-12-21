@@ -170,7 +170,16 @@ registerApprovalHandler(TABLE, {
   approve: (tx, request, actor) => deliverTx(tx, actor, request.record_id, true),
   reject: async () => {},
   cancel: async () => {},
-  reopen: async () => {}, // nothing was changed by the rejection
+  // Taking a decision back. Rejected: nothing was changed. Approved: the early delivery is taken back, the repair is ready again.
+  canReopen: async (db, request) => {
+    const r = await db.jewellery_repair.findUnique({ where: { id: request.record_id }, select: { status: true } });
+    return r?.status === (request.status === 'approved' ? 'delivered' : 'ready');
+  },
+  reopen: async () => {},
+  reopenApproved: async (tx, request, actor) => {
+    await step(tx, actor, request.record_id, { status: 'ready', delivered_by: null, delivered_at: null }, 'reopen_delivery');
+    await postSource(tx, actor, 'repair', request.record_id);
+  },
 });
 
 export async function cancel(user, id, { reason }) {

@@ -18,7 +18,7 @@ import { AREAS, PERMISSIONS, ROLES, rolesIn } from '../../../permissions/permiss
 import { assertOfficeAccess, officeWhere } from '../../../permissions/scope.js';
 import { writeAudit } from '../../../utils/audit.js';
 import { nextDocNo } from '../../../utils/docNumbers.js';
-import { badRequest, forbidden, notFound } from '../../../utils/errors.js';
+import { badRequest, conflict, forbidden, notFound } from '../../../utils/errors.js';
 import { decimal, idParams, optionalText, paging } from '../../../utils/validation.js';
 import { D } from '../../../utils/weights.js';
 import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
@@ -230,10 +230,64 @@ export async function create(user, body) {
   return get(user, id);
 }
 
+/** Why an approved return cannot be taken back (what it returned has been sold or moved again, or a refund was paid), or null. */
+async function returnBlocker(db, r) {
+  if (D((await db.jewellery_payment_allocation.aggregate({ where: { sale_return_id: r.id }, _sum: { amount: true } }))._sum.amount ?? 0).gt(0)) return `${r.return_no}: the refund has payments; reverse them first.`;
+  for (const it of r.jewellery_sale_return_item) {
+    const stock = await db.jewellery_stock.findUnique({ where: { id: it.stock_id } });
+    if (!stock) return `${r.return_no}: its stock is gone.`;
+    if (await db.jewellery_stock_movement.count({ where: { stock_id: stock.id, status: 'pending' } })) return `${r.return_no}: its stock has a movement waiting.`;
+    if (stock.tag_no) {
+      if (stock.status !== 'in_stock') return `${r.return_no}: tag ${stock.tag_no} is ${stock.status}, no longer where the return put it.`;
+      const later = await db.jewellery_stock_movement.count({ where: { stock_id: stock.id, status: 'completed', movement_type: { not: 'sale_return' }, id: { gt: (await db.jewellery_stock_movement.findFirst({ where: { sale_return_item_id: it.id }, orderBy: { id: 'desc' } }))?.id ?? 0 } } });
+      if (later) return `${r.return_no}: tag ${stock.tag_no} has moved since the return.`;
+    } else if (D(stock.net_weight_g ?? 0).minus(stock.reserved_weight_g ?? 0).lt(it.net_weight_g) || stock.quantity < (it.quantity ?? 0)) {
+      return `${r.return_no}: the lot no longer has what came back.`;
+    }
+  }
+  return null;
+}
+
 registerApprovalHandler(TABLE, {
   approve: (tx, request, actor) => apply(tx, actor, request.record_id),
   reject: (tx, request, actor) => tx.jewellery_sale_return.update({ where: { id: request.record_id }, data: { status: 'rejected', updated_at: new Date(), updated_by: actor.id } }),
   cancel: (tx, request, actor) => tx.jewellery_sale_return.update({ where: { id: request.record_id }, data: { status: 'cancelled', updated_at: new Date(), updated_by: actor.id } }),
+  // taking a decision back: an approved return (not yet refunded) puts the pieces and grams back where they were sold from and waits
+  canReopen: async (db, request) => {
+    const r = await db.jewellery_sale_return.findUnique({ where: { id: request.record_id }, include: { jewellery_sale_return_item: true } });
+    if (!r) return false;
+    if (request.status !== 'approved') return r.status === 'rejected';
+    return r.status === 'approved' && !(await returnBlocker(db, r));
+  },
+  reopenApproved: async (tx, request, actor) => {
+    const r = await tx.jewellery_sale_return.findUnique({ where: { id: request.record_id }, include: { jewellery_sale_return_item: true } });
+    const why = await returnBlocker(tx, r);
+    if (why) throw conflict('STOCK_USED', why);
+    const now = new Date();
+    for (const it of r.jewellery_sale_return_item) {
+      const stock = await tx.jewellery_stock.findUnique({ where: { id: it.stock_id } });
+      if (stock.tag_no) {
+        await tx.jewellery_stock.update({ where: { id: stock.id }, data: { status: 'sold', updated_at: now, updated_by: actor.id } });
+      } else {
+        const net = D(stock.net_weight_g ?? 0);
+        const share = net.gt(0) ? D(it.net_weight_g).div(net) : D(0);
+        await tx.jewellery_stock.update({
+          where: { id: stock.id },
+          data: {
+            net_weight_g: s(grams(net.minus(it.net_weight_g))),
+            gross_weight_g: s(grams(D(stock.gross_weight_g ?? net).mul(D(1).minus(share)))),
+            quantity: Math.max(0, stock.quantity - (it.quantity ?? 0)),
+            cost_amount: stock.cost_amount == null ? null : s(money(D(stock.cost_amount).mul(D(1).minus(share)))),
+            updated_at: now,
+            updated_by: actor.id,
+          },
+        });
+      }
+    }
+    await tx.jewellery_stock_movement.updateMany({ where: { sale_return_item_id: { in: r.jewellery_sale_return_item.map((i) => i.id) }, movement_type: 'sale_return' }, data: { status: 'rejected', remarks: `${r.return_no} taken back` } });
+    await tx.jewellery_sale_return.update({ where: { id: r.id }, data: { status: 'pending', approved_by: null, approved_at: null, commission_reversed_amount: '0', updated_at: now, updated_by: actor.id } });
+    await postSource(tx, actor, 'sale_return', r.id);
+  },
   // a rejected return waits again (a return that was already approved is not touched)
   reopen: (tx, request, actor) => tx.jewellery_sale_return.updateMany({ where: { id: request.record_id, status: 'rejected' }, data: { status: 'pending', updated_at: new Date(), updated_by: actor.id } }),
 });
