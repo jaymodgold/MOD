@@ -1645,6 +1645,7 @@ model jewellery_sale_return {
   total_amount                                    Decimal?                       @db.Decimal(18, 2)
   deduction_amount                                Decimal?                       @db.Decimal(18, 2)
   refund_amount                                   Decimal?                       @db.Decimal(18, 2)
+  commission_reversed_amount                      Decimal                        @default(0) @db.Decimal(18, 2)
   refund_type                                     String?
   status                                          String
   approved_by                                     Int?

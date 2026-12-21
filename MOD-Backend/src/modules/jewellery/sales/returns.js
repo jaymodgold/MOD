@@ -1,8 +1,10 @@
 // Jewellery sales returns (A12.6a): lines of a delivered money invoice come back.
 // - Sales, the Sales Manager and Admin of the office create a return; it waits for the Sales
 //   Manager (the Manager's and Admin's apply at once).
-// - Per line: a whole tagged piece, or grams (and pieces) of a lot line. Amount = the line's sold
-//   amount (pro rata for grams); refund = amount - deduction.
+// - Per line: a whole tagged piece, or grams (and pieces) of a lot line. Amount = what the line was really
+//   charged (its amount less its share of the invoice's discount; pro rata for grams); refund = amount - deduction.
+// - The agent's commission on the returned goods goes back: per gram on the returned net grams; a fixed amount per
+//   invoice only when everything on the invoice has come back.
 // - On approval: tagged pieces go back `in_stock`; lot grams go back to the lot at its average
 //   cost; each line gets a `sale_return` movement; a saved customer is credited the refund (paid
 //   out with payments, A13, when refund_type is `refund`). Walk-ins: no ledger.
@@ -44,7 +46,23 @@ async function returnedSoFar(tx, invoiceItemId) {
   return { weight: rows.reduce((t, r) => t.plus(r.net_weight_g ?? 0), D(0)), quantity: rows.reduce((t, r) => t + (r.quantity ?? 0), 0) };
 }
 
+/** What each line was really charged: its amount less its share of the header discount (the last line takes the rounding). */
+async function chargedAmounts(tx, inv) {
+  const lines = await tx.jewellery_invoice_item.findMany({ where: { invoice_id: inv.id }, orderBy: { line_no: 'asc' }, select: { id: true, amount: true } });
+  const base = lines.reduce((t, l) => t.plus(l.amount ?? 0), D(0));
+  const discount = D(inv.discount_amount ?? 0);
+  const out = new Map();
+  let left = discount;
+  for (const [i, l] of lines.entries()) {
+    const share = discount.lte(0) || base.lte(0) ? D(0) : i === lines.length - 1 ? left : money(discount.mul(l.amount ?? 0).div(base));
+    left = left.minus(share);
+    out.set(l.id, D(l.amount ?? 0).minus(share));
+  }
+  return out;
+}
+
 async function buildItems(tx, inv, items) {
+  const charged = await chargedAmounts(tx, inv);
   const rows = [];
   const seen = new Set();
   for (const [i, it] of items.entries()) {
@@ -68,12 +86,37 @@ async function buildItems(tx, inv, items) {
       if (weight.lte(0) || weight.gt(lineNet.minus(done.weight))) throw badRequest('RETURN_TOO_MUCH', `Line ${n}: only ${lineNet.minus(done.weight)} g of this line can come back.`);
       if (qty < 0 || qty > (line.quantity ?? 0) - done.quantity) throw badRequest('RETURN_TOO_MUCH', `Line ${n}: too many pieces.`);
     }
-    const amount = lineNet.gt(0) ? money(D(line.amount ?? 0).mul(weight).div(lineNet)) : D(0);
+    // The whole line at once is exactly what it was charged; grams of it are pro rata.
+    const lineCharged = charged.get(line.id) ?? D(line.amount ?? 0);
+    const amount = lineNet.gt(0) ? (weight.eq(lineNet) ? money(lineCharged) : money(lineCharged.mul(weight).div(lineNet))) : D(0);
     const deduction = D(it.deduction_amount ?? 0);
     if (deduction.gt(amount)) throw badRequest('DEDUCTION_TOO_HIGH', `Line ${n}: the deduction is more than the amount.`);
     rows.push({ invoice_item_id: line.id, stock_id: line.stock_id, quantity: qty, net_weight_g: s(grams(weight)), amount: s(amount), deduction_amount: s(money(deduction)), remarks: it.remarks ?? null });
   }
   return rows;
+}
+
+/**
+ * The agent's commission that goes back with this return. Per gram: the returned net grams x the invoice's rate. A fixed
+ * amount per invoice: all of it, but only once every line of the invoice has come back. Never more than what is left.
+ */
+async function commissionBack(tx, r, items) {
+  const inv = await tx.jewellery_invoice.findUnique({ where: { id: r.invoice_id } });
+  if (!inv.agent_id || D(inv.commission_amount ?? 0).lte(0)) return D(0);
+  const prior = await tx.jewellery_sale_return.aggregate({ where: { invoice_id: inv.id, id: { not: r.id }, status: { in: ['approved', 'completed'] } }, _sum: { commission_reversed_amount: true } });
+  const left = D(inv.commission_amount).minus(prior._sum.commission_reversed_amount ?? 0);
+  if (left.lte(0)) return D(0);
+  let back;
+  if (inv.commission_type === 'per_invoice') {
+    const lines = await tx.jewellery_invoice_item.findMany({ where: { invoice_id: inv.id }, select: { id: true, net_weight_g: true } });
+    const before = await tx.jewellery_sale_return_item.findMany({ where: { sale_return_id: { not: r.id }, jewellery_sale_return: { invoice_id: inv.id, status: { in: ['approved', 'completed'] } } }, select: { invoice_item_id: true, net_weight_g: true } });
+    const back_g = new Map();
+    for (const it of [...before, ...items]) back_g.set(it.invoice_item_id, (back_g.get(it.invoice_item_id) ?? D(0)).plus(it.net_weight_g ?? 0));
+    back = lines.every((l) => (back_g.get(l.id) ?? D(0)).gte(l.net_weight_g ?? 0)) ? left : D(0);
+  } else {
+    back = money(items.reduce((t, it) => t.plus(D(it.net_weight_g ?? 0).mul(inv.commission_value ?? 0)), D(0)));
+  }
+  return back.gt(left) ? left : back;
 }
 
 async function apply(tx, actor, id) {
@@ -102,7 +145,8 @@ async function apply(tx, actor, id) {
       },
     });
   }
-  await tx.jewellery_sale_return.update({ where: { id }, data: { status: 'approved', approved_by: actor.id, approved_at: now, updated_at: now, updated_by: actor.id } });
+  const back = await commissionBack(tx, r, r.jewellery_sale_return_item);
+  await tx.jewellery_sale_return.update({ where: { id }, data: { status: 'approved', commission_reversed_amount: s(back), approved_by: actor.id, approved_at: now, updated_at: now, updated_by: actor.id } });
   await postSource(tx, actor, 'sale_return', id);
 }
 

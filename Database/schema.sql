@@ -2313,6 +2313,10 @@ ALTER TABLE bullion_shipping_rate ADD CONSTRAINT uq_bullion_shipping_rate_slot U
 ALTER TABLE bullion_shipping_rate ADD CONSTRAINT ck_bullion_shipping_rate_rate CHECK (rate_per_g > 0);
 CREATE INDEX ix_bullion_shipping_rate_party_id ON bullion_shipping_rate (party_id);
 
+-- B34 (2026-12-21): a jewellery sales return gives back the agent's commission (see migrations/2026-12-21_b34_return_commission.sql)
+
+ALTER TABLE jewellery_sale_return ADD COLUMN commission_reversed_amount numeric(18,2) NOT NULL DEFAULT 0;
+
 -- ======================================================================
 -- Roles
 -- ======================================================================

@@ -83,3 +83,60 @@ describe('jewellery sales returns', () => {
     assert.equal((await sales.post('/api/jewellery/returns').send({ invoice_id: open.id, items: [{ invoice_item_id: open.items[0].id }] })).body.error.code, 'INVOICE_STATUS');
   });
 });
+
+describe('a return gives back the discount share and the agent commission', () => {
+  const sell = async (extra) => {
+    await admin.post('/api/jewellery/stock/opening').send({ location_id: bko.id, items: [{ category_id: ring.id, metal: 'gold', purity_name: '18K', purity_pct: '75', net_weight_g: '5' }, { category_id: ring.id, metal: 'gold', purity_name: '18K', purity_pct: '75', net_weight_g: '5' }] });
+    const free = await t.prisma.jewellery_stock.findMany({ where: { category_id: ring.id, status: 'in_stock', tag_no: { not: null } }, orderBy: { id: 'desc' }, take: 2 });
+    const res = await salesManager.post('/api/jewellery/invoices').send({ party_id: customer.id, items: free.map((x) => ({ stock_id: x.id })), ...extra });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const d = await salesManager.post(`/api/jewellery/invoices/${res.body.data.id}/deliver`).send({});
+    assert.equal(d.body.data.invoice.delivery_status, 'delivered', JSON.stringify(d.body));
+    return res.body.data;
+  };
+  const back = async (invoice, lines, extra = {}) => {
+    const res = await salesManager.post('/api/jewellery/returns').send({ invoice_id: invoice.id, items: lines.map((l) => ({ invoice_item_id: l.id })), ...extra });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    return res.body.data;
+  };
+  const agentRows = (agentId) => t.prisma.jewellery_party_ledger.findMany({ where: { agent_id: agentId }, orderBy: { id: 'asc' } });
+  const owedTo = (rows) => rows.reduce((t0, r) => t0 + Number(r.money_credit ?? 0) - Number(r.money_debit ?? 0), 0);
+
+  test('the refund is what was charged: the line less its share of the discount; commission per gram goes back', async () => {
+    const agent = (await admin.post('/api/agents').send({ name: 'Return Agent', commission_per_gram: '100', commission_currency: 'XOF' })).body.data;
+    // two rings: 212,500 each = 425,000; a 42,500 discount gives 382,500; commission 10 g x 100 = 1,000
+    const sale = await sell({ agent_id: agent.id, discount_amount: '42500' });
+    assert.deepEqual([sale.total_amount, sale.commission_amount], ['382500', '1000']);
+    const one = await back(sale, [sale.items[0]]);
+    assert.deepEqual([one.total_amount, one.refund_amount], ['191250', '191250'], 'not the undiscounted 212,500');
+    assert.equal((await t.prisma.jewellery_sale_return.findUnique({ where: { id: one.id } })).commission_reversed_amount.toString(), '500');
+    assert.equal(owedTo(await agentRows(agent.id)), 500, '1,000 earned less 500 given back');
+    const two = await back(sale, [sale.items[1]]);
+    assert.equal(two.refund_amount, '191250');
+    assert.equal(owedTo(await agentRows(agent.id)), 0, 'everything came back');
+    // the customer's two refunds add up to exactly what the invoice charged
+    assert.equal(Number(one.refund_amount) + Number(two.refund_amount), Number(sale.total_amount));
+  });
+
+  test('a fixed commission per invoice goes back only when the whole invoice has come back', async () => {
+    const agent = (await admin.post('/api/agents').send({ name: 'Fixed Agent', commission_per_invoice: '3000', commission_currency: 'XOF' })).body.data;
+    const sale = await sell({ agent_id: agent.id, commission_type: 'per_invoice' });
+    assert.equal(sale.commission_amount, '3000');
+    await back(sale, [sale.items[0]]);
+    assert.equal(owedTo(await agentRows(agent.id)), 3000, 'half the invoice: the agent keeps it');
+    await back(sale, [sale.items[1]]);
+    assert.equal(owedTo(await agentRows(agent.id)), 0, 'all of it: the commission goes back');
+  });
+
+  test('a sale without discount or agent is as before; a walk-in return still gives the agent\'s commission back', async () => {
+    const agent = (await admin.post('/api/agents').send({ name: 'Walk Agent', commission_per_gram: '100', commission_currency: 'XOF' })).body.data;
+    await admin.post('/api/jewellery/stock/opening').send({ location_id: bko.id, items: [{ category_id: ring.id, metal: 'gold', purity_name: '18K', purity_pct: '75', net_weight_g: '5' }] });
+    const piece = await t.prisma.jewellery_stock.findFirst({ where: { category_id: ring.id, status: 'in_stock', tag_no: { not: null } }, orderBy: { id: 'desc' } });
+    const res = await salesManager.post('/api/jewellery/invoices').send({ walk_in_name: 'Walk In', agent_id: agent.id, items: [{ stock_id: piece.id }] });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    await salesManager.post(`/api/jewellery/invoices/${res.body.data.id}/deliver`).send({});
+    const r = await back(res.body.data, [res.body.data.items[0]]);
+    assert.equal(r.refund_amount, '212500');
+    assert.equal(owedTo(await agentRows(agent.id)), 0);
+  });
+});

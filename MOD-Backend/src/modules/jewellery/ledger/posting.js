@@ -66,13 +66,20 @@ function oldGoldRows(o) {
   }];
 }
 
-/** An approved sales return from a saved customer: we owe them the refund (or keep it as credit). */
-function saleReturnRows(r) {
-  if (!['approved', 'completed'].includes(r.status) || !r.party_id) return [];
-  return [{
-    party_id: r.party_id, location_id: r.location_id, entry_date: r.return_date, source_type: 'sale_return', source_id: r.id, currency_code: r.currency_code,
-    ...moneySides(D(r.refund_amount ?? 0).neg()), remarks: r.return_no,
-  }];
+/**
+ * An approved sales return: a saved customer is owed the refund (or keeps it as credit); the agent's commission on the
+ * returned goods goes back (the opposite of the commission row of the invoice).
+ */
+async function saleReturnRows(tx, r) {
+  if (!['approved', 'completed'].includes(r.status)) return [];
+  const base = { location_id: r.location_id, entry_date: r.return_date, source_type: 'sale_return', source_id: r.id, currency_code: r.currency_code };
+  const rows = [];
+  if (r.party_id) rows.push({ ...base, party_id: r.party_id, ...moneySides(D(r.refund_amount ?? 0).neg()), remarks: r.return_no });
+  if (D(r.commission_reversed_amount ?? 0).gt(0)) {
+    const inv = await tx.jewellery_invoice.findUnique({ where: { id: r.invoice_id }, select: { agent_id: true, invoice_no: true } });
+    if (inv?.agent_id) rows.push({ ...base, party_id: null, agent_id: inv.agent_id, ...moneySides(D(r.commission_reversed_amount)), remarks: `Commission back ${inv.invoice_no} (${r.return_no})` });
+  }
+  return rows;
 }
 
 /** A repair ready or delivered for a saved customer: they owe its total (office currency). */
@@ -99,7 +106,7 @@ export async function postSource(tx, user, sourceType, sourceId) {
   let rows;
   if (sourceType === 'payment') rows = paymentRows(await tx.jewellery_payment.findUnique({ where: { id: sourceId } }));
   else if (sourceType === 'repair') rows = await repairRows(tx, await tx.jewellery_repair.findUnique({ where: { id: sourceId } }));
-  else if (sourceType === 'sale_return') rows = saleReturnRows(await tx.jewellery_sale_return.findUnique({ where: { id: sourceId } }));
+  else if (sourceType === 'sale_return') rows = await saleReturnRows(tx, await tx.jewellery_sale_return.findUnique({ where: { id: sourceId } }));
   else if (sourceType === 'old_gold') rows = oldGoldRows(await tx.jewellery_old_gold.findUnique({ where: { id: sourceId } }));
   else
   if (sourceType === 'invoice') rows = invoiceRows(await tx.jewellery_invoice.findUnique({ where: { id: sourceId } }));

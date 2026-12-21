@@ -689,12 +689,12 @@ Full accounting (chart of accounts, journals) is not included.
 - (Decided 2026-12-10; A12.6a built.) Sales returns (`<OFFICE>-JSR-<YEAR>-00001`) are for lines
   of a delivered money invoice, made by Sales, the Sales Manager or Admin of its office: a whole
   tagged piece, or grams (and pieces) of a lot line, never more than was sold less earlier live
-  returns. Amount = the line's amount (pro rata for grams); refund = amount - typed deduction;
+  returns. Amount = what the line was really charged: its amount less its share of the invoice's discount (shared over the lines by amount, the last line takes the rounding), pro rata for grams (decided 2026-12-21, B34; before, the discount was ignored and the refund too high); refund = amount - typed deduction;
   refund_type `credit` (default) or `refund` (paid out with payments, A13). Waits for the Sales
   Manager (the Manager's and Admin's apply at once). On approval tagged pieces go back
   `in_stock`, lot grams go back to the office lot at its average cost per gram, each line gets a
   `sale_return` movement and a saved customer is credited the refund. Only pending returns can be
-  cancelled (status `cancelled` added). Agent commission is not reversed.
+  cancelled (status `cancelled` added). The agent's commission on the returned goods goes back when the return is approved (decided 2026-12-21, B34): per gram = the returned net grams x the invoice's commission rate; a fixed amount per invoice goes back in full only when every line of the invoice has come back; never more than the invoice's commission less what already went back. It is kept on the return (`commission_reversed_amount`) and the agent's ledger gets the opposite entry, also for a walk-in sale.
 
 ### Old gold, orders, repairs
 - Old pieces can be resold, used to pay suppliers, or refined. They do not move to bullion.
