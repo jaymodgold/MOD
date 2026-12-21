@@ -199,7 +199,7 @@ async function setStatus(tx, user, id, status, note) {
   const before = await tx.bullion_payment.findUnique({ where: { id } });
   const payment = await tx.bullion_payment.update({
     where: { id },
-    data: { status, ...(status === 'approved' && { approved_by: user.id, approved_at: now }), updated_at: now, updated_by: user.id },
+    data: { status, ...(status === 'approved' && { approved_by: user.id, approved_at: now }), ...(status === 'pending' && { approved_by: null, approved_at: null }), updated_at: now, updated_by: user.id },
   });
   if (payment.method === 'metal') await metalStatus(tx, user, payment, before.status, status);
   await refreshInvoices(tx, user, payment);
@@ -366,6 +366,21 @@ registerApprovalHandler(TABLE, {
   },
   cancel: async (tx, request, actor) => {
     if (request.action === 'create') await setStatus(tx, actor, request.record_id, 'cancelled', request.decision_note);
+  },
+  // Taking a decision back (money payments only: a metal payment also moves stock and grams on invoices, not undone yet).
+  // A rejected payment waits again; an approved one stops counting (paid amount and status of its invoices, the party ledger,
+  // the cash book) until it is approved again. A rejected request to cancel changed nothing; an approved one is not undone yet.
+  canReopen: async (db, request) => {
+    const p = await db.bullion_payment.findUnique({ where: { id: request.record_id }, select: { status: true, method: true } });
+    if (!p) return false;
+    if (request.action === 'cancel') return request.status === 'rejected';
+    return p.method !== 'metal' && p.status === (request.status === 'approved' ? 'approved' : 'rejected');
+  },
+  reopen: async (tx, request, actor) => {
+    if (request.action === 'create') await setStatus(tx, actor, request.record_id, 'pending');
+  },
+  reopenApproved: async (tx, request, actor) => {
+    if (request.action === 'create') await setStatus(tx, actor, request.record_id, 'pending');
   },
 });
 

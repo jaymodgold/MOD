@@ -74,11 +74,11 @@ describe('re-opening a decision', () => {
     assert.equal(res.body.data.status, 'pending');
   });
 
-  test('only a rejected or sent-back request, and one that can be undone, can be re-opened', async () => {
+  test('only a decided request, and one that can be undone, can be re-opened', async () => {
     const ret = await pendingReturn();
     assert.equal((await salesManager.post(`/api/approvals/${ret.approval_request.id}/reopen`).send({ note: 'x' })).body.error.code, 'NOT_REOPENABLE', 'still pending');
     await decide(salesManager, ret, 'approve');
-    assert.equal((await salesManager.post(`/api/approvals/${ret.approval_request.id}/reopen`).send({ note: 'x' })).body.error.code, 'NOT_REOPENABLE', 'approved decisions are not re-opened yet');
+    assert.equal((await salesManager.post(`/api/approvals/${ret.approval_request.id}/reopen`).send({ note: 'x' })).body.error.code, 'REOPEN_NOT_SUPPORTED', 'an approved return is not undone yet');
     assert.equal((await salesManager.get(`/api/approvals/${ret.approval_request.id}`)).body.data.can_reopen, false);
 
   });
