@@ -342,6 +342,7 @@ registerApprovalHandler(TABLE, {
   approve: (tx, request, actor) => (request.proposed_changes?.kind === 'early_delivery' ? deliverTx(tx, actor, request.record_id, actor.id) : approveLowMaking(tx, actor, request.record_id)),
   reject: async () => {}, // the invoice stays; edit the making charge, then save again
   cancel: async () => {},
+  reopen: async () => {}, // nothing was changed by the rejection
 });
 
 // ---------------------------------------------------------------------------------------------

@@ -24,6 +24,8 @@ registerApprovalHandler(TABLE, {
   approve: (tx, req, actor) => setApproval(tx, req, actor, 'approved'),
   reject: (tx, req, actor) => setApproval(tx, req, actor, 'rejected'),
   cancel: (tx, req, actor) => setApproval(tx, req, actor, 'rejected'),
+  // a rejected party waits again (a rejection also switched it off)
+  reopen: (tx, req, actor) => tx.party.updateMany({ where: { id: req.record_id, approval_status: 'rejected' }, data: { approval_status: 'pending', is_active: true, updated_at: new Date(), updated_by: actor.id } }),
   // return: stays pending; the creator edits the record and resubmits.
 });
 

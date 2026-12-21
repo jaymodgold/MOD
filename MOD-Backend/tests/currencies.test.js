@@ -215,6 +215,11 @@ describe('currency fields, divide mode and the rate range (B26)', () => {
     const look = await admin.get('/api/exchange-rates/lookup').query({ currency_code: 'FCF', at: '2026-12-12T12:00:00Z' });
     assert.equal(look.body.data.rate_to_base, null);
 
+    // taking the rejection back makes the rate wait again (still not used), and it can then be approved
+    assert.equal((await finance.post(`/api/approvals/${req.id}/reopen`).send({ note: 'the rate is right' })).status, 200);
+    assert.equal((await admin.get(`/api/exchange-rates/${low.body.data.id}`)).body.data.approval_status, 'pending');
+    assert.equal((await admin.get('/api/exchange-rates/lookup').query({ currency_code: 'FCF', at: '2026-12-12T12:00:00Z' })).body.data.rate_to_base, null);
+    assert.equal((await finance.post(`/api/approvals/${req.id}/decision`).send({ decision: 'reject', note: 'typo after all' })).status, 200);
     const gbp = (await admin.get('/api/currencies')).body.data.find((c) => c.code === 'GBP');
     await admin.patch(`/api/currencies/${gbp.id}`).send({ min_rate: '700', max_rate: '800' });
     const ok = await admin.post('/api/exchange-rates').send({ currency_code: 'GBP', rate_to_base: '750', effective_at: '2026-12-12T08:00:00Z' });

@@ -14,6 +14,7 @@ router.get('/counts', c.counts);
 router.post('/bulk-approve', validate({ body: v.bulkApproveBody }), c.bulkApprove);
 router.get('/:id', validate({ params: v.idParams }), c.get);
 router.post('/:id/decision', validate({ params: v.idParams, body: v.decisionBody }), c.decide);
+router.post('/:id/reopen', validate({ params: v.idParams, body: v.reopenBody }), c.reopen);
 router.post('/:id/resubmit', validate({ params: v.idParams, body: v.resubmitBody }), c.resubmit);
 router.post('/:id/cancel', validate({ params: v.idParams, body: v.cancelBody }), c.cancel);
 

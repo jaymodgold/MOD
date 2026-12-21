@@ -31,6 +31,8 @@ export const decisionBody = z
     message: 'Say what needs to change before sending back.',
   });
 
+export const reopenBody = z.object({ note: z.string().trim().min(1, 'Give the reason for re-opening.').max(1000) });
+
 export const bulkApproveBody = z.object({
   ids: z.array(z.coerce.number().int().positive()).min(1).max(200),
   note: z.string().trim().max(1000).optional(),

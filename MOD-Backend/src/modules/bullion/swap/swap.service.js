@@ -407,6 +407,11 @@ registerApprovalHandler(TABLE, {
   approve: (tx, request, actor) => setChargeStatus(tx, actor, request.record_id, 'approved'),
   reject: (tx, request, actor) => setChargeStatus(tx, actor, request.record_id, 'rejected'),
   cancel: (tx, request, actor) => setChargeStatus(tx, actor, request.record_id, 'cancelled'),
+  // a rejected charge waits again
+  reopen: async (tx, request, actor) => {
+    const c = await tx.bullion_swap_charge.findUnique({ where: { id: request.record_id }, select: { status: true } });
+    if (c?.status === 'rejected') await setChargeStatus(tx, actor, request.record_id, 'pending');
+  },
 });
 
 /** A cancelled invoice: its charges (waiting or approved) are cancelled with it. */

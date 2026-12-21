@@ -101,6 +101,21 @@ describe('suppliers/customers', () => {
     assert.equal(reactivate.body.error.code, 'PARTY_REJECTED');
   });
 
+  test('a rejected party can be re-opened: it waits again, active, and can then be approved', async () => {
+    const assistant = await t.login(await t.user({ roles: [['INVENTORY_ASSISTANT', 'bullion']], location_id: office.id }));
+    const res = await assistant.post('/api/parties').send(party());
+    const manager = await t.login(await t.user({ roles: [['INVENTORY_MANAGER', 'bullion']], location_id: office.id }));
+    const id = res.body.data.approval_request.id;
+    await manager.post(`/api/approvals/${id}/decision`).send({ decision: 'reject', note: 'Duplicate' });
+    assert.equal((await admin.get(`/api/parties/${res.body.data.id}`)).body.data.is_active, false);
+    const back = await manager.post(`/api/approvals/${id}/reopen`).send({ note: 'It is not a duplicate' });
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    const mid = (await admin.get(`/api/parties/${res.body.data.id}`)).body.data;
+    assert.deepEqual([mid.approval_status, mid.is_active], ['pending', true]);
+    await manager.post(`/api/approvals/${id}/decision`).send({ decision: 'approve' });
+    assert.equal((await admin.get(`/api/parties/${res.body.data.id}`)).body.data.approval_status, 'approved');
+  });
+
   test('managers\' new records need no approval', async () => {
     const im = await t.login(await t.user({ roles: [['INVENTORY_MANAGER', 'bullion']], location_id: office.id }));
     const res = await im.post('/api/parties').send(party());

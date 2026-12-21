@@ -180,6 +180,7 @@ registerApprovalHandler(STOCK, {
   },
   reject: async () => {},
   cancel: async () => {},
+  reopen: async () => {}, // nothing was changed by the rejection
 });
 
 // ---------------------------------------------------------------------------------------------

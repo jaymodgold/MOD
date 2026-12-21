@@ -205,6 +205,7 @@ export async function get(user, id) {
   return {
     ...described,
     can_decide: decidable && row.status === 'pending',
+    can_reopen: decidable && reopenable(row),
     can_cancel: mine && ['pending', 'returned'].includes(row.status),
     history,
   };
@@ -246,6 +247,48 @@ async function decideInTx(tx, user, id, decision, note) {
 
 export async function decide(user, id, { decision, note }) {
   await prisma.$transaction((tx) => decideInTx(tx, user, id, decision, note));
+  return get(user, id);
+}
+
+/** What `get` and `reopen` need to know: can this decision be taken back, for this kind of request? */
+function reopenable(request) {
+  const handler = handlers.get(request.table_name);
+  if (request.status === 'returned') return !handler?.return || typeof handler.reopen === 'function'; // a send-back changes nothing unless its kind says so
+  if (request.status === 'rejected') return typeof handler?.reopen === 'function'; // a rejection often has effects: only kinds that know how to undo them
+  return false;
+}
+
+/**
+ * Takes back a rejection or a send-back: the request waits again (pending) and can be decided anew. Whoever could decide it
+ * (or Admin) may do it, with a reason. The earlier decision (who, when, why) is kept in the history. Approved decisions
+ * cannot be re-opened yet.
+ */
+export async function reopen(user, id, { note }) {
+  await prisma.$transaction(async (tx) => {
+    const request = await tx.approval_request.findUnique({ where: { id }, include: { role: { select: { code: true } } } });
+    if (!request) throw notFound('Approval request not found.');
+    if (!canDecide(user, request, request.role.code)) throw forbidden('Only someone who can decide this request, or Admin, can re-open it.');
+    if (!['rejected', 'returned'].includes(request.status)) {
+      throw badRequest('NOT_REOPENABLE', `Only a rejected or sent-back request can be re-opened for now; this one is ${request.status}.`);
+    }
+    if (!reopenable(request)) throw badRequest('REOPEN_NOT_SUPPORTED', 'This kind of request cannot be re-opened yet: make a new request.');
+    if (request.record_id) {
+      const open = await tx.approval_request.findFirst({ where: { table_name: request.table_name, record_id: request.record_id, id: { not: id }, status: { in: ['pending', 'returned'] } }, select: { id: true } });
+      if (open) throw conflict('APPROVAL_OPEN', 'This record already has another open approval request.');
+    }
+    const previous = { status: request.status, decided_by: request.decided_by, decided_at: request.decided_at, note: request.decision_note };
+    const { count } = await tx.approval_request.updateMany({ where: { id, status: request.status }, data: { status: 'pending', decided_by: null, decided_at: null, decision_note: null } });
+    if (count === 0) throw conflict('ALREADY_DECIDED', 'This request changed meanwhile.');
+    const handler = handlers.get(request.table_name)?.reopen;
+    if (handler) await handler(tx, { ...request, status: 'pending', decision_note: null }, user);
+    await writeAudit(tx, {
+      userId: user.id,
+      action: 'reopen',
+      tableName: 'approval_request',
+      recordId: id,
+      changes: { status: { from: previous.status, to: 'pending' }, note, previous_decision: previous },
+    });
+  });
   return get(user, id);
 }
 

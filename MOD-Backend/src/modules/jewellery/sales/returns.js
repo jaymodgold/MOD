@@ -234,6 +234,8 @@ registerApprovalHandler(TABLE, {
   approve: (tx, request, actor) => apply(tx, actor, request.record_id),
   reject: (tx, request, actor) => tx.jewellery_sale_return.update({ where: { id: request.record_id }, data: { status: 'rejected', updated_at: new Date(), updated_by: actor.id } }),
   cancel: (tx, request, actor) => tx.jewellery_sale_return.update({ where: { id: request.record_id }, data: { status: 'cancelled', updated_at: new Date(), updated_by: actor.id } }),
+  // a rejected return waits again (a return that was already approved is not touched)
+  reopen: (tx, request, actor) => tx.jewellery_sale_return.updateMany({ where: { id: request.record_id, status: 'rejected' }, data: { status: 'pending', updated_at: new Date(), updated_by: actor.id } }),
 });
 
 /** Only while pending (an approved return is undone by a new sale). */

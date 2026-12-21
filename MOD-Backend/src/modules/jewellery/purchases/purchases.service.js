@@ -319,6 +319,7 @@ registerApprovalHandler(TABLE, {
   approve: (tx, request, actor) => (request.action === 'cancel' ? cancelApproved(tx, actor, request.record_id, request.proposed_changes?.reason) : approvePurchase(tx, actor, request.record_id)),
   reject: async () => {}, // a rejected draft stays a draft (edit or resubmit); a rejected cancel changes nothing
   cancel: async () => {},
+  reopen: async () => {}, // nothing was changed by the rejection
 });
 
 // ---------------------------------------------------------------------------------------------

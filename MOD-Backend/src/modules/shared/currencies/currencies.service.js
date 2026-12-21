@@ -160,6 +160,8 @@ registerApprovalHandler('exchange_rate', {
   approve: (tx, req, actor) => setRateApproval(tx, req, actor, 'approved'),
   reject: (tx, req, actor) => setRateApproval(tx, req, actor, 'rejected'),
   cancel: (tx, req, actor) => setRateApproval(tx, req, actor, 'rejected'),
+  // a rejected rate waits again
+  reopen: (tx, req, actor) => tx.exchange_rate.updateMany({ where: { id: req.record_id, approval_status: 'rejected' }, data: { approval_status: 'pending', updated_at: new Date(), updated_by: actor.id } }),
 });
 async function setRateApproval(tx, request, actor, approval_status) {
   await tx.exchange_rate.update({

@@ -14,3 +14,6 @@ export const resubmit = async (req, res) =>
 
 export const cancel = async (req, res) =>
   res.json({ data: await service.cancel(req.user, req.valid.params.id, req.valid.body) });
+
+export const reopen = async (req, res) =>
+  res.json({ data: await service.reopen(req.user, req.valid.params.id, req.valid.body) });

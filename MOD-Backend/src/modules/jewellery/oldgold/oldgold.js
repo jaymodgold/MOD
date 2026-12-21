@@ -204,6 +204,8 @@ registerApprovalHandler(TABLE, {
   approve: (tx, request, actor) => apply(tx, actor, request.record_id, 'approved'),
   reject: (tx, request, actor) => tx.jewellery_old_gold.update({ where: { id: request.record_id }, data: { status: 'rejected', updated_at: new Date(), updated_by: actor.id } }),
   cancel: (tx, request, actor) => tx.jewellery_old_gold.update({ where: { id: request.record_id }, data: { status: 'cancelled', updated_at: new Date(), updated_by: actor.id } }),
+  // a rejected old gold receipt waits again
+  reopen: (tx, request, actor) => tx.jewellery_old_gold.updateMany({ where: { id: request.record_id, status: 'rejected' }, data: { status: 'pending', updated_at: new Date(), updated_by: actor.id } }),
 });
 
 /**

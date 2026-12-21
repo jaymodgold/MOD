@@ -170,6 +170,7 @@ registerApprovalHandler(TABLE, {
   approve: (tx, request, actor) => deliverTx(tx, actor, request.record_id, true),
   reject: async () => {},
   cancel: async () => {},
+  reopen: async () => {}, // nothing was changed by the rejection
 });
 
 export async function cancel(user, id, { reason }) {

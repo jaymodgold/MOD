@@ -194,6 +194,10 @@ registerApprovalHandler(TABLE, {
   cancel: async (tx, request, actor) => {
     if (request.action !== 'cancel') await tx.jewellery_fixing.update({ where: { id: request.record_id }, data: { status: 'cancelled', updated_by: actor.id } });
   },
+  // a rejected fixing waits again; a rejected cancel request changed nothing
+  reopen: async (tx, request, actor) => {
+    if (request.action !== 'cancel') await tx.jewellery_fixing.updateMany({ where: { id: request.record_id, status: 'rejected' }, data: { status: 'pending', updated_by: actor.id } });
+  },
 });
 
 export async function get(user, id) {

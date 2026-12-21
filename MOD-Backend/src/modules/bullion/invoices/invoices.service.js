@@ -844,7 +844,8 @@ registerApprovalHandler(TABLE, {
     if (request.action === 'cancel') return cancelEffects(tx, request.record_id, actor, request.proposed_changes?.reason);
     if (request.action === 'update') return applyUpdate(tx, actor, request.record_id, updateBody.parse(request.proposed_changes));
   },
-  // reject / return / cancel: the invoice stays as it is.
+  // reject / return / cancel: the invoice stays as it is, so re-opening the decision changes nothing on it.
+  reopen: async () => {},
 });
 
 registerAttachable(TABLE, async (db, recordId, user) => {
