@@ -787,7 +787,11 @@ Full accounting (chart of accounts, journals) is not included.
   metal, karat and status: pieces, net g, fine g, cost; old gold apart; stock view); receivables
   (open invoices and ready repairs per customer and currency, aged 0-30 / 31-60 / 61-90 / 90+
   days at a chosen date, plus overdue instalments; payment view); cash book (one jewellery
-  account; accounts view).
+  account; accounts view). What is still owed on a jewellery invoice (the sales register's "open",
+  receivables, an instalment plan, and the room left for a payment) is its total less the old gold,
+  less what approved sales returns gave back (their refunds, as the customer's ledger shows), less
+  the payments (decided 2026-12-21; before, returns were ignored and a customer who had returned
+  goods still showed as owing them).
 - (Decided 2026-12-10; B1.2 built.) Sign-in screen: centred card with logo, username, password
   (show/hide), "Forgot password? Ask your admin", English/French switch. No remember-me, theme
   switch or office choice. English is the default; the user's language choice is remembered in

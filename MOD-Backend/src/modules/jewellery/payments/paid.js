@@ -19,6 +19,19 @@ async function allocated(tx, where) {
 }
 
 /**
+ * What the approved returns of invoices gave back (the refund of each): the customer's debt for those goods is gone, as the
+ * customer's ledger shows (the invoice is debited, the return credits its refund). What is still owed on an invoice is its
+ * total less the old gold, the payments and this. A Map of invoice id → amount.
+ */
+export async function returnedOnMany(db, invoiceIds) {
+  const rows = invoiceIds.length
+    ? await db.jewellery_sale_return.groupBy({ by: ['invoice_id'], where: { invoice_id: { in: invoiceIds }, status: { in: ['approved', 'completed'] } }, _sum: { refund_amount: true } })
+    : [];
+  return new Map(rows.map((r) => [r.invoice_id, D(r._sum.refund_amount ?? 0)]));
+}
+export const returnedOn = async (db, invoiceId) => (await returnedOnMany(db, [invoiceId])).get(invoiceId) ?? D(0);
+
+/**
  * Spreads an invoice's payments over its instalments, oldest due first. The plan covers what was
  * owed when it was made, so money paid before the plan is set aside first.
  */

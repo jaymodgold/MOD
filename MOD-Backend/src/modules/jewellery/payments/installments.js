@@ -15,7 +15,7 @@ import { writeAudit } from '../../../utils/audit.js';
 import { badRequest, notFound } from '../../../utils/errors.js';
 import { decimal, idParams, paging } from '../../../utils/validation.js';
 import { D } from '../../../utils/weights.js';
-import { spreadInstallments } from './paid.js';
+import { returnedOn, spreadInstallments } from './paid.js';
 
 const MODULE = 'jewellery';
 const TABLE = 'jewellery_installment';
@@ -46,7 +46,7 @@ export async function plan(user, invoiceId, body) {
     const inv = await loadInvoice(tx, user, invoiceId);
     if (inv.status !== 'final') throw badRequest('INVOICE_STATUS', 'Only a final invoice gets a plan.');
     if (!inv.party_id) throw badRequest('CUSTOMER_REQUIRED', 'A plan is for a saved customer.');
-    const owed = D(inv.total_amount ?? 0).minus(inv.old_gold_amount ?? 0).minus(inv.paid_amount ?? 0);
+    const owed = D(inv.total_amount ?? 0).minus(inv.old_gold_amount ?? 0).minus(await returnedOn(tx, inv.id)).minus(inv.paid_amount ?? 0);
     if (owed.lte(0)) throw badRequest('NOTHING_OWED', 'This invoice is paid.');
     let rows;
     if (body.parts?.length) {

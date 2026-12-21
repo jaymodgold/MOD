@@ -4,6 +4,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../../config/prisma.js';
+import { returnedOnMany } from '../payments/paid.js';
 import { signedIn } from '../../../middlewares/auth.js';
 import { requirePermission } from '../../../middlewares/permission.js';
 import { validate } from '../../../middlewares/validate.js';
@@ -52,8 +53,9 @@ async function sales(user, { from, to, location_id, salesperson_id, party_id, sa
   });
   const [parties, offices, people] = await Promise.all([names('party', rows.map((r) => r.party_id)), names('location', rows.map((r) => r.location_id)), names('user', rows.map((r) => r.salesperson_id))]);
   const totals = {};
+  const returned = await returnedOnMany(prisma, rows.map((r) => r.id));
   const out = rows.map((r) => {
-    const open = D(r.total_amount ?? 0).minus(r.old_gold_amount ?? 0).minus(r.paid_amount ?? 0);
+    const open = D(r.total_amount ?? 0).minus(r.old_gold_amount ?? 0).minus(returned.get(r.id) ?? 0).minus(r.paid_amount ?? 0);
     for (const [f, v] of [['net_g', r.total_net_weight_g], ['making', r.making_amount], ['discount', r.discount_amount], ['amount', r.total_amount], ['old_gold', r.old_gold_amount], ['paid', r.paid_amount], ['open', open]]) tally(totals, r.currency_code, f, v);
     return {
       invoice_no: r.invoice_no, invoice_date: r.invoice_date, office: offices.get(r.location_id)?.code, salesperson: people.get(r.salesperson_id)?.name,
@@ -118,8 +120,9 @@ export async function receivables(user, { location_id, party_id, as_of }) {
     prisma.jewellery_repair.findMany({ where: { ...where, status: { in: ['ready', 'delivered'] }, payment_status: { in: ['unpaid', 'partly_paid'] } }, include: { location: { select: { currency_code: true } } } }),
     prisma.jewellery_installment.findMany({ where: { status: { not: 'paid' }, due_date: { lt: now }, jewellery_invoice: { ...where, status: 'final' } }, include: { jewellery_invoice: { select: { party_id: true, walk_in_name: true, currency_code: true } } } }),
   ]);
+  const returned = await returnedOnMany(prisma, invoices.map((r) => r.id));
   const docs = [
-    ...invoices.map((r) => ({ party_id: r.party_id, walk_in: r.walk_in_name, currency: r.currency_code, date: r.invoice_date, open: D(r.total_amount ?? 0).minus(r.old_gold_amount ?? 0).minus(r.paid_amount ?? 0) })),
+    ...invoices.map((r) => ({ party_id: r.party_id, walk_in: r.walk_in_name, currency: r.currency_code, date: r.invoice_date, open: D(r.total_amount ?? 0).minus(r.old_gold_amount ?? 0).minus(returned.get(r.id) ?? 0).minus(r.paid_amount ?? 0) })),
     ...repairs.map((r) => ({ party_id: r.party_id, walk_in: r.walk_in_name, currency: r.location.currency_code, date: r.updated_at, open: D(r.total_amount ?? 0).minus(r.paid_amount ?? 0) })),
   ].filter((d) => d.open.gt(0));
   const by = new Map();

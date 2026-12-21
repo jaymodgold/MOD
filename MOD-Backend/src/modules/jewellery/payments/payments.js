@@ -25,7 +25,7 @@ import { decimal, idParams, optionalText, paging } from '../../../utils/validati
 import { D } from '../../../utils/weights.js';
 import { registerApprovalHandler, requestApproval } from '../../shared/approvals/approvals.service.js';
 import { postSource } from '../ledger/posting.js';
-import { refreshTarget } from './paid.js';
+import { refreshTarget, returnedOn } from './paid.js';
 
 const MODULE = 'jewellery';
 const TABLE = 'jewellery_payment';
@@ -77,7 +77,7 @@ async function room(tx, p, a) {
     same(inv.party_id, 'invoice');
     if (inv.currency_code !== p.currency_code) throw badRequest('OTHER_CURRENCY', `The invoice is in ${inv.currency_code}.`);
     const viaOrder = inv.order_id ? await allocatedTo(tx, { order_id: inv.order_id }) : D(0);
-    return D(inv.total_amount ?? 0).minus(inv.old_gold_amount ?? 0).minus(viaOrder).minus(await allocatedTo(tx, { invoice_id: inv.id }));
+    return D(inv.total_amount ?? 0).minus(inv.old_gold_amount ?? 0).minus(await returnedOn(tx, inv.id)).minus(viaOrder).minus(await allocatedTo(tx, { invoice_id: inv.id }));
   }
   if (a.order_id) {
     const o = await tx.jewellery_order.findUnique({ where: { id: a.order_id } });
