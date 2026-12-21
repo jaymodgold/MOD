@@ -345,6 +345,54 @@ describe('bullion invoices', () => {
   });
 });
 
+describe('the weight type a rate was typed for is kept on the invoice (B32)', () => {
+  let bar;
+  before(async () => {
+    bar = (await admin.post('/api/weight-types').send({ name: '100 g bar', weight_g: '100' })).body.data;
+  });
+
+  test('a fixed purchase keeps the weight type, the grams and the typed rate; they are copied', async (tc) => {
+    const r = await reception(1);
+    // 5,000,000 for the 100 g bar is 50,000 per gram.
+    const res = await purchase(r, { weight_type_id: bar.id, rate_typed: '5000000' }, { rate_per_g: '50000' });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const inv = res.body.data;
+    assert.deepEqual([inv.weight_type.name, inv.rate_weight_g, inv.rate_typed, inv.lines[0].rate_per_g], ['100 g bar', '100', '5000000', '50000']);
+    // changing the weight type later changes nothing on the invoice (it goes back to 100 g after this test)
+    await admin.patch(`/api/weight-types/${bar.id}`).send({ weight_g: '120' });
+    tc.after(() => admin.patch(`/api/weight-types/${bar.id}`).send({ weight_g: '100' }));
+    const again = (await accounts.get(`/api/bullion/invoices/${inv.id}`)).body.data;
+    assert.deepEqual([again.rate_weight_g, again.rate_typed], ['100', '5000000']);
+    // saving it again as it is keeps the grams it was typed with
+    const same = await accounts.put(`/api/bullion/invoices/${inv.id}`).send({ party_id: party.id, invoice_date: at('10'), weight_type_id: bar.id, rate_typed: '5000000', lines: [{ id: inv.lines[0].id, line_type: 'gold', reception_item_id: r.items[0].id, rate_per_g: '50000' }] });
+    assert.equal(same.status, 200, JSON.stringify(same.body));
+    assert.equal(same.body.data.rate_weight_g, '100');
+    // typing a gram rate takes the weight type away
+    const plain = await accounts.put(`/api/bullion/invoices/${inv.id}`).send({ party_id: party.id, invoice_date: at('10'), lines: [{ id: same.body.data.lines[0].id, line_type: 'gold', reception_item_id: r.items[0].id, rate_per_g: '50000' }] });
+    assert.equal(plain.status, 200, JSON.stringify(plain.body));
+    assert.deepEqual([plain.body.data.weight_type, plain.body.data.rate_weight_g, plain.body.data.rate_typed], [null, null, null]);
+  });
+
+  test('the typed rate must be there, and must be the rate on the invoice', async () => {
+    const r = await reception(1);
+    assert.equal((await purchase(r, { weight_type_id: bar.id }, { rate_per_g: '50000' })).body.error.code, 'RATE_TYPED_REQUIRED');
+    assert.equal((await purchase(r, { weight_type_id: bar.id, rate_typed: '5000000' }, { rate_per_g: '49999' })).body.error.code, 'RATE_MISMATCH');
+    assert.equal((await purchase(r, { weight_type_id: 99999, rate_typed: '5000000' }, { rate_per_g: '50000' })).body.error.code, 'BAD_REFERENCE');
+  });
+
+  test('an unfixed purchase keeps it for the provisional rate; a new day\'s rate takes it away', async () => {
+    const r = await reception(1);
+    const res = await purchase(r, { pricing_type: 'unfixed', margin_pct: '10', provisional_rate_per_g: '50000', weight_type_id: bar.id, rate_typed: '5000000' });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.deepEqual([res.body.data.weight_type.name, res.body.data.rate_typed, res.body.data.provisional_rate_per_g], ['100 g bar', '5000000', '50000']);
+    const mismatch = await accounts.post(`/api/bullion/invoices/${res.body.data.id}/revalue`).send({ provisional_rate_per_g: '51000', weight_type_id: bar.id, rate_typed: '5000000' });
+    assert.equal(mismatch.status, 400, JSON.stringify(mismatch.body));
+    const revalue = await accounts.post(`/api/bullion/invoices/${res.body.data.id}/revalue`).send({ provisional_rate_per_g: '51000' });
+    assert.equal(revalue.status, 200, JSON.stringify(revalue.body));
+    assert.deepEqual([revalue.body.data.weight_type, revalue.body.data.rate_typed], [null, null]);
+  });
+});
+
 describe('a purchase brings its own bars', () => {
   const base = (extra = {}) => ({ location_id: bko.id, invoice_type: 'purchase', metal: 'gold', pricing_type: 'fixed', invoice_date: at('10'), party_id: party.id, ...extra });
 

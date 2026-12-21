@@ -61,6 +61,10 @@ const header = {
     .refine((v) => Number(v) <= 100, 'At most 100.')
     .nullish(),
   provisional_rate_per_g: perGram,
+  // The rate was typed for a weight type of Setup (like a price fixing): the type and the rate for its grams.
+  // The rates per gram on the lines (or the provisional rate) stay what every total uses.
+  weight_type_id: id.nullish(),
+  rate_typed: decimal({ places: 4 }).refine((v) => Number(v) > 0, 'More than 0.').nullish(),
   // Unfixed only: swap terms; empty → copied from the party's setting or the default swap rate.
   swap_basis: z.enum(['invoice', 'net_position']).optional(),
   swap_pct: decimal({ places: 4, min: null }).nullish(),
@@ -114,6 +118,8 @@ export const revalueBody = z.object({
   margin_pct: decimal({ places: 4 })
     .refine((v) => Number(v) <= 100, 'At most 100.')
     .nullish(),
+  weight_type_id: id.nullish(),
+  rate_typed: decimal({ places: 4 }).refine((v) => Number(v) > 0, 'More than 0.').nullish(),
   rate_session: z.enum(['am', 'pm']).optional(),
   remarks: optionalText(500),
 });

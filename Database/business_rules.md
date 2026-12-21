@@ -849,6 +849,7 @@ Full accounting (chart of accounts, journals) is not included.
 ### Weight types and metal rates (decided 2026-12-17, pieces B21 and B22)
 - Weight types (Setup, bullion menu) are a list of names with a weight in grams only, kept by the Inventory Manager and Admin without approval.
 - A bullion metal rate is typed for a weight type (or for 1 gram). The rate per gram is the typed rate divided by the grams of that weight type. The grams are copied onto the rate, so changing a weight type later never changes a saved rate.
+- A bullion invoice keeps the weight type its rate was typed for, like a price fixing (B32): the base of a fixed invoice, or the provisional rate of an unfixed one. The weight type, its grams and the typed rate are copied onto the invoice (a later change to the weight type changes nothing); the typed rate divided by the grams must be the rate per gram on the invoice's lines (or its provisional rate), else the invoice is refused (`RATE_MISMATCH`). Typing a gram rate, or a new provisional rate (a revaluation, the daily rate), takes the weight type away. Totals use only the rates per gram.
 - Only while no weight type exists, the old units (ounce, tola, kg) are still offered. Rates saved before this keep working by their unit.
 
 ### Exchange rates assigned to a party (decided 2026-12-17, piece B23)

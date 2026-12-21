@@ -433,6 +433,31 @@ const headerData = ({ invoice_date, due_date, party_id, agent_id, remarks, lab_e
   remarks: remarks ?? null,
 });
 
+/**
+ * The weight type a rate was typed for (the base of a fixed invoice, the provisional rate of an unfixed one), like a
+ * price fixing: the grams and the typed rate are copied, so a later change to the weight type changes nothing. The
+ * typed rate over the grams must be a rate per gram that is on the invoice. No weight type → all three empty.
+ */
+async function rateQuote(tx, header, lines, pricing, before = null) {
+  // An unfixed invoice saved without a rate keeps the rate it has, so it keeps the weight type of that rate.
+  if (before && pricing === 'unfixed' && header.weight_type_id === undefined && header.provisional_rate_per_g == null) {
+    return { weight_type_id: before.weight_type_id, rate_weight_g: s(before.rate_weight_g), rate_typed: s(before.rate_typed) };
+  }
+  if (!header.weight_type_id) return { weight_type_id: null, rate_weight_g: null, rate_typed: null };
+  if (header.rate_typed == null) throw badRequest('RATE_TYPED_REQUIRED', 'Enter the rate for the weight type.');
+  const w = await tx.weight_type.findUnique({ where: { id: header.weight_type_id } });
+  if (!w) throw badRequest('BAD_REFERENCE', 'Weight type not found.');
+  const same = before?.weight_type_id === w.id && before.rate_typed != null && D(before.rate_typed).eq(header.rate_typed);
+  if (!w.is_active && !same) throw badRequest('WEIGHT_TYPE_INACTIVE', `Weight type ${w.name} is not active.`);
+  const grams = same ? before.rate_weight_g : w.weight_g;
+  const perGram = D(header.rate_typed).div(grams).toDecimalPlaces(8);
+  const rates = (pricing === 'unfixed' ? [header.provisional_rate_per_g] : (lines ?? []).filter((l) => l.line_type !== 'service').map((l) => l.rate_per_g)).filter((r) => r != null);
+  if (rates.length && !rates.some((r) => D(r).eq(perGram))) {
+    throw badRequest('RATE_MISMATCH', `${header.rate_typed} for ${w.name} is ${perGram} per gram, which is not the rate on the invoice.`);
+  }
+  return { weight_type_id: w.id, rate_weight_g: s(grams), rate_typed: s(D(header.rate_typed)) };
+}
+
 /** A reception for bars read from files on the purchase invoice screen: counted at once, files come after. */
 export async function createReception(user, { location_id: requested, metal, party_id, bars }) {
   const id = await prisma.$transaction(async (tx) => {
@@ -498,6 +523,7 @@ export async function create(user, body) {
     }
 
     const rows = await buildLines(tx, ctx, lines);
+    const quote = await rateQuote(tx, header, lines, header.pricing_type);
     const invoice = await tx.bullion_invoice.create({
       data: {
         invoice_no: await nextDocNo(tx, { docType: header.invoice_type === 'purchase' ? 'PI' : 'SI', locationId: location_id, at: ctx.invoice_date }),
@@ -509,6 +535,7 @@ export async function create(user, body) {
         reception_id: receptionOf(rows),
         ...headerData({ ...header, invoice_date: ctx.invoice_date }),
         ...totals(ctx, rows, header, agent),
+        ...quote,
         ...(header.pricing_type === 'unfixed' &&
           (await swapTerms(tx, { party_id: header.party_id, metal: ctx.metal, location_id, invoice_type: header.invoice_type, at: ctx.invoice_date }, swapTyped(header)))),
         created_by: user.id,
@@ -559,6 +586,7 @@ async function applyUpdate(tx, user, id, header) {
     reception_id: receptionOf(rows),
     ...headerData({ ...header, invoice_date: ctx.invoice_date }),
     ...totals(ctx, rows, header, agent),
+    ...(await rateQuote(tx, header, header.lines, before.pricing_type, before)),
   };
   if (before.pricing_type === 'unfixed') {
     // Fixing (A6) owns these; an edit keeps them.
@@ -669,7 +697,7 @@ export async function cancel(user, id, { reason }) {
 }
 
 /** A new provisional rate and/or margin % for an unfixed invoice. No approval. */
-export async function revalue(user, id, { provisional_rate_per_g, margin_pct, rate_session, remarks }) {
+export async function revalue(user, id, { provisional_rate_per_g, margin_pct, rate_session, remarks, weight_type_id, rate_typed }) {
   await prisma.$transaction(async (tx) => {
     const inv = await editable(tx, user, id);
     if (inv.pricing_type !== 'unfixed') throw badRequest('NOT_UNFIXED', 'Only an unfixed invoice is valued.');
@@ -679,6 +707,8 @@ export async function revalue(user, id, { provisional_rate_per_g, margin_pct, ra
     const p = await provisionalRate(tx, ctx, provisional_rate_per_g);
     const marginPct = margin_pct ?? s(inv.margin_pct);
     await saveValuation(tx, user, id, { rate: p.rate, metal_rate_id: p.metal_rate_id, marginPct, remarks });
+    // The new rate was typed for this weight type, or for a gram: the old weight type no longer describes it.
+    await tx.bullion_invoice.update({ where: { id }, data: await rateQuote(tx, { weight_type_id, rate_typed, provisional_rate_per_g: s(p.rate) }, [], 'unfixed', inv) });
     await writeAudit(tx, {
       userId: user.id,
       action: 'revalue',
@@ -712,7 +742,10 @@ export async function autoRevalue(actor, at = new Date()) {
       const perGram = s(D(inv.invoice_type === 'purchase' ? rate.buy_per_gram : rate.sell_per_gram).toDecimalPlaces(8));
       const before = await tx.bullion_invoice_valuation.count({ where: { invoice_id: id } });
       await saveValuation(tx, actor, id, { rate: perGram, metal_rate_id: rate.id, marginPct: s(inv.margin_pct), remarks: 'daily revaluation' });
-      if ((await tx.bullion_invoice_valuation.count({ where: { invoice_id: id } })) > before) revalued += 1;
+      if ((await tx.bullion_invoice_valuation.count({ where: { invoice_id: id } })) > before) {
+        revalued += 1;
+        if (inv.weight_type_id) await tx.bullion_invoice.update({ where: { id }, data: { weight_type_id: null, rate_weight_g: null, rate_typed: null } }); // a new day's rate, no longer typed for it
+      }
     });
   }
   return { revalued };
@@ -807,6 +840,10 @@ const select = {
   commission_per_gram: true,
   commission_amount: true,
   provisional_rate_per_g: true,
+  weight_type_id: true,
+  rate_weight_g: true,
+  rate_typed: true,
+  weight_type: { select: { id: true, name: true } },
   margin_pct: true,
   provisional_amount: true,
   margin_amount: true,

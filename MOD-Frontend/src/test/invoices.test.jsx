@@ -211,6 +211,7 @@ describe('bullion invoices', () => {
     await ue.click(screen.getByRole('button', { name: 'Save invoice' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0][1].lines[0].rate_per_g).toBe('33.33333333');
+    expect(calls[0][1]).toMatchObject({ weight_type_id: 6, rate_typed: '100' }); // the weight type the rate was typed for is kept
   });
 
   it('makes a purchase from bars of two receptions at one base', async () => {
@@ -250,6 +251,13 @@ describe('bullion invoices', () => {
       { line_type: 'gold', reception_item_id: 3, value_source: 'declared', rate_per_g: '50000', premium_per_g: null, other_charges: null },
     ]);
     expect(await screen.findByRole('heading', { name: 'BKO-PI-2026-00001' })).toBeInTheDocument();
+  });
+
+  it('shows the weight type the rate was typed for', async () => {
+    setup(accounts, { 'GET /bullion/invoices/20': () => [200, { data: invoice({ weight_type: { id: 6, name: '3 g piece' }, rate_weight_g: '3', rate_typed: '100' }) }] });
+    renderApp('/bullion/invoices/20');
+    expect(await screen.findByText('Rate typed for weight type')).toBeInTheDocument();
+    expect(screen.getByText(/100.* \/ 3 g piece \(3(\.0+)? g\)/)).toBeInTheDocument();
   });
 
   it('shows the relicat and settles on the lab', async () => {

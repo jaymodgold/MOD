@@ -129,6 +129,7 @@ export default {
     needLine: "Add at least one bar or fee.",
     fixMore: "Check the rates, premiums and charges under “More”.",
     fixFees: "Each fee needs a description and an amount.",
+    rateWeight: "Rate typed for weight type",
     bad8: "A number, 8 decimals at most.",
     bad4: "A number, 4 decimals at most.",
     bad2: "A number, 2 decimals at most.",

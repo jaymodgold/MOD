@@ -33,7 +33,7 @@ import { DEC2, DEC4, DEC8, barRow, karatOf, lineAmount, rowFine, rowFromLine, st
 // fixed once saved.
 
 const NONE = '__none';
-const blank = { metal: 'gold', pricing_type: 'fixed', location_id: '', party_id: '', currency_code: '', invoice_date: '', base: '', margin_pct: '', provisional_rate_per_g: '', discount_amount: '', other_charges: '', remarks: '' };
+const blank = { quote: null, metal: 'gold', pricing_type: 'fixed', location_id: '', party_id: '', currency_code: '', invoice_date: '', base: '', margin_pct: '', provisional_rate_per_g: '', discount_amount: '', other_charges: '', remarks: '' };
 const orNull = (v) => (v === '' || v == null ? null : v);
 const day = (v) => (v ? String(v).slice(0, 10) : '');
 
@@ -145,6 +145,7 @@ function InvoiceForm() {
   const weights = useQuery({ queryKey: ['weight-types', 'active'], queryFn: async () => (await api('/weight-types?status=active&page_size=200')).data, staleTime: 60_000 }).data ?? [];
 
   const { register, control, handleSubmit, reset, setError, setValue, formState: { errors } } = useForm({ defaultValues: { ...blank, invoice_date: toLocalInput().slice(0, 10) } }); // a new invoice is dated today
+  const quote = useWatch({ control, name: 'quote' });
   const [metal, pricing, partyId, locationId, currency, base, discount, other] = useWatch({
     control,
     name: ['metal', 'pricing_type', 'party_id', 'location_id', 'currency_code', 'base', 'discount_amount', 'other_charges'],
@@ -182,7 +183,10 @@ function InvoiceForm() {
     reset({
       metal: inv.metal, pricing_type: inv.pricing_type, location_id: String(inv.location.id), party_id: String(inv.party.id),
       currency_code: inv.currency_code, invoice_date: day(inv.invoice_date), base: b,
-      margin_pct: inv.margin_pct == null ? '' : String(Number(inv.margin_pct)), provisional_rate_per_g: '',
+      margin_pct: inv.margin_pct == null ? '' : String(Number(inv.margin_pct)),
+      // the provisional rate comes back only when it was typed for a weight type (so the box can show it again)
+      provisional_rate_per_g: inv.weight_type && inv.provisional_rate_per_g != null ? String(Number(inv.provisional_rate_per_g)) : '',
+      quote: inv.weight_type ? { weight_type_id: inv.weight_type.id, rate_typed: String(Number(inv.rate_typed)) } : null,
       discount_amount: Number(inv.discount_amount ?? 0) ? String(Number(inv.discount_amount)) : '', other_charges: Number(inv.other_charges ?? 0) ? String(Number(inv.other_charges)) : '',
       remarks: inv.remarks ?? '',
     });
@@ -211,6 +215,8 @@ function InvoiceForm() {
         // priced on its agreed carat; an existing invoice keeps what it has.
         ...(isNew && !sale && { lab_engagement: false }),
         ...(fixed ? {} : { margin_pct: orNull(v.margin_pct), provisional_rate_per_g: orNull(v.provisional_rate_per_g) }),
+        // the weight type the rate was typed for, when the rate on the invoice is that rate
+        ...(v.quote && (fixed ? v.base && rows.some((r) => !r.rate) : v.provisional_rate_per_g) ? { weight_type_id: v.quote.weight_type_id, rate_typed: v.quote.rate_typed } : {}),
       };
       if (!isNew) return api(`/bullion/invoices/${id}`, { method: 'PUT', body: header });
       return api('/bullion/invoices', { method: 'POST', body: { ...header, invoice_type: sale ? 'sale' : 'purchase', metal: v.metal, pricing_type: v.pricing_type, ...(allOffices && { location_id: Number(v.location_id) }) } });
@@ -296,7 +302,7 @@ function InvoiceForm() {
             {fixed ? (
               <>
                 <Field id="base" label={t('invoices.base')} error={errors.base?.message} hint={t('invoices.baseHint')}>
-                  <Controller name="base" control={control} rules={dec8} render={({ field }) => <RateInput id="base" value={field.value} onChange={field.onChange} weights={weights} placeholder={t('invoices.dayRate')} invalid={!!errors.base} />} />
+                  <Controller name="base" control={control} rules={dec8} render={({ field }) => <RateInput key={loaded ? 'loaded' : 'new'} id="base" value={field.value} onChange={field.onChange} weights={weights} quote={quote} onQuote={(q) => setValue('quote', q)} placeholder={t('invoices.dayRate')} invalid={!!errors.base} />} />
                 </Field>
               </>
             ) : (
@@ -305,7 +311,7 @@ function InvoiceForm() {
                   <Input id="margin_pct" inputMode="decimal" {...register('margin_pct', { ...(isNew && req), ...dec4 })} />
                 </Field>
                 <Field id="provisional_rate_per_g" label={t('invoices.provisionalRate')} error={errors.provisional_rate_per_g?.message} hint={t('invoices.provisionalHint')}>
-                  <Controller name="provisional_rate_per_g" control={control} rules={dec8} render={({ field }) => <RateInput id="provisional_rate_per_g" value={field.value} onChange={field.onChange} weights={weights} placeholder={t('invoices.dayRate')} invalid={!!errors.provisional_rate_per_g} />} />
+                  <Controller name="provisional_rate_per_g" control={control} rules={dec8} render={({ field }) => <RateInput key={loaded ? 'loaded' : 'new'} id="provisional_rate_per_g" value={field.value} onChange={field.onChange} weights={weights} quote={quote} onQuote={(q) => setValue('quote', q)} placeholder={t('invoices.dayRate')} invalid={!!errors.provisional_rate_per_g} />} />
                 </Field>
               </>
             )}

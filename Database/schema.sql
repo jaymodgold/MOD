@@ -2281,6 +2281,16 @@ ALTER TABLE bullion_inventory_movement ADD COLUMN carrier_id integer;
 ALTER TABLE bullion_inventory_movement ADD CONSTRAINT fk_bullion_inventory_movement_carrier_id FOREIGN KEY (carrier_id) REFERENCES delivery_party (id);
 CREATE INDEX ix_bullion_inventory_movement_carrier_id ON bullion_inventory_movement (carrier_id);
 
+-- B32 (2026-12-19): an invoice keeps the weight type its rate was typed for (see migrations/2026-12-19_b32_invoice_weight_type.sql)
+
+ALTER TABLE bullion_invoice ADD COLUMN weight_type_id integer;
+ALTER TABLE bullion_invoice ADD COLUMN rate_weight_g numeric(14,4);
+ALTER TABLE bullion_invoice ADD COLUMN rate_typed numeric(18,4);
+
+ALTER TABLE bullion_invoice ADD CONSTRAINT fk_bullion_invoice_weight_type_id FOREIGN KEY (weight_type_id) REFERENCES weight_type (id);
+ALTER TABLE bullion_invoice ADD CONSTRAINT ck_bullion_invoice_rate_weight CHECK (rate_weight_g IS NULL OR rate_weight_g > 0);
+ALTER TABLE bullion_invoice ADD CONSTRAINT ck_bullion_invoice_rate_weight_trio CHECK ((weight_type_id IS NULL) = (rate_weight_g IS NULL) AND (weight_type_id IS NULL) = (rate_typed IS NULL));
+
 -- ======================================================================
 -- Roles
 -- ======================================================================

@@ -281,6 +281,10 @@ model bullion_invoice {
   commission_per_gram                       Decimal?                     @db.Decimal(18, 4)
   commission_amount                         Decimal?                     @db.Decimal(18, 2)
   provisional_rate_per_g                    Decimal?                     @db.Decimal(18, 8)
+  weight_type_id                            Int?
+  rate_weight_g                             Decimal?                     @db.Decimal(14, 4)
+  rate_typed                                Decimal?                     @db.Decimal(18, 4)
+  weight_type                               weight_type?                 @relation(fields: [weight_type_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bullion_invoice_weight_type_id")
   margin_pct                                Decimal?                     @db.Decimal(9, 4)
   provisional_amount                        Decimal?                     @db.Decimal(18, 2)
   margin_amount                             Decimal?                     @db.Decimal(18, 2)
@@ -2418,6 +2422,7 @@ model weight_type {
   updated_by         Int?
   bullion_metal_rate bullion_metal_rate[]
   bullion_fixing     bullion_fixing[]
+  bullion_invoice    bullion_invoice[]
 }
 
 model bullion_party_exchange_rate {

@@ -131,6 +131,7 @@ export default {
     needLine: "Ajoutez au moins une barre ou des frais.",
     fixMore: "Vérifiez les cours, primes et frais sous « Plus ».",
     fixFees: "Chaque frais demande une description et un montant.",
+    rateWeight: "Cours saisi par type de poids",
     bad8: "Un nombre, 8 décimales au plus.",
     bad4: "Un nombre, 4 décimales au plus.",
     bad2: "Un nombre, 2 décimales au plus.",

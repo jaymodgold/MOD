@@ -377,6 +377,7 @@ export default function InvoiceView() {
           <Card title={t('invoices.metalSummary')}>
             <dl className="space-y-2 border-t p-5 text-sm">
               <Row label={t('invoices.totalFine')}><span className="font-semibold">{grams(inv.total_fine_weight_g)} g</span></Row>
+              {inv.weight_type && <Row label={t('invoices.rateWeight')}>{rateText(inv.rate_typed, c)} / {inv.weight_type.name} ({grams(inv.rate_weight_g)} g)</Row>}
               {!fixed && <Row label={t('invoices.fixedGrams')}>{grams(inv.fixed_weight_g)} g</Row>}
               {!fixed && <Row label={t('invoices.settledInMetal')}>{grams(settledMetal)} g</Row>}
               {!fixed && <Row label={t('invoices.unfixedGrams')} strong>{grams(unfixedG)} g</Row>}
