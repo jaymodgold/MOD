@@ -880,6 +880,7 @@ All of this is on `main` in both GitHub repos (`origin` = Dansoko-dev/Gold-Bulli
 - **Open question:** the owner said bullion and jewellery parties are "totally different", but the database has one shared `party` table (with a ledger per module). Not changed; ask whether the two lists should be made fully separate before building anything that depends on it.
 
 ### Still to do (2026-12-17)
+
 1. Fix the remaining per-screen wording differences listed in `Database/stitch-audit.md` section D (all wording groups are done: styles, reports, placeholders, invoice / reception piece, swap / transfer / refining headings, print headers; what is left is not wording: the structural report items, printed invoice and History tab, manual invoice lines, a reception draft state, new swap and inventory columns, the unbuilt jewellery screens, each waiting for the owner) and ask the owner about the structural report items above, then close the Group 3 review (older known gaps:
    no invoice print page, fixing list has no Party filter).
 2. Jewellery screens (backend approved in A10-A13), one piece at a time. Built: Metal rates, Categories,
