@@ -3,13 +3,12 @@
 ## Tech Stack & Workflow
 - **Database / ORM:** PostgreSQL + Prisma
 - **Package Manager:** pnpm
-- **Architecture:** Multi-company, multi-branch ERP built incrementally module by module.
-- **Company Isolation:** Each business line (`BULLION`, `JEWELLERY`, `SHIPPING`, `REMITTANCE`) operates as an independent company with its own chart of accounts, party master, balances, and P&L. Only the Core Foundation layer is shared.
+- **Merged so far:** point 1 (company structure) is decided and lives in `context.md` section 9: one company with modules. Below, read "company" as "module", `companyId` as the module and `branchId` as `location_id`.
+- **Business line isolation (still open: points 2 and 3):** Each business line (`BULLION`, `JEWELLERY`, `SHIPPING`, `REMITTANCE`) has its own chart of accounts, party master, balances, and P&L. Only the Core Foundation layer is shared.
 
 ---
 
 ## 1. Core Foundation (Shared Across All Companies)
-- **Multi-Company & Branches:** Strict `companyId` and `branchId` scoping on every table.
 - **Auth & Account-Level Security (`UserAccountAccess`):** Role-based permissions plus granular account/party visibility controls (e.g., restricting junior staff/cashiers from viewing VIP accounts, sensitive balances, or declared values).
 - **Soft Period Close (`lockedUntilDate`):** Optional lock date per company to prevent accidental backdating into closed commission, swap, or accounting periods. Overridable only with a **Manager PIN**.
 - **Multi-Currency & FX Gain/Loss:** Every non-base currency invoice, payment, and transfer snapshots `fxRateToBase`. Realized **FX Gain/Loss** posts automatically on settlement.

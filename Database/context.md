@@ -906,3 +906,22 @@ All of this is on `main` in both GitHub repos (`origin` = Dansoko-dev/Gold-Bulli
 - Confirm the working assumptions in section 6 of `business_rules.md` (commission timing,
   refining cost, jewellery ledger and order handling).
 - `payment_status` and jewellery `fixing_status` values were taken from the bullion invoice.
+
+## 9. Merging New_context.md (started 2026-12-23)
+`New_context.md` (a multi-company spec: Bullion, Jewellery, Shipping, Remittance and a supplier
+portal) is being merged into this file one point at a time, on branch `new-context` only. `main` at
+`1059c35` is tagged `pre-context-merge-2026-12-23` as the way back. Each agreed point is written
+here (and in `business_rules.md` when it is a rule) and taken out of `New_context.md`; when that
+file is empty it is deleted. Order agreed for discussion: company structure, party lists, chart of
+accounts and FX gain/loss, Manager PIN / period lock / editing, account visibility, agent rate
+history, the bullion points; jewellery, shipping, remittance and the portal later (bullion first).
+
+**Point 1, company structure (decided 2026-12-23): one company with modules (option A).** Nothing
+changes in the database: no `company` table and no `companyId`. Bullion and Jewellery stay modules
+with their own tables, stock, ledgers, cash and bank accounts and reports; offices (`location`) are
+the branches. Shipping and Remittance, when built, become new modules of the same company.
+Wherever `New_context.md` says "company", read "module"; `companyId` = the module, `branchId` =
+`location_id`. Rejected: a full multi-company design (`company_id` on every table) and a company
+row per business line. **Follows from this, to settle at their points:** there is one base
+currency for the whole business, so Remittance's "fixed base currency AED" needs a decision when
+Remittance is discussed; a lock date (point 4) would be per module, not per company.
