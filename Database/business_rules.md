@@ -29,6 +29,11 @@ Full accounting (chart of accounts, journals) is not included.
 - Admin assigns roles and module access, and can perform any allocation.
 
 ### Suppliers/customers and agents
+- (Decided 2026-12-23, context merge point 2; not built yet.) **Each supplier/customer and each
+  agent belongs to one module** (Bullion or Jewellery; Shipping and Remittance later). A module
+  shows, picks and searches only its own parties and agents, and a party links only an agent of
+  its module. Someone who deals with both modules is two separate records. Until this is built,
+  the rules below still describe one shared list.
 - Codes are automatic: `P-00001` for suppliers/customers, `AG-0001` for agents.
 - Everyone signed in sees agents and suppliers/customers, except Sales and Sales Manager, who
   see and add only customers (`customer` or `both`).

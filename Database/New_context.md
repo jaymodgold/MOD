@@ -3,8 +3,8 @@
 ## Tech Stack & Workflow
 - **Database / ORM:** PostgreSQL + Prisma
 - **Package Manager:** pnpm
-- **Merged so far:** point 1 (company structure) is decided and lives in `context.md` section 9: one company with modules. Below, read "company" as "module", `companyId` as the module and `branchId` as `location_id`.
-- **Business line isolation (still open: points 2 and 3):** Each business line (`BULLION`, `JEWELLERY`, `SHIPPING`, `REMITTANCE`) has its own chart of accounts, party master, balances, and P&L. Only the Core Foundation layer is shared.
+- **Merged so far** (`context.md` section 9): point 1, one company with modules (read "company" below as "module", `companyId` as the module and `branchId` as `location_id`); point 2, each module has its own party master and agents (party master lines below are kept only where they say more than that).
+- **Business line isolation (still open: point 3):** Each business line (`BULLION`, `JEWELLERY`, `SHIPPING`, `REMITTANCE`) has its own chart of accounts, balances, and P&L. Only the Core Foundation layer is shared.
 
 ---
 
@@ -18,7 +18,7 @@
 ---
 
 ## 2. Module 2A — Bullion (`BULLION`)
-- **Independent Company:** Own chart of accounts, P&L, and **Bullion party master** (strictly separated from Jewellery parties).
+- **Independent Company:** Own chart of accounts and P&L.
 - **Multi-Currency by Default:** Bullion trading, fixing, hedging, and regular party accounts support **multi-currency** (e.g., `AED`, `USD`, `EUR`, etc.), using `fxRateToBase` snapshots and automatic realized **FX Gain/Loss** on settlement.
   - Regular Bullion parties who **do not** use the Party/Supplier Portal transact directly in whatever currency is agreed on their account/deal.
 - **Deals With Parties on the Supplier/Party Portal (Special Rule):**
@@ -31,7 +31,6 @@
 ---
 
 ## 3. Module 2B — Jewellery (`JEWELLERY`)
-- **Separate Party Master:** Distinct from Bullion parties.
 - **Strict Metal & Weight Rules:**
   - **Single-metal invoices only:** Gold (`XAU`) and Silver (`XAG`) are never mixed on the same invoice.
   - **Gross-weight pricing:** All pricing, invoicing, and stock tracking use **gross weight**.
