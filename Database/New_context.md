@@ -3,7 +3,7 @@
 ## Tech Stack & Workflow
 - **Database / ORM:** PostgreSQL + Prisma
 - **Package Manager:** pnpm
-- **Merged so far** (`context.md` section 9; rules in `business_rules.md`): point 1, one company with modules (read "company" below as "module", `companyId` as the module and `branchId` as `location_id`); point 2, each module has its own party master and agents; point 3 (3.1-3.5), one chart of accounts for the company with module and office on each line, base currency AED with realized FX gain/loss on settlement (`fxRateToBase` = the company rate in force), multi-currency documents, and the dual money/metal ledger; points 3-4 (3.6-3.9), the financial year (no lock date), Manager PIN beside the approval queue, manual journals, reports. Read "Manager PIN" below as that rule; point 5, per-user restriction lists (Hidden / No amounts); point 6, agent rate per party with dated history.
+- **Merged so far** (`context.md` section 9; rules in `business_rules.md`): point 1, one company with modules (read "company" below as "module", `companyId` as the module and `branchId` as `location_id`); point 2, each module has its own party master and agents; point 3 (3.1-3.5), one chart of accounts for the company with module and office on each line, base currency AED with realized FX gain/loss on settlement (`fxRateToBase` = the company rate in force), multi-currency documents, and the dual money/metal ledger; points 3-4 (3.6-3.9), the financial year (no lock date), Manager PIN beside the approval queue, manual journals, reports. Read "Manager PIN" below as that rule; point 5, per-user restriction lists (Hidden / No amounts); point 6, agent rate per party with dated history; point 7, bullion purity deals, automatic lab settlement, settlement weight, density table.
 
 ---
 
@@ -12,12 +12,9 @@
 ---
 
 ## 2. Module 2A — Bullion (`BULLION`)
-- **Deals With Parties on the Supplier/Party Portal (Special Rule):**
-  - Strictly **purity-based in USD** (fine weight with agreed discount)—never CFA, never karat pricing, never `ENGAGEMENT`.
-  - **Two-Stage Assay Flow:**
-    1. Provisional payment/credit based on estimated fine weight (from supplier's uploaded invoice/water test).
-    2. When Main Bullion uploads the official **Dubai Lab Assay PDF** (`finalLabPurity`, `reportWeight`, derived `finalLabKarat`), it recalculates actual fine weight and **automatically posts the assay adjustment delta** directly to the supplier's USD ledger account.
-    3. Automatically pushes a verified, read-only snapshot (`PDF + reportWeight + finalLabPurity + derived finalLabKarat`) to the supplier's portal.
+- **Deals With Parties on the Supplier/Party Portal (Special Rule; rest merged in point 7):**
+  - Portal parties deal with the main company in **USD only** (purity pricing, negative premium as discount, automatic lab settlement: merged).
+  - After the lab result, a verified read-only snapshot (`PDF + reportWeight + finalLabPurity + derived finalLabKarat`) is pushed to the supplier's portal.
 
 ---
 
@@ -100,10 +97,6 @@
   - **`CFA` deals = Karat only** (`grossWeight × cfaRatePerGram`; never purity/discount).
   - **`ENGAGEMENT` term applies strictly to CFA karat deals** (provisional water-test karat settlement → final settlement upon lab report).
   - **`USD` deals = Purity + Discount only.**
-- **Hydrostatic Water-Testing (`DensityBareme`):**
-  - Editable density lookup table (`minDensity`/`maxDensity` → `karat`, `purityPct`).
-  - Records `weightInAir` and `weightInWater`; calculates `Density = WeightInAir / (WeightInAir - WeightInWater)`.
-  - Snapshots matched `karat` and `purityPct` onto each receipt.
 - **Many-to-Many Fixing ↔ Reception Allocation (`PurchaseAllocation`):**
   - One local `SupplierPurchaseFix` can be allocated across 2 or more receptions/invoices (and vice versa).
   - Unallocated balance / over-delivery uses explicit 4-state `resolutionStatus`:

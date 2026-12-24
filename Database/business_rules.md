@@ -470,6 +470,35 @@ Until this is built, the rules elsewhere in this file still describe how the sys
     marked "Report sent" with undo (undo refused once settled). The relicat is settled only after
     the report is marked sent ("Send the report first").
 
+### Purity deals, lab settlement and water tests (decided 2026-12-23, context merge point 7; not built yet)
+- **Priced by carat or by purity.** A reception chooses "Priced by: Carat / Purity ‰"; the
+  supplier/customer has a setting that gives the default for its new receptions. Priced by carat
+  works as today. Priced by purity, each bar has a purity ‰ instead of a carat and its fine
+  weight = weight x purity ‰ (no carat rounding). Carat and purity stay different things: a carat
+  is never turned into a purity behind the user's back, nor the reverse.
+- **The agreed discount** of a purity deal is the negative premium (premium with its sign, typed
+  per gram, per ounce or any weight type; Accounting, invoice parts). No discount % of the value or
+  % of the fine weight.
+- **Settlement on the lab is automatic** when "Report sent" is marked on the invoice and every bar
+  has its lab result: the bars switch to their lab values and the difference (relicat) is posted
+  at once; it waits for approval when the user who marked it would need approval to settle. The
+  "Settle on lab" click goes away. When a settled invoice's bar gets another counting report (a
+  retest chosen in "Report used"), the settlement is worked out again automatically and only the
+  difference is posted.
+- **Settlement weight.** The lab's report weight is saved on each bar's lab result and shown
+  beside ours. Which weight counts at settlement is a supplier/customer setting: **our weight**
+  (default; fine = our weight x lab purity) or **the lab's weight** (fine = lab weight x lab
+  purity). A warning shows when the lab weight differs from ours by more than a limit set in Setup
+  (for example 0.5 g).
+- **Density table (water tests).** Setup > Density table, one per metal, kept by Inventory Manager
+  and Admin: rows "density from - to = carat and purity ‰". A bar can take an optional water test
+  (weight in air, weight in water); density = weight in air / (weight in air - weight in water).
+  The table's matching carat or purity is **only a suggestion**: it fills the bar's carat or ‰ box,
+  which can be changed. The test, the density and the suggestion are saved on the bar.
+- Rules that change when this is built: B15 (settling needed a "Settle on lab" click after
+  "Report sent"), B2.4 (density not used at reception) and B2.6 (the reception's agreed purity ‰
+  only recorded; on a purity reception it can fill new bars, as the agreed carat does).
+
 ### Unfixed invoices, margin and fixing
 - Unfixed grams = total fine weight - fixed grams - grams settled in metal.
 - Final money appears as grams are fixed, using the invoice's average premium.

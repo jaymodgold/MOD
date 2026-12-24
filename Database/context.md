@@ -994,4 +994,16 @@ and dated links to change agent over time); a **rate per party-agent pair**, the
 default; **dated history** for both, an invoice uses the rate in force on its date. Rule in
 `business_rules.md` (Suppliers/customers and agents). Not built yet.
 
-Next to discuss: point 7 (bullion points).
+**Point 7, bullion purity deals (decided 2026-12-23).** From New_context.md's USD purity deals and
+two-stage assay, for our own bullion invoices: a reception is **priced by carat or purity ‰**
+(party setting as default); the **agreed discount is the negative premium** only; **settlement on
+the lab is automatic when "Report sent" is marked**, re-settled automatically after a retest;
+the **settlement weight is ours by default or the lab's, per supplier/customer**, with a warning
+above a Setup limit; a **density table** gives a carat/‰ **suggestion** from a water test, which
+can be changed. Rules in `business_rules.md` (Purity deals, lab settlement and water tests).
+Not built yet. The portal parts (USD only for portal parties, the push of lab results to the
+portal) wait for the portal.
+
+**Merge status after points 1-7:** the shared foundation and the bullion part of
+`New_context.md` are merged. Left there: jewellery (2B), Shipping (2C), Remittance (2D) and the
+supplier portal (6), all "later" under the bullion-first plan.
