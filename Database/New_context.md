@@ -3,12 +3,11 @@
 ## Tech Stack & Workflow
 - **Database / ORM:** PostgreSQL + Prisma
 - **Package Manager:** pnpm
-- **Merged so far** (`context.md` section 9; rules in `business_rules.md`): point 1, one company with modules (read "company" below as "module", `companyId` as the module and `branchId` as `location_id`); point 2, each module has its own party master and agents; point 3 (3.1-3.5), one chart of accounts for the company with module and office on each line, base currency AED with realized FX gain/loss on settlement (`fxRateToBase` = the company rate in force), multi-currency documents, and the dual money/metal ledger; points 3-4 (3.6-3.9), the financial year (no lock date), Manager PIN beside the approval queue, manual journals, reports. Read "Manager PIN" below as that rule.
+- **Merged so far** (`context.md` section 9; rules in `business_rules.md`): point 1, one company with modules (read "company" below as "module", `companyId` as the module and `branchId` as `location_id`); point 2, each module has its own party master and agents; point 3 (3.1-3.5), one chart of accounts for the company with module and office on each line, base currency AED with realized FX gain/loss on settlement (`fxRateToBase` = the company rate in force), multi-currency documents, and the dual money/metal ledger; points 3-4 (3.6-3.9), the financial year (no lock date), Manager PIN beside the approval queue, manual journals, reports. Read "Manager PIN" below as that rule; point 5, per-user restriction lists (Hidden / No amounts).
 
 ---
 
 ## 1. Core Foundation (Shared Across All Companies)
-- **Auth & Account-Level Security (`UserAccountAccess`):** Role-based permissions plus granular account/party visibility controls (e.g., restricting junior staff/cashiers from viewing VIP accounts, sensitive balances, or declared values).
 - **Shared Broker Foundation:** `PartyBrokerLink` + `PartyBrokerRateHistory` (shared pattern where applicable).
 
 ---

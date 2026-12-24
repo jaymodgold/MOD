@@ -980,5 +980,12 @@ owner asked for standard double-entry accounting; the rules are in `business_rul
   and charges reports; Finance and Admin all, Accounts all but P&L and balance sheet.
 - **3.9** A journal export per period (Excel/CSV) for the outside accountant, no accountant's
   code.
-- Next to discuss: point 5 (account and party visibility), 6 (agent rate history), 7 (bullion
-  points).
+
+**Point 5, who sees which parties and accounts (decided 2026-12-23).** New_context.md's
+`UserAccountAccess`, as a **per-user restriction list, open by default** (rejected: a single
+"Restricted" mark on the party; a closed list where every party must be granted). Each entry is
+**Hidden** or **No amounts**; Finance Manager and Admin always see everything; Admin and Finance
+Manager set it on the user's page and on the party/account; audit log. Rule in
+`business_rules.md` (Users and access). Not built yet.
+
+Next to discuss: point 6 (agent rate history), 7 (bullion points).

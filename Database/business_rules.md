@@ -29,6 +29,17 @@ the party ledgers, cash books and the Profit and losses report are the only acco
 - A user may hold several roles, in one or both modules. Removing a role keeps its history.
 - Permissions are defined in the application code.
 - Admin assigns roles and module access, and can perform any allocation.
+- (Decided 2026-12-23, context merge point 5; not built yet.) **Restrictions per user:** on top of
+  roles and offices, a user can be restricted from particular suppliers/customers (and agents) and
+  cash, bank or mobile-money accounts. Open by default: a user sees what their role and office
+  allow, except what is on their restriction list. Each entry has a level: **Hidden** (the party or
+  account does not exist for that user: not in lists, pickers or search, its documents and ledger
+  cannot be opened, report rows show "Restricted" while totals stay complete) or **No amounts**
+  (the user can see and choose the party and open its documents, but not its balances, ledger,
+  statement, or the amounts and declared values on its documents). Finance Manager and Admin are
+  never restricted. Admin and Finance Manager set restrictions, both on the user's page
+  ("Restrictions" tab) and on the party's profile or the account ("Restricted for"); every change
+  is in the audit log. A user is never shown their own restrictions.
 
 ### Suppliers/customers and agents
 - (Decided 2026-12-23, context merge point 2; not built yet.) **Each supplier/customer and each
