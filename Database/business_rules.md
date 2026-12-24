@@ -47,6 +47,18 @@ the party ledgers, cash books and the Profit and losses report are the only acco
   shows, picks and searches only its own parties and agents, and a party links only an agent of
   its module. Someone who deals with both modules is two separate records. Until this is built,
   the rules below still describe one shared list.
+- (Decided 2026-12-23, context merge point 6; not built yet.) **Agent commission rates per party,
+  with dates.** A supplier/customer still has at most one agent (`party.agent_id`, as today). Each
+  party-agent pair can have its own commission rate (per gram and/or per invoice, in a currency);
+  where it has none, the agent's own rate is the default. Both the agent's rate and a pair's rate
+  keep a **history with "from" dates** (like party currency rates, B23): a new rate starts on its
+  date and the older ones stay. An invoice takes the rate in force on the **invoice's date**
+  (the pair's rate, else the agent's), so a back-dated invoice gets the rate of its date. The
+  invoice keeps its commission as today, so later rate changes never change it; it is looked up
+  again only when the invoice's party or date changes. A pair's history stays if the party is
+  linked to another agent and later back. Applies to both modules (agents belong to one module,
+  point 2). Changed and seen by those who manage agents (Accounts, Finance Manager, Admin);
+  every change is in the audit log.
 - Codes are automatic: `P-00001` for suppliers/customers, `AG-0001` for agents.
 - Everyone signed in sees agents and suppliers/customers, except Sales and Sales Manager, who
   see and add only customers (`customer` or `both`).

@@ -988,4 +988,10 @@ owner asked for standard double-entry accounting; the rules are in `business_rul
 Manager set it on the user's page and on the party/account; audit log. Rule in
 `business_rules.md` (Users and access). Not built yet.
 
-Next to discuss: point 6 (agent rate history), 7 (bullion points).
+**Point 6, agent commission rates (decided 2026-12-23).** New_context.md's `PartyBrokerLink` +
+`PartyBrokerRateHistory`, as: still **one agent per party** (rejected: several agents per party,
+and dated links to change agent over time); a **rate per party-agent pair**, the agent's rate as
+default; **dated history** for both, an invoice uses the rate in force on its date. Rule in
+`business_rules.md` (Suppliers/customers and agents). Not built yet.
+
+Next to discuss: point 7 (bullion points).
