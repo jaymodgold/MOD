@@ -99,7 +99,7 @@ the party ledgers, cash books and the Profit and losses report are the only acco
   (approved payments only, running balance); it prints and exports to CSV. Accounts are added and
   edited in a pop-up; an account is retired by making it inactive, never deleted.
 
-### Accounting (decided 2026-12-23, context merge point 3, sub-points 3.1-3.5; not built yet)
+### Accounting (decided 2026-12-23, context merge points 3 and 4; not built yet)
 These are **management accounts**, not the official books (an outside accountant keeps those).
 Until this is built, the rules elsewhere in this file still describe how the system works today;
 "Rules that change" at the end lists where they will differ.
@@ -203,6 +203,50 @@ Until this is built, the rules elsewhere in this file still describe how the sys
 - A document waiting for approval posts nothing. Postings are automatic; the party ledger and the
   journal come from the same posting.
 - Still to settle with a worked example when built: metal payments (stock paying grams owed).
+
+**Financial year and editing** (3.6)
+- The financial year is a Setup value (default 1 January - 31 December; Admin may change it).
+  There is no monthly lock date.
+- Closing a year is optional: it moves the year's income and expenses into Retained earnings and
+  carries the balances (money, metal ledger, party ledgers) forward. Finance Manager and Admin
+  close a year, and may re-open it with a reason (audit log).
+- A closed year can still be changed: documents dated in it can be added, edited or cancelled and
+  its closing is worked out again automatically. Only Finance Manager and Admin may do it, after a
+  warning ("This changes the closed year 2026"); other roles cannot.
+- An edited document always rewrites its journal entry (open or closed year), as the party ledger
+  does today; the audit log records every change.
+
+**Manual journals and openings** (3.7)
+- Accounts creates manual journals (rent, salaries, cash deposited in the bank, corrections, other
+  income); they wait for the Finance Manager (or a Manager PIN). Finance Manager and Admin post at
+  once. A journal has a date, a description, lines (account, module, office, debit or credit,
+  currency) and optional files, and is saved only when debit = credit. Edited or cancelled (with a
+  reason) like other documents.
+- A manual journal may post to Receivables and Payables only with a party on each line (it then
+  shows in that party's ledger and statement), and to Cash, Bank and Mobile money (it shows in the
+  cash book). It may not post to stock accounts (Metal stock, In transit, Metal sold not yet fixed,
+  Stock in refining, Jewellery stock, Old gold) or to the metal ledger: stock moves only through
+  stock documents. Other accounts are free. A money transfer between two parties is a manual
+  journal with a Receivables/Payables line for each party.
+- Openings all go against Opening balances (equity): party openings (money and grams, as built),
+  cash/bank account openings (as built), jewellery opening stock (B19), a **new bullion opening
+  stock** (company bars with weight, purity and cost per bar, by office) and an **opening journal**
+  (a manual journal marked opening: capital, loans, fixed assets). When all openings are in, a check
+  shows what is left in Opening balances (the starting net worth) and the Finance Manager moves it
+  into Capital with one journal.
+
+**Reports and export** (3.8, 3.9)
+- Trial balance (AED and document currencies), metal trial balance (grams), profit and loss (by
+  account, with the period before and change %, and the metal valuation section at a typed rate),
+  balance sheet, general ledger (one account, running balance, links to documents), journal list
+  (source and user filters), FX report (realized per office and currency; unrealized at today's
+  rate, report only), charges report (by charge type, earned and paid, per party). Filters:
+  period, module or combined, office or all; Print/PDF and Excel like the other reports.
+- Finance Manager and Admin see all of them; Accounts sees the trial balances, general ledger,
+  journal list, FX report and charges report (not the profit and loss or the balance sheet).
+- Export for the outside accountant: one journal file per period (Excel/CSV): date, document
+  number, description, party, account code and name, module, office, debit, credit, currency, AED
+  amount. No separate accountant's code.
 
 **Rules that change when this is built**
 - Bullion fee lines are today taken off a purchase and added to a sale; they become charge types
@@ -1008,6 +1052,12 @@ Until this is built, the rules elsewhere in this file still describe how the sys
 | Sales Manager (jewellery) | Department sales | Same as Sales | Sales records, low making charge, early delivery, old gold cash, returns |
 
 ### How approval works
+- (Decided 2026-12-23, context merge point 4; not built yet.) **Manager PIN:** when an action needs
+  approval, the screen also offers "Manager present? Enter PIN". The right approver (the role the
+  request would go to, or Admin) types their own PIN and it is approved at once, recorded as their
+  approval (approval history and audit log) as if they had clicked Approve. Without a PIN the
+  request waits in the Approvals screen as today. Each manager sets their own PIN; wrong attempts
+  are limited as for sign-in.
 - Needed for money, stock, sales counter and master records.
 - A manager's records need no approval inside their own area. Others go to the line manager:
   Accounts to Finance, Inventory Assistant to Inventory Manager, Sales to Sales Manager. New

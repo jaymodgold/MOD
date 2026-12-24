@@ -941,7 +941,7 @@ settle when it is built: the code format per module (today `P-00001` and `AG-000
 This answers the open question in section 7 ("bullion and jewellery parties are totally
 different").
 
-**Point 3, accounting (sub-points 3.1-3.5 decided 2026-12-23; 3.6-3.9 still to discuss).** The
+**Point 3, accounting, and point 4, approvals and closing (decided 2026-12-23).** The
 owner asked for standard double-entry accounting; the rules are in `business_rules.md` section 2,
 "Accounting" (not built yet). In short:
 - **3.1** One chart of accounts for the company; every journal line carries its module and office
@@ -966,5 +966,19 @@ owner asked for standard double-entry accounting; the rules are in `business_rul
 - Changes to today's rules once built (listed in `business_rules.md`): bullion fees on a sale,
   "other charges" and bar charges in stock cost (audit items 8 and 13), the B33 shipping
   suggestion.
-- Still to discuss: 3.6 editing a posted document and period close (with point 4), 3.7 manual
-  journals and opening balances, 3.8 reports, 3.9 export.
+- **3.6 and point 4** Financial year in Setup (default 1 Jan - 31 Dec); **no monthly lock date**
+  (the owner rejected New_context.md's `lockedUntilDate`). Closing a year is optional, can be
+  re-opened, and a closed year can still be changed (its closing is redone automatically); only
+  Finance Manager and Admin may change a closed year, after a warning. Edits always rewrite their
+  entry. **Manager PIN** added beside the approval queue ("Manager present? Enter PIN", recorded
+  as that manager's approval). The existing audit log covers New_context.md's "append-only audit".
+- **3.7** Manual journals by Accounts wait for Finance (or PIN); Finance and Admin post at once;
+  Receivables/Payables lines need a party, stock accounts and the metal ledger are not allowed; a
+  party-to-party money transfer is a manual journal. Openings: existing party, cash/bank and
+  jewellery stock openings, plus a new bullion opening stock and an opening journal.
+- **3.8** Trial balance, metal trial balance, P&L, balance sheet, general ledger, journal list, FX
+  and charges reports; Finance and Admin all, Accounts all but P&L and balance sheet.
+- **3.9** A journal export per period (Excel/CSV) for the outside accountant, no accountant's
+  code.
+- Next to discuss: point 5 (account and party visibility), 6 (agent rate history), 7 (bullion
+  points).

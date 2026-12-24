@@ -3,14 +3,12 @@
 ## Tech Stack & Workflow
 - **Database / ORM:** PostgreSQL + Prisma
 - **Package Manager:** pnpm
-- **Merged so far** (`context.md` section 9; rules in `business_rules.md`): point 1, one company with modules (read "company" below as "module", `companyId` as the module and `branchId` as `location_id`); point 2, each module has its own party master and agents; point 3 (3.1-3.5), one chart of accounts for the company with module and office on each line, base currency AED with realized FX gain/loss on settlement (`fxRateToBase` = the company rate in force), multi-currency documents, and the dual money/metal ledger.
+- **Merged so far** (`context.md` section 9; rules in `business_rules.md`): point 1, one company with modules (read "company" below as "module", `companyId` as the module and `branchId` as `location_id`); point 2, each module has its own party master and agents; point 3 (3.1-3.5), one chart of accounts for the company with module and office on each line, base currency AED with realized FX gain/loss on settlement (`fxRateToBase` = the company rate in force), multi-currency documents, and the dual money/metal ledger; points 3-4 (3.6-3.9), the financial year (no lock date), Manager PIN beside the approval queue, manual journals, reports. Read "Manager PIN" below as that rule.
 
 ---
 
 ## 1. Core Foundation (Shared Across All Companies)
 - **Auth & Account-Level Security (`UserAccountAccess`):** Role-based permissions plus granular account/party visibility controls (e.g., restricting junior staff/cashiers from viewing VIP accounts, sensitive balances, or declared values).
-- **Soft Period Close (`lockedUntilDate`):** Optional lock date per company to prevent accidental backdating into closed commission, swap, or accounting periods. Overridable only with a **Manager PIN**.
-- **Auditability:** Append-only audit logs for sensitive overrides, Manager PIN approvals, voided/cancelled entries, and variance closures.
 - **Shared Broker Foundation:** `PartyBrokerLink` + `PartyBrokerRateHistory` (shared pattern where applicable).
 
 ---
@@ -45,7 +43,7 @@
   - **Approval Stock (`MEMO_OUT`):** Tracks jewellery out on approval before invoicing/return.
   - **Multi-Karat `MeltBatch` (Old Gold → Bullion Bridge):** Many-to-one mapping (multiple OG intake slips across `21K`/`22K`/`18K` → one melted bar) with full slip traceability, weighted expected fine weight, and melting variance tracking.
   - **Purchase Returns, Stock / Vault Audits & Customer Advances.**
-  - **Party-to-Party Journal Transfer:** Direct cash or metal transfer between parties (`debitPartyId`, `creditPartyId`, `metal` or `currency`, `amount`, `reason`) without fake invoices.
+  - **Party-to-Party Metal Transfer:** Direct metal transfer between parties (`debitPartyId`, `creditPartyId`, `metal`, grams, `reason`) without fake invoices. (A money transfer between parties is a manual journal: decided in point 3.)
 - **Retail POS & Shift Management:**
   - `ShiftSession` with Z-reports.
   - **1-to-Many `PosPayment` (for both POS Sales and Sales Returns):** Supports split settlements across Cash, Card, Bank Transfer, Advance Applied, Rounding Adjustment, and Old Gold Exchange.
