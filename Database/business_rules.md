@@ -13,7 +13,9 @@ One database serves two ERP modules with separate processes and accounting.
 | Jewellery | `jewellery_` | Purchase, stock, sale/order/repair, delivery, payment, ledger; old gold, returns, refinery |
 
 Metals are gold and silver. Jewellery has no manufacturing and no stones.
-Full accounting (chart of accounts, journals) is not included.
+Accounting with a chart of accounts and journals was decided on 2026-12-23 (management accounts,
+not the official books; see "Accounting" in section 2); it is **not built yet**, and until it is,
+the party ledgers, cash books and the Profit and losses report are the only accounting.
 
 ## 2. Common rules
 
@@ -96,6 +98,121 @@ Full accounting (chart of accounts, journals) is not included.
 - (Decided 2026-12-12, B7.) The cash & bank page shows each account's statement for a period
   (approved payments only, running balance); it prints and exports to CSV. Accounts are added and
   edited in a pop-up; an account is retired by making it inactive, never deleted.
+
+### Accounting (decided 2026-12-23, context merge point 3, sub-points 3.1-3.5; not built yet)
+These are **management accounts**, not the official books (an outside accountant keeps those).
+Until this is built, the rules elsewhere in this file still describe how the system works today;
+"Rules that change" at the end lists where they will differ.
+
+**Structure and chart**
+- One chart of accounts for the whole company. Every journal line carries its **module** and its
+  **office**, so the P&L and trial balance can be shown per module, per office or combined.
+- A general chart: 1xxx assets, 2xxx liabilities, 3xxx equity, 4xxx income, 5xxx cost of sales,
+  6xxx expenses. Starting list: cash (one account per cash account), bank (one per bank account),
+  mobile money, card (jewellery), receivables, advances to suppliers, metal stock (gold, silver),
+  metal sold not yet fixed, jewellery stock, old gold, stock in transit, stock in refining;
+  payables, customer advances and deposits, agent commission payable; capital, retained earnings,
+  opening balances; bullion sales, sales discounts, jewellery sales, making charges, charges
+  income (one account per charge type), swap income, repair income, FX gain, other income; cost of
+  metal sold, cost of jewellery sold, refining fees, weight loss, lab differences, agent
+  commission, stock adjustments and write-offs; operating expenses (by hand), charges expense
+  (one account per charge type), swap expense, FX loss.
+- Admin and Finance Manager add, rename and deactivate accounts. An account with entries is
+  deactivated, never deleted. System accounts used by automatic postings cannot be deleted or have
+  their type changed.
+- One Receivables and one Payables account; each module's party ledger is the detail under them.
+  Each cash, bank and mobile-money account gets its own account automatically.
+
+**Currency**
+- Base currency **AED** for the whole company. Every journal line keeps the amount in the
+  document's currency and its AED value.
+- AED value = the **last known approved company exchange rate** at the document's date and time
+  (pending or rejected rates are never used). A document is refused only when its currency has
+  never had a rate; when the rate used is older than today the document and the dashboard show a
+  warning. A party's own rate (B23) still decides how much of an invoice a payment covers; the AED
+  value always uses the company rate, and the gap shows as FX.
+- **Realized FX gain/loss** is posted automatically when a payment settles a document in another
+  currency than AED. **Unrealized FX is a report only** (open foreign balances at today's rate;
+  nothing posted). An FX report per office.
+- The supplier portal (later) has its own currency, XOF, and never posts to these books; only a
+  sale request the bullion desk confirms becomes a bullion document (in USD, valued in AED).
+
+**Two ledgers**
+- A **money ledger** (AED; debits = credits) and a **metal ledger** (fine grams per metal; debit
+  grams = credit grams). Money and grams are never on the same line.
+- Metal ledger accounts: vault stock, in transit, in refining, refining loss, owed to suppliers
+  (unfixed), owed by customers (unfixed), and one **Metal position (priced)** per metal and office:
+  the grams bought or sold at a fixed price, i.e. the grams on which the company carries the price
+  risk. Vault + transit + refining = position + owed to suppliers - owed by customers.
+- Metal held for others (stock owned by a supplier/customer) is not on the books; reports show it
+  in grams only.
+- Metal is valued **at cost, once fixed**. A valuation of metal (stock and unfixed positions) at a
+  current rate is a **report only** in the P&L: the rate box starts from the latest rate sheet and
+  can be overwritten; the rate used is printed; nothing is posted.
+
+**Invoice parts**
+- The **premium** keeps its sign (+ above the rate, - below) and is part of the price: inside Metal
+  stock cost on a purchase, inside Bullion sales on a sale. It may also be typed per ounce or any
+  weight type (divided by its grams, like the rate in B32).
+- The header **discount** stays: it lowers Metal stock cost on a purchase and goes to Sales
+  discounts on a sale.
+- Fee lines, the header "other charges" and a bar's own charges become **named charge types**
+  (Setup list). Each charge type has an income account (charged by us) and an expense account
+  (charged to us), and how it is worked out (fixed amount, or per gram / weight type, e.g.
+  shipping from the B33 rates).
+- **Direction by module and invoice type:** bullion charges are taken off the invoice (purchase:
+  charged by us, income; sale: charged to us, expense); jewellery charges are added (purchase:
+  charged to us, expense; sale: charged by us, income). A charge type can be marked as the
+  opposite way (an exception, e.g. shipping billed by us on a bullion sale).
+- A charge to us always goes to its expense account, **never into stock cost**.
+- A bar's own charge (mostly a testing charge on a purchase) is a named charge on that bar: it is
+  not part of the gold's cost and shows as its own line on the invoice and the party's statement.
+
+**What each bullion document posts** (money ledger / metal ledger)
+- Reception, lab, lots, purity reports, deliveries: nothing.
+- Fixed purchase: Metal stock (cost) / Payables; charges as above. Metal: vault + / position -.
+- Unfixed purchase: only the premium in money (Metal stock / Payables), charges as above. Metal:
+  vault + / owed to supplier +.
+- Buy fixing: Metal stock value (grams x rate) / Payables. Metal: owed to supplier - / position +.
+  When part of that gold was already sold, a separate automatic entry right after the fixing moves
+  the sold part's cost from Metal stock to Cost of metal sold.
+- Fixed sale: Receivables / Bullion sales; Cost of metal sold / Metal stock (cost). Metal:
+  position - / vault -.
+- Unfixed sale: at invoice Metal sold not yet fixed / Metal stock (cost), so stock always matches
+  the vault. Metal: owed by customer + / vault -.
+- Sell fixing: Receivables / Bullion sales (grams x rate, with the premium share); Cost of metal
+  sold / Metal sold not yet fixed (cost share by grams fixed). Metal: position + / owed by
+  customer -.
+- Settle on lab (relicat), valued at each bar's own rate + premium: Metal stock while the bar is in
+  the vault (its cost is corrected), **Lab differences** once it is sold; against Payables (or the
+  reverse when the lab finds less). Metal: vault and position move by the grams difference.
+- Agent commission: Agent commission (expense) / Agent commission payable.
+- Payments: out Payables / Bank or Cash; in Bank or Cash / Receivables; an unallocated part is an
+  advance to suppliers (out) or a customer advance (in). FX on settlement to FX gain or FX loss.
+- Swap charge: a positive % is Receivables / Swap income; a negative % is Swap expense / Payables.
+- Refining: sent Stock in refining / Metal stock (both ledgers); done Metal stock (fine out at the
+  inputs' cost per fine g) and **Weight loss** (lost fine g x that cost, at once) / Stock in
+  refining; metal: vault + and refining loss + / in refining -. The refinery fee invoice: Refining
+  fees / Payables.
+- Transfers move grams **and value**: sent In transit / Stock of the sending office; arrived Stock
+  of the receiving office / In transit; a weight difference on arrival is a stock adjustment at
+  the receiving office.
+- Adjustments and write-offs: Stock adjustments / Metal stock (or the reverse for a gain), both
+  ledgers.
+- Opening balances (parties, cash, stock): against Opening balances (equity).
+- A document waiting for approval posts nothing. Postings are automatic; the party ledger and the
+  journal come from the same posting.
+- Still to settle with a worked example when built: metal payments (stock paying grams owed).
+
+**Rules that change when this is built**
+- Bullion fee lines are today taken off a purchase and added to a sale; they become charge types
+  with the module direction (a bullion sale's charge is ours to pay unless the type is an
+  exception).
+- Header "other charges" (today added to what we pay on a purchase and part of stock cost, audit
+  item 8) and a bar's own charges (today part of the line amount and the average premium, audit
+  item 13) become named charges, outside stock cost.
+- The B33 shipping suggestion becomes a charge type ("Shipping", per gram), marked as an exception
+  on bullion sales if it is billed by us.
 
 ## 3. Bullion
 

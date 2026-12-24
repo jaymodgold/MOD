@@ -60,7 +60,8 @@ Choices that are easy to get wrong:
 - Silver is traded separately. Silver inside a gold bar is never charged.
 - Bullion sale stock leaves when invoiced; jewellery stock leaves on delivery.
 - Invoices can be edited at any time. Ledger rows are overwritten (the owner's choice).
-- No tax, no manufacturing, no stones, no full chart of accounts.
+- No tax, no manufacturing, no stones. A chart of accounts with journals (management accounts)
+  was decided on 2026-12-23 (section 9, point 3) but is not built yet.
 - `"user"` must be quoted in SQL.
 
 ## 5. Application decisions
@@ -939,3 +940,31 @@ when this is built. Not parties, so not affected: labs, delivery parties (carrie
 settle when it is built: the code format per module (today `P-00001` and `AG-0001` for all).
 This answers the open question in section 7 ("bullion and jewellery parties are totally
 different").
+
+**Point 3, accounting (sub-points 3.1-3.5 decided 2026-12-23; 3.6-3.9 still to discuss).** The
+owner asked for standard double-entry accounting; the rules are in `business_rules.md` section 2,
+"Accounting" (not built yet). In short:
+- **3.1** One chart of accounts for the company; every journal line carries its module and office
+  (P&L and trial balance per module, per office or combined). **Management accounts, not the
+  official books** (owner, 2026-12-23), so no legal chart (SYSCOHADA) is needed.
+- **3.2** A general chart (1xxx-6xxx) with the proposed starting list; Admin and Finance Manager
+  change it; one Receivables and one Payables account with the party ledgers as their detail.
+- **3.3** Base currency **AED**; the supplier portal keeps its own XOF and never posts to these
+  books. BKO and KYS are both our trading offices and the suppliers' side, so an FX report per
+  office. Realized FX posted on settlement; unrealized FX a report only. Rates: the last known
+  approved company rate, with a warning when it is older than today.
+- **3.4-3.5** The owner brought an outside "Dual-Ledger Model" spec (pasted 2026-12-23) and it was
+  gone through question by question: **two ledgers** (money in AED, metal in grams, both
+  balancing); one **Metal position (priced)** account per metal and office; premium keeps its
+  sign and is part of the price; header discount kept; fee lines, other charges and bar charges
+  become **named charge types** with their own income and expense accounts, direction by module
+  (bullion taken off, jewellery added; exceptions per type), never stock cost; unfixed sale cost
+  waits in "Metal sold, not yet fixed"; a buy fixing goes to stock value, with an automatic entry
+  for gold already sold; refining loss to "Weight loss" at once; transfers move grams and value;
+  lab relicat to stock or "Lab differences"; metal valued at cost once fixed, valuation at a
+  current rate a P&L report only. Metal payments are settled with a worked example when built.
+- Changes to today's rules once built (listed in `business_rules.md`): bullion fees on a sale,
+  "other charges" and bar charges in stock cost (audit items 8 and 13), the B33 shipping
+  suggestion.
+- Still to discuss: 3.6 editing a posted document and period close (with point 4), 3.7 manual
+  journals and opening balances, 3.8 reports, 3.9 export.

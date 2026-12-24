@@ -3,24 +3,19 @@
 ## Tech Stack & Workflow
 - **Database / ORM:** PostgreSQL + Prisma
 - **Package Manager:** pnpm
-- **Merged so far** (`context.md` section 9): point 1, one company with modules (read "company" below as "module", `companyId` as the module and `branchId` as `location_id`); point 2, each module has its own party master and agents (party master lines below are kept only where they say more than that).
-- **Business line isolation (still open: point 3):** Each business line (`BULLION`, `JEWELLERY`, `SHIPPING`, `REMITTANCE`) has its own chart of accounts, balances, and P&L. Only the Core Foundation layer is shared.
+- **Merged so far** (`context.md` section 9; rules in `business_rules.md`): point 1, one company with modules (read "company" below as "module", `companyId` as the module and `branchId` as `location_id`); point 2, each module has its own party master and agents; point 3 (3.1-3.5), one chart of accounts for the company with module and office on each line, base currency AED with realized FX gain/loss on settlement (`fxRateToBase` = the company rate in force), multi-currency documents, and the dual money/metal ledger.
 
 ---
 
 ## 1. Core Foundation (Shared Across All Companies)
 - **Auth & Account-Level Security (`UserAccountAccess`):** Role-based permissions plus granular account/party visibility controls (e.g., restricting junior staff/cashiers from viewing VIP accounts, sensitive balances, or declared values).
 - **Soft Period Close (`lockedUntilDate`):** Optional lock date per company to prevent accidental backdating into closed commission, swap, or accounting periods. Overridable only with a **Manager PIN**.
-- **Multi-Currency & FX Gain/Loss:** Every non-base currency invoice, payment, and transfer snapshots `fxRateToBase`. Realized **FX Gain/Loss** posts automatically on settlement.
 - **Auditability:** Append-only audit logs for sensitive overrides, Manager PIN approvals, voided/cancelled entries, and variance closures.
 - **Shared Broker Foundation:** `PartyBrokerLink` + `PartyBrokerRateHistory` (shared pattern where applicable).
 
 ---
 
 ## 2. Module 2A — Bullion (`BULLION`)
-- **Independent Company:** Own chart of accounts and P&L.
-- **Multi-Currency by Default:** Bullion trading, fixing, hedging, and regular party accounts support **multi-currency** (e.g., `AED`, `USD`, `EUR`, etc.), using `fxRateToBase` snapshots and automatic realized **FX Gain/Loss** on settlement.
-  - Regular Bullion parties who **do not** use the Party/Supplier Portal transact directly in whatever currency is agreed on their account/deal.
 - **Deals With Parties on the Supplier/Party Portal (Special Rule):**
   - Strictly **purity-based in USD** (fine weight with agreed discount)—never CFA, never karat pricing, never `ENGAGEMENT`.
   - **Two-Stage Assay Flow:**
@@ -41,7 +36,6 @@
   2. `CompanyDesignMaking`
   3. Invoice-level override (enforcing floor limit; overridable only with **Manager PIN**).
 - **Design & Category Lifecycle:** `isActive` flag for deactivation without deleting history, plus optional `reorderMinPieces` / `reorderMinGrams` reorder thresholds.
-- **Multi-Currency & FX Gain/Loss:** Snapshots `fxRateToBase` on non-base invoices, payments, and transfers; posts realized **FX Gain/Loss** automatically on settlement.
 - **Two-Part Salesman Commission Formula:**
   $$(\text{NetGramsSold} \times \text{ratePerGram}) + (\text{NetOvermakingAmount} \times \text{overmakingPct})$$
   - Strictly excludes returns and cancellations.
